@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI lab, from hand-written rules to machines that write</title>
+<link rel="stylesheet" href="assets/lab.css">
+<link rel="stylesheet" href="assets/anatomy.css">
+<link rel="stylesheet" href="assets/walk.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+  /* page-specific: the shared sorter styles from the other labs, the family rings, the rulebook, the street map, the counters, the logbook strip and the bookshelf */
+  .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .pill4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+  @media (max-width:760px){.pill4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pill{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:12.5px;line-height:1.5}
+  .pill h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+  .pill small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+  .stmt{border:1px solid var(--line2);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--panel2)}
+  .segmented.col{flex-direction:column;align-items:stretch}
+  .segmented.col .seg{text-align:left;font-size:12px;line-height:1.4;white-space:normal}
+  .segmented.col .seg small{display:block;font-family:var(--sans);font-size:11px;color:var(--dim);margin-top:2px}
+  .rv{display:flex;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .rv i{font-style:normal;color:var(--dim)}
+  .sl{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:12px;padding:5px 0}
+  .sl label{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .sl input[type=range]{width:100%}
+  .sl output{font-family:var(--mono);font-size:11.5px;text-align:right}
+  @media (max-width:480px){.sl{grid-template-columns:104px 1fr 56px}}
+  .meter{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:8px 0}
+  .meter .big{font-family:var(--display);font-size:28px;letter-spacing:-.02em;line-height:1}
+  .meter .big small{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-top:4px}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  .tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+  .tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+  .tbl td:first-child{font-weight:600}
+  .tblwrap{overflow-x:auto}
+  @media (max-width:560px){.tbl{min-width:540px}}
+  .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .mini{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chips .seg{white-space:normal;text-align:left;font-size:11.5px;line-height:1.35}
+  /* the family: four boxes, each inside the one before */
+  .ring{border:2px solid var(--line2);border-radius:14px;padding:8px 10px 10px;cursor:pointer;background:var(--panel2);margin-top:8px}
+  .ring .ring{background:var(--panel)} .ring .ring .ring{background:var(--panel2)} .ring .ring .ring .ring{background:var(--panel)}
+  .ring>b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .ring>small{display:block;font-size:11.5px;color:var(--dim);line-height:1.4;margin-top:2px}
+  .ring:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ring.hit{border-color:var(--green)} .ring.hit>b{color:var(--green)}
+  .ring.miss{border-color:var(--red)} .ring.miss>b{color:var(--red)}
+  .ring.out{border-style:dashed}
+  /* the returns desk */
+  .case{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:baseline;width:100%;text-align:left;font:inherit;font-size:12px;line-height:1.4;color:var(--text);background:none;border:0;border-bottom:1px solid var(--line);padding:6px 4px;cursor:pointer}
+  .case:hover,.case.on{background:var(--accent-soft)}
+  .case i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .rule{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;font-size:12px;line-height:1.4;padding:6px 0;border-bottom:1px solid var(--line)}
+  .rule i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .rule.off span{color:var(--dim);text-decoration:line-through}
+  .rule.fire{background:var(--accent-soft)}
+  /* thirty-two situations somebody thought about, and the ones nobody did */
+  .cells{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;margin:8px 0}
+  .cells i{display:block;aspect-ratio:1;background:var(--amber);border-radius:1px;opacity:.55}
+  .cells i.k{background:var(--green);opacity:1}
+  /* the street map */
+  .map{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:8px 0;max-width:520px}
+  .map i{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:4px;background:var(--panel2);border:1px solid var(--line);font-style:normal;font-family:var(--mono);font-size:10px;color:var(--dim)}
+  .map i.w{background:var(--line2);border-color:var(--line2)}
+  .map i.s{background:var(--accent-soft);border-color:var(--accent-line);color:var(--muted)}
+  .map i.p{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+  .map i.e{background:var(--green);border-color:var(--green);color:var(--bg);font-weight:700}
+  /* the counters */
+  .pile{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:26px}
+  .pile i{display:block;width:22px;height:22px;border-radius:50%;background:var(--accent);border:1px solid var(--accent)}
+  .pile i.gone{background:none;border-color:var(--line2)}
+  .think{font-size:12px;line-height:1.5;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;background:var(--panel2);margin-top:8px}
+  .think div{padding:2px 0}
+  /* the logbook strip */
+  .strip{display:block;width:100%;height:auto;margin:8px 0}
+  .strip text{font-family:var(--mono);font-size:10px;fill:var(--muted)}
+  /* the bookshelf */
+  .page{font-family:var(--mono);font-size:13px;line-height:1.6;border:1px solid var(--line2);border-radius:9px;padding:10px 12px;background:var(--panel2);min-height:44px;margin:8px 0;word-break:break-word}
+  .page u{text-decoration:none;color:var(--dim)}
+  .cand{display:grid;grid-template-columns:96px 1fr 44px;gap:8px;align-items:center;width:100%;font:inherit;font-family:var(--mono);font-size:12px;color:var(--text);background:none;border:0;border-bottom:1px solid var(--line);padding:5px 2px;cursor:pointer;text-align:left}
+  .cand:hover{background:var(--accent-soft)}
+  .cand .bar{margin:0}
+  .sent{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:12px;line-height:1.45;padding:4px 0;border-bottom:1px solid var(--line)}
+  .sent i{font-style:normal;font-family:var(--mono);font-size:10.5px}
+  .sent span{font-family:var(--mono);font-size:11.5px;word-break:break-word}
+  /* a hundred people in each half of town */
+  .folk{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:6px 0 10px;max-width:420px}
+  .folk i{display:block;aspect-ratio:1;border-radius:50%;background:var(--line2)}
+  .folk i.y{background:var(--green)} .folk i.n{background:var(--red)}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <nav class="topnav" aria-label="Lab navigation">
+      <a class="tn" href="index.html">&larr; guide</a>
+      <a class="tn tn-accent" href="qa.html#lab=ai">&#9636; related topics</a>
+      <span class="labwrap" id="labsWrap"><button class="tn" id="labsBtn" type="button"
+        aria-expanded="false" aria-haspopup="true">&#8862; all labs</button></span>
+      <span class="tnspace"></span>
+      <a class="tn tn-quiet" href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame &#8599;</a>
+      <button class="tn tn-quiet" id="themeBtn" type="button" title="Toggle light / dark">&#127769; theme</button>
+      <button class="tn tn-quiet" id="findBtn" type="button" title="Find a section on this page">&#8981; find</button>
+    </nav>
+    <div class="eyebrow">what counts as AI &middot; rules &middot; search &middot; learning &middot; generation &middot; using it well</div>
+    <h1>AI: <span class="thin">from hand-written rules to machines that write</span></h1>
+    <p class="track" id="trackLine"></p>
+    <p class="sub">Artificial intelligence sounds like one invention. It is a family name, given to any machine that does a job which would take thinking if a person did it. Some of those machines follow rules a person wrote down. Some try thousands of possibilities and keep the best. Some were shown examples and worked the rule out for themselves, and the newest write and draw. This lab gives a small shop four jobs, hands each to a different kind of AI, and lets you run every one of them. It needs no background and no mathematics: if you can follow a recipe and read a map, you can run it.</p>
+    <div class="note" style="margin-top:14px"><b>Neighbours.</b> This lab is the map of the whole family. Learning from examples gets a lab of its own, the <a href="ml.html">machine learning lab</a>. The layered kind that reads photos and speech is the <a href="dl.html">deep learning lab</a>. The machines that write are opened up in the <a href="llm.html">language model lab</a>.</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-pane="aistart" role="tab">Start here</button>
+    <button class="tab" data-pane="airules" role="tab">Rules</button>
+    <button class="tab" data-pane="aisearch" role="tab">Search</button>
+    <button class="tab" data-pane="ailearn" role="tab">Learning</button>
+    <button class="tab" data-pane="aigen" role="tab">Generation</button>
+    <button class="tab" data-pane="aiuse" role="tab">Using it well</button>
+    <button class="tab" data-pane="aiexam" role="tab">Exam angle</button>
+  </div>
+
+  <!-- ================= 1 · START HERE ================= -->
+  <section class="pane on" id="pane-aistart">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">&ldquo;Add AI&rdquo;: four jobs, four kinds</h2>
+      <div class="plain-line"><b>In plain English:</b> the owner of a small online shop comes back from a trade fair and tells the team of three to add AI. Nobody can say what that means, because AI is not one thing. So the team writes down four jobs that eat their week. Answering returns requests. Planning the delivery van's route. Spotting which orders will arrive late. Writing a description for every product. Each job turns out to suit a different kind of AI, and the four kinds are the whole family.</div>
+      <div class="plain-line" style="margin-top:8px"><b>The picture for the whole lab.</b> One workshop, four workers. The clerk follows a rulebook to the letter and can always say which rule was used. The navigator has a map and tries routes until one works. The apprentice was given no rules at all, only a logbook of what happened before, and worked out a rule of thumb from it. The writer has read a whole library and can continue any sentence, whether or not the result is true. Almost every product sold as AI has one of these four inside it.</div>
+      <div class="pill4">
+        <div class="pill"><h4>The clerk</h4>Know-how written down by a person as rules. Exact, cheap, and able to explain every answer.<small>Rules.</small></div>
+        <div class="pill"><h4>The navigator</h4>No rule for the answer, but a way to try possibilities and tell a good one from a bad one.<small>Search.</small></div>
+        <div class="pill"><h4>The apprentice</h4>No rules given. A pattern found in examples of what happened before.<small>Learning.</small></div>
+        <div class="pill"><h4>The writer</h4>New text or pictures, produced one piece at a time from everything it has read.<small>Generation.</small></div>
+      </div>
+    </div>
+
+    <!-- walk:start -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: Four jobs at the shop, four kinds of AI</h2>
+      <div class="plain-line"><b>In plain English:</b> the owner says &ldquo;add AI&rdquo; and the team has four jobs to hand over. This walk gives each job to the worker that suits it and writes down what happened. You see how many returns the rulebook got right and how many squares of the map the navigator looked at. You see how well a logbook beats a guess, and how many of the writer's sentences were made up. Every number is one you can reproduce on the later tabs.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A workshop taking on four workers for four different jobs. You would not ask the one who follows a rulebook to write the adverts, or the one who writes adverts to decide refunds. Knowing which worker suits which job is most of what there is to know about AI.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to hand the four jobs over one at a time, and watch the four boxes above the scene. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>AI</b> artificial intelligence: any machine doing a job that would take thinking if a person did it</span><span class="sp-w"><b>rule</b> an instruction of the form &ldquo;if this is true, do that&rdquo;, written by a person</span><span class="sp-w"><b>rule-based system</b> a program that answers by working down a list of such rules</span><span class="sp-w"><b>search</b> finding an answer by trying possibilities in a sensible order and keeping the best</span><span class="sp-w"><b>machine learning</b> a program working out its own rule from examples, with nobody writing the rule</span><span class="sp-w"><b>logbook</b> the shop's record of past orders: what each one was, and what happened to it</span><span class="sp-w"><b>example</b> one past case with its answer attached, such as an order and whether it was late</span><span class="sp-w"><b>deep learning</b> machine learning built from many layers of simple sums, used for photos, sound and language</span><span class="sp-w"><b>generative AI</b> AI that produces something new, such as text or a picture, instead of only an answer</span><span class="sp-w"><b>made up</b> said fluently by the machine although nothing it read says so; engineers call it a hallucination</span><span class="sp-w"><b>know-how</b> what somebody has to know to do the job well</span><span class="sp-w"><b>rulebook</b> the whole list of rules a program follows, in the order they are read</span><span class="sp-w"><b>chatbot</b> a program you type to and that types back</span><span class="sp-w"><b>VAT</b> a sales tax added to the price, worked out as a fixed share of it</span></span></div></div>
+      <div class="walk" data-walk="ai" tabindex="0" aria-label="A step-by-step walkthrough, 10 steps: Hand four jobs at a small shop to four kinds of AI, a rulebook, a search, a learner and a writer, and see what each gets right and where each one fails."></div>
+    </div>
+    <!-- walk:end -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: where does it sit in the family?</h2>
+      <div class="plain-line"><b>Try this:</b> four names get used as if they meant the same thing: AI, machine learning, deep learning and generative AI. They are four boxes, each inside the one before. Pick a product, then click the smallest box it belongs in. A chess program is AI and nothing more. A machine that writes essays sits in all four at once.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Vehicle, car, electric car, electric taxi. Every electric taxi is a car and every car is a vehicle, but a bicycle is a vehicle and nothing more. Calling everything by the smallest, newest name is how people end up thinking a sat-nav and a chatbot work the same way.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>leave the first product selected, click the box you think is its smallest home, then read why and press <b>next product</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>AI</b> artificial intelligence: any machine doing a job that would take thinking if a person did it</span><span class="sp-w"><b>machine learning</b> the part of AI where the program works out its own rule from examples</span><span class="sp-w"><b>deep learning</b> the part of machine learning built from many layers of simple sums; it is what reads photos, speech and language</span><span class="sp-w"><b>generative AI</b> the part of deep learning that produces new text, pictures or sound</span><span class="sp-w"><b>ordinary software</b> a program that does exactly the arithmetic or steps it was given, with no judgement involved</span><span class="sp-w"><b>sat-nav</b> the map app in a car or phone that works out a route</span><span class="sp-w"><b>chatbot</b> a program you type to and that types back</span><span class="sp-w"><b>spam</b> junk email nobody asked for</span><span class="sp-w"><b>rulebook</b> the whole list of rules a program follows, in the order they are read</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="fmOut"></div></div>
+        <div><div id="fmCtl"></div><div id="fmNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: which worker is inside?</h2>
+      <div class="plain-line"><b>Try this:</b> ten things you have probably used this month. Decide which of the four workers is doing the job inside each one. The names on the box rarely say, so go by what the thing does: follows written rules, tries possibilities, learned from examples, or produces something new.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Looking at a finished cake and guessing how it was made. You cannot see the kitchen, but a cake from a packet, a family recipe and a chef inventing as they go leave different traces.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the product, pick a worker, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>rules</b> the clerk: instructions written by a person, followed exactly</span><span class="sp-w"><b>search</b> the navigator: trying possibilities in a sensible order and keeping the best</span><span class="sp-w"><b>learning</b> the apprentice: a rule worked out from examples of what happened before</span><span class="sp-w"><b>generation</b> the writer: new text or pictures produced one piece at a time</span><span class="sp-w"><b>sat-nav</b> the map app in a car or phone that works out a route</span><span class="sp-w"><b>spam</b> junk email nobody asked for</span><span class="sp-w"><b>fraud</b> somebody using a bank card that is not theirs</span><span class="sp-w"><b>chatbot</b> a program you type to and that types back</span><span class="sp-w"><b>rulebook</b> the whole list of rules a program follows, in the order they are read</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="wkOut"></div></div>
+        <div><div id="wkCtl"></div><div id="wkNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2 · RULES ================= -->
+  <section class="pane" id="pane-airules">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">The clerk: know-how written down as rules</h2>
+      <div class="plain-line"><b>In plain English:</b> the oldest kind of AI is the simplest to picture. Ask somebody who is good at a job how they decide, write each answer down as &ldquo;if this, then that&rdquo;, and have a machine work down the list. The shop's returns desk is a perfect fit. The policy already exists, the owner can read every rule, and when a customer asks why they were refused, the machine can point at the line that refused them.</div>
+      <div class="plain-line" style="margin-top:8px"><b>Why it is still everywhere.</b> Tax forms, insurance quotes, the checks a bank runs before a payment leaves, the questions a phone line asks before it puts you through: all rulebooks. They need no data, they cost almost nothing to run, and they do the same thing every time. Their weakness is the other side of the same coin. A rulebook knows only what somebody thought to write in it.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>You get</th><th>You pay</th></tr>
+        <tr><td>An answer you can trace to one written line</td><td>A person has to write, and keep up to date, every line</td></tr>
+        <tr><td>The same answer for the same case, every time</td><td>A case nobody thought of gets a confident wrong answer, or none</td></tr>
+        <tr><td>No past data needed: it works on day one</td><td>No good where nobody can put the know-how into words, like recognising a face</td></tr>
+      </table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: run the returns desk from a rulebook</h2>
+      <div class="plain-line"><b>Try this:</b> twelve customers want to send something back. The clerk reads the rulebook from the top and stops at the first rule that fits. The owner has already said what the right answer is in each case. Switch rules on and off, change which rule is read first, and click any customer to see exactly which line decided.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A new member of staff on their first day with a laminated card of the returns policy. They are fast and fair on everything the card covers. The first customer with a story the card does not mention gets the wrong answer, delivered politely and with total confidence.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the score with the six original rules, click a customer marked with a cross to see which rule got it wrong, then switch on the three rules that were <b>added later</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>rule</b> one line of the policy: if the condition is true, give this answer</span><span class="sp-w"><b>rulebook</b> the whole list of rules, in the order they are read</span><span class="sp-w"><b>first match</b> the clerk stops at the first rule that fits and never reads the ones below it</span><span class="sp-w"><b>refund</b> the customer gets their money back</span><span class="sp-w"><b>store credit</b> the customer gets a voucher to spend at the shop, not money</span><span class="sp-w"><b>refuse</b> the item cannot come back</span><span class="sp-w"><b>hygiene item</b> something worn against the body, such as earrings, that cannot be resold once opened</span><span class="sp-w"><b>faulty</b> broken or not working through no fault of the customer</span><span class="sp-w"><b>exception</b> a case the general rule gets wrong, which needs a rule of its own</span><span class="sp-w"><b>the owner says</b> the answer a sensible person would give, used here to mark the clerk's work</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="rdOut"></div></div>
+        <div><div id="rdCtl"></div><div id="rdNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: count the situations nobody wrote a rule for</h2>
+      <div class="plain-line"><b>Try this:</b> the six rules were written by somebody thinking about five yes-or-no facts: faulty, hygiene item, sale item, over thirty days, opened. Five facts make 32 different situations, and the writer could picture all of them. Now add the facts real customers bring, one at a time, and watch the number of situations double each time while the number somebody thought about stays at 32.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A restaurant menu with five choices of yes or no: starter, bread, sauce, side, dessert. That is already 32 different meals. Add five more choices and there are over a thousand, and no chef has tasted them all. Rules run out for the same reason: the world has more combinations than anyone has time to think about.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>tick the extra facts one at a time and watch the green squares shrink into a corner, then switch the job to <b>a small photo</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>fact</b> one yes-or-no thing about a case, such as &ldquo;was it opened?&rdquo;</span><span class="sp-w"><b>situation</b> one particular combination of answers to all the facts</span><span class="sp-w"><b>thought about</b> a situation the person writing the rules had in mind, so the answer was chosen on purpose</span><span class="sp-w"><b>voucher</b> a gift card used to pay for the order</span><span class="sp-w"><b>pixel</b> one dot of a picture; a small black-and-white photo of 28 by 28 dots has 784 of them</span><span class="sp-w"><b>digits</b> how many figures it takes to write a number down: a million has seven</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="exOut"></div></div>
+        <div><div id="exCtl"></div><div id="exNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3 · SEARCH ================= -->
+  <section class="pane" id="pane-aisearch">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">The navigator: finding an answer by trying possibilities</h2>
+      <div class="plain-line"><b>In plain English:</b> some jobs have no rule that gives the answer, but they do have a way to check an answer once you have one. Nobody can write &ldquo;the shortest route across town is&hellip;&rdquo; as a rule, yet anyone can measure a route. So the machine tries routes. That is search: list what could be done next, try it, and keep going until something works. All the cleverness is in the order of trying, because there are always more possibilities than time.</div>
+      <div class="plain-line" style="margin-top:8px"><b>Where you have met it.</b> The route on your phone. The timetable that fits forty lessons into one school week. The warehouse robot's path between shelves. And every program that plays a board game: it looks ahead at its moves, your replies, and its replies to those. Nothing here was learned from examples. The machine was given the map or the rules of the game and worked the rest out by trying.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: three ways to find the van's route</h2>
+      <div class="plain-line"><b>Try this:</b> the van starts at the depot, marked S, and must reach the customer, marked G. Grey squares are blocked. Pick a map and a way of searching, then drag the slider to replay the search one square at a time. Count two things: how many squares the machine had to look at, and how long the route it found is. The quickest search does not always find the shortest route.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Three people looking for the exit of a car park. One checks every row in order: sure, but slow. One walks straight towards the exit sign and gets stuck behind a wall. One keeps an eye on both how far they have walked and how far the sign still is, and wastes the fewest steps overall.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>stay on <b>open streets</b> and switch between the three ways of searching. Then choose <b>the estate</b> and watch the second way find a route that is eight steps too long.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>square</b> one block of the street map; the van moves up, down, left or right, one square at a time</span><span class="sp-w"><b>looked at</b> a square the machine examined while searching, whether or not the final route uses it</span><span class="sp-w"><b>route</b> the chain of squares from S to G that the search ends up with</span><span class="sp-w"><b>breadth-first search</b> trying everything one step away, then everything two steps away, and so on outwards; it always finds a shortest route</span><span class="sp-w"><b>greedy search</b> always moving to the square that looks closest to the goal, ignoring how far it has already come</span><span class="sp-w"><b>A*</b> said &ldquo;A star&rdquo;: choosing the square where steps taken so far plus the estimate of steps left is smallest</span><span class="sp-w"><b>estimate</b> a quick guess at the distance left, here counted as if no square were blocked; engineers call it a heuristic</span><span class="sp-w"><b>depot</b> the building the van sets out from</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="rtOut"></div></div>
+        <div><div id="rtCtl"></div><div id="rtNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: play a machine that looks ahead</h2>
+      <div class="plain-line"><b>Try this:</b> a pile of counters sits between you and the machine. Take one, two or three on your turn. Whoever takes the last counter wins. The machine has no strategy written into it. Before every move it plays out every possible game to the end and picks a move that leaves you unable to win. Read its reasoning as you play, and see whether you can find the pattern it found.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A chess player thinking &ldquo;if I go there, they go there, then I go here&rdquo;, only followed to the very end of the game on every branch. A person cannot do that. For a small game a machine can, and then it never misses a win that exists.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>play the pile of 12 with you moving first and try to win. Then switch to the pile of 10 and take two.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>counter</b> one token in the pile</span><span class="sp-w"><b>look ahead</b> play the game forward in imagination: my move, every reply to it, every reply to those</span><span class="sp-w"><b>position</b> the state of the game at one moment: how many counters are left and whose turn it is</span><span class="sp-w"><b>positions looked at</b> how many imagined positions the machine examined before choosing its move</span><span class="sp-w"><b>forced win</b> a way of playing that wins whatever the other player does</span><span class="sp-w"><b>minimax</b> the name for this method: assume the opponent always picks the reply that is worst for you, and choose the move whose worst case is best</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="nmOut"></div></div>
+        <div><div id="nmCtl"></div><div id="nmNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 4 · LEARNING ================= -->
+  <section class="pane" id="pane-ailearn">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">The apprentice: working the rule out from examples</h2>
+      <div class="plain-line"><b>In plain English:</b> ask the shop's dispatcher which orders will be late and you get a shrug: &ldquo;the far ones, mostly, but it depends.&rdquo; The know-how is real, but nobody can write it down as rules. What the shop does have is a logbook: thousands of past orders, each with its distance and whether it arrived late. Machine learning turns that logbook into a rule. A person chooses what to measure and what to predict. The machine finds the numbers that make the rule fit the past.</div>
+      <div class="plain-line" style="margin-top:8px"><b>Three kinds, by what the examples come with.</b> If every example has its answer attached, the machine learns to give that answer: late or on time, spam or not. If there are no answers, it can still sort the examples into groups that look alike. And if there is only a score at the end, it can learn by trying things and keeping what scored well, the way a dog learns a trick.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>Kind</th><th>What the machine is given</th><th>At the shop</th></tr>
+        <tr><td>With answers<br><span class="mini">supervised</span></td><td>Examples, each with the right answer attached</td><td>Past orders marked late or on time</td></tr>
+        <tr><td>Without answers<br><span class="mini">unsupervised</span></td><td>Examples only; it looks for groups and odd ones out</td><td>Customers sorted into types by what they buy</td></tr>
+        <tr><td>By reward<br><span class="mini">reinforcement</span></td><td>A chance to act, and a score afterwards</td><td>Trying different delivery slots and keeping what sells</td></tr>
+      </table></div>
+      <div class="plain-line" style="margin-top:10px"><b>And deep learning?</b> It is machine learning for cases where the clue is not one number, like a distance, but a whole photo or a sentence. The rule is built from many layers of simple sums, and the machine finds millions of numbers where the apprentice below finds one. The idea is the same: examples in, a rule out, tested on cases it has not seen. The <a href="ml.html">machine learning lab</a> and the <a href="dl.html">deep learning lab</a> take each one further.</div>
+    </div>
+
+    <!-- walk:start ai-learn -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: From a guess to a rule the logbook wrote</h2>
+      <div class="plain-line"><b>In plain English:</b> the shop wants to warn customers whose order will be late. The manager guesses a rule. Then the apprentice is given fifty past orders and finds a better one, and both rules are marked on a thousand orders neither has seen. The walk also shows the two ways learning goes wrong: too few examples, and a score taken on the same examples the rule was made from.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A new driver asking &ldquo;how early should I leave for the airport?&rdquo; A colleague guesses. The driver with a year of trip notes looks at which trips were late and finds the leaving time that would have worked most often. Then next month's trips show whether the notes were worth more than the guess.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow one rule from a guess to a line found in the logbook. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>logbook</b> the shop's record of past orders: the distance of each, and whether it arrived late</span><span class="sp-w"><b>example</b> one past order with its answer attached</span><span class="sp-w"><b>label</b> the answer attached to an example: here, late or on time</span><span class="sp-w"><b>the line</b> the distance above which the rule says &ldquo;late&rdquo;; engineers call it a threshold</span><span class="sp-w"><b>training</b> the machine trying many possible lines on the logbook and keeping the one with the fewest mistakes</span><span class="sp-w"><b>model</b> what training leaves behind: here, a single number, the line</span><span class="sp-w"><b>new orders</b> orders that were never in the logbook, used to mark the rule honestly; engineers call them a test set</span><span class="sp-w"><b>machine learning</b> a program working out its own rule from examples, with nobody writing the rule</span><span class="sp-w"><b>km</b> kilometres, the distance from the depot to the customer</span><span class="sp-w"><b>overfitting</b> a rule that fits the quirks of its few examples and then does worse on new cases</span></span></div></div>
+      <div class="walk" data-walk="ai-learn" tabindex="0" aria-label="A step-by-step walkthrough, 9 steps: A manager guesses which orders will be late, a learner finds a better rule in fifty past orders, and both are marked on a thousand orders neither has seen."></div>
+    </div>
+    <!-- walk:end ai-learn -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: your guess against a line learned from the logbook</h2>
+      <div class="plain-line"><b>Try this:</b> each dot is a past order, placed by how far it had to travel. Red dots arrived late. Drag <b>your rule</b> to say where &ldquo;late&rdquo; begins. The machine does the same job by trying every possible line on the logbook and keeping the one with the fewest mistakes. Then both rules are marked on 1,000 new orders. Shrink the logbook to five orders and see what the machine learns from too little.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Deciding how many minutes of rain cancel a school sports day. You can pick a number that feels right. Or you can look at every sports day in the school diary, see which ones were ruined, and put the line where it would have been right most often.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>your rule</b> until your score on new orders is as high as you can get it, then compare with the learned line. After that, pick <b>logbook B</b> and drag the logbook down to 5 orders.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>logbook</b> the past orders the machine is allowed to learn from</span><span class="sp-w"><b>line</b> the distance above which a rule says &ldquo;late&rdquo;; engineers call it a threshold</span><span class="sp-w"><b>learned line</b> the line with the fewest mistakes on the logbook, found by the machine</span><span class="sp-w"><b>right in the logbook</b> how many of the logbook's own orders the learned line gets right</span><span class="sp-w"><b>new orders</b> 1,000 orders that were never in the logbook; the honest test of any rule</span><span class="sp-w"><b>km</b> kilometres from the depot to the customer</span><span class="sp-w"><b>overfitting</b> a rule that fits the quirks of its few examples and then does worse on new cases</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="thOut"></div></div>
+        <div><div id="thCtl"></div><div id="thNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: which kind of learning is this?</h2>
+      <div class="plain-line"><b>Try this:</b> nine things a machine learned to do. Decide what it was given to learn from: examples with the answers attached, examples with no answers, or only a score after each attempt. That one question sorts nearly all of machine learning.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Three ways to learn cooking. From a recipe book with a photo of every finished dish. By being handed a box of ingredients and sorting them into what goes together. Or by cooking for guests and watching which plates come back empty.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the case, decide what the machine was given, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>with answers</b> every example comes with the right answer attached; engineers call it supervised learning</span><span class="sp-w"><b>without answers</b> examples only, and the machine looks for groups; engineers call it unsupervised learning</span><span class="sp-w"><b>by reward</b> the machine acts, gets a score, and keeps what scored well; engineers call it reinforcement learning</span><span class="sp-w"><b>label</b> the answer attached to an example</span><span class="sp-w"><b>spam</b> junk email nobody asked for</span><span class="sp-w"><b>scan</b> a picture of the inside of the body taken in a hospital</span><span class="sp-w"><b>thermostat</b> the dial or device that decides when the heating comes on</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="kdOut"></div></div>
+        <div><div id="kdCtl"></div><div id="kdNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5 · GENERATION ================= -->
+  <section class="pane" id="pane-aigen">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">The writer: making something new, one piece at a time</h2>
+      <div class="plain-line"><b>In plain English:</b> the first three workers give an answer: refund or refuse, this route, late or on time. The fourth makes something that did not exist before: a product description, a reply to a customer, a picture. Underneath, it is a learner like the apprentice, trained on one small task repeated billions of times: given the words so far, which word comes next? Do that well enough, on enough text, and what comes out reads like writing.</div>
+      <div class="plain-line" style="margin-top:8px"><b>The catch is in how it was made.</b> It was trained to produce what is likely to come next, not what is true. Most of the time the likely thing is also the true thing, which is why these machines are useful. When they are not the same, it writes the likely thing in the same confident voice. The machine below is that idea shrunk until you can see every moving part: its whole library is ten sentences.</div>
+      <div class="plain-line" style="margin-top:8px"><b>From ten sentences to a real one.</b> A real language model reads far more than any person could, looks back over thousands of words instead of one or two, and uses deep learning in place of a table of counts. Those differences are why it can write an essay. They do not change what it is doing. The <a href="llm.html">language model lab</a> opens one up, and the <a href="claude.html">Claude lab</a> is about working with one day to day.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: a writer that has read ten sentences</h2>
+      <div class="plain-line"><b>Try this:</b> this writer has read the shop's product notes, ten short sentences on three shelves, and counted which word follows which. It writes by looking at the last word or two and picking a next word that followed them in its reading. Build a sentence one word at a time, then have it write twenty and check each against the shelves: copied word for word, or made up.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>The suggestion bar above a phone keyboard, which offers the next word from what you typed before. Keep tapping the middle suggestion and you get a sentence that sounds like you and says something you never said.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>write 20 and check</b> with one word of memory, then switch to two words and press it again. Read the made-up sentences: with two words they sound right, and several are false.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>shelf</b> one group of sentences the writer has read; untick a shelf and it has never read them</span><span class="sp-w"><b>next word</b> the word the writer adds, chosen from the words that followed the same words in its reading</span><span class="sp-w"><b>memory</b> how many of the latest words the writer looks at when choosing; engineers call it the context</span><span class="sp-w"><b>chance</b> how often that word followed, out of all the times those words appeared on the shelves</span><span class="sp-w"><b>copied</b> the finished sentence is on a shelf, word for word</span><span class="sp-w"><b>made up</b> no shelf contains the sentence; the writer built it from pieces that each looked likely</span><span class="sp-w"><b>hallucination</b> the engineers' word for a made-up statement delivered as if it were fact</span><span class="sp-w"><b>language model</b> a program that predicts the next word from the words so far; this is the smallest one there is</span><span class="sp-w"><b>ml</b> millilitres, a measure of how much a mug holds</span><span class="sp-w"><b>cm</b> centimetres, a measure of height</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="bkOut"></div></div>
+        <div><div id="bkCtl"></div><div id="bkNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: true, or a myth?</h2>
+      <div class="plain-line"><b>Try this:</b> ten things people say about today's AI. Decide whether each is true or a myth. Most of the myths come from the same mistake: hearing fluent sentences and assuming a person-like mind is behind them.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>What people said about the first cars: that they would never replace the horse, and that they would think for themselves. Both camps were judging a new machine by the thing it reminded them of.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the statement, decide, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>narrow AI</b> a machine built or trained for one kind of job; every AI in use today is narrow</span><span class="sp-w"><b>general AI</b> a machine that could learn any job a person can; it does not exist yet, and nobody agrees when it will</span><span class="sp-w"><b>chatbot</b> a program you type to and that types back</span><span class="sp-w"><b>training</b> the long, one-off stage in which the machine works out its rule from examples</span><span class="sp-w"><b>data</b> the examples a machine learns from</span><span class="sp-w"><b>bias</b> a machine treating some people unfairly because the examples it learned from did</span><span class="sp-w"><b>made up</b> said fluently although nothing the machine read says so; also called a hallucination</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="myOut"></div></div>
+        <div><div id="myCtl"></div><div id="myNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 6 · USING IT WELL ================= -->
+  <section class="pane" id="pane-aiuse">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Choosing the worker, and staying in charge</h2>
+      <div class="plain-line"><b>In plain English:</b> &ldquo;add AI&rdquo; was never the task. The task was four jobs, and the useful questions are the ones you would ask before taking on any worker. Who taught it what it knows? Can it say why it decided? What happens the day it is wrong, and who notices? The table puts the four side by side. The fashionable choice is the last column, and it is often not the right one.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th></th><th>Rules</th><th>Search</th><th>Learning</th><th>Generation</th></tr>
+        <tr><td>Where the know-how comes from</td><td>A person writes it down</td><td>A person gives the map or the rules of the game</td><td>Past examples</td><td>A very large amount of reading</td></tr>
+        <tr><td>Can it say why?</td><td>Yes: the line that fired</td><td>Yes: the route it compared</td><td>Partly: the pattern, not a reason</td><td>Not reliably</td></tr>
+        <tr><td>Goes wrong when</td><td>A case nobody wrote a rule for</td><td>The map is too big to try</td><td>The world stops looking like the examples</td><td>The likely thing is not the true thing</td></tr>
+        <tr><td>Good for</td><td>Policies, checks, anything the law wants explained</td><td>Routes, timetables, games, packing</td><td>Predicting and sorting from records</td><td>Drafts, summaries, answers in plain language</td></tr>
+      </table></div>
+      <div class="plain-line" style="margin-top:10px"><b>Who answers for it.</b> A machine cannot be held to account, so a person has to be. Somebody at the shop owns each decision the machine makes, can see the cases it got wrong, and can overrule it. The more a mistake would cost a customer, the closer that person stands. The governing of all this at company scale is the <a href="govern.html">governance lab</a>.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: should this be AI at all?</h2>
+      <div class="plain-line"><b>Try this:</b> nine jobs somebody wants to hand to AI. Decide where each belongs. Some suit a learner or a writer. Some need no judgement, only arithmetic, and ordinary software does them perfectly. And some are decisions about a person's life, where a machine may advise but a person must decide and answer for it.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Deciding what to give the new trainee. Sorting the post: yes. Adding up the till: the till already does that, and never gets it wrong. Telling a member of staff they have lost their job: that stays with the manager, whoever drafts the letter.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the job, pick where it belongs, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>AI fits</b> the job needs judgement on messy input, a few mistakes are affordable, and someone checks the results</span><span class="sp-w"><b>ordinary software</b> a program doing exactly the steps it was given; right every time when the job is arithmetic or a fixed check</span><span class="sp-w"><b>a person decides</b> a machine may gather facts or draft, but a named person makes the decision and answers for it</span><span class="sp-w"><b>VAT</b> a sales tax added to the price, worked out as a fixed share of it</span><span class="sp-w"><b>CV</b> the summary of past jobs and schooling somebody sends when applying for work</span><span class="sp-w"><b>fraud</b> somebody using a bank card that is not theirs</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="shOut"></div></div>
+        <div><div id="shCtl"></div><div id="shNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the learner copies the clerk, unfairness included</h2>
+      <div class="plain-line"><b>Try this:</b> the shop lets trusted customers pay a month later. For years a clerk decided who, and the clerk was harder on the south side of town, although 80 customers in 100 pay on time in both halves. Now a learner is trained on the clerk's past decisions. Drag how unfair the clerk was, then try the two fixes people reach for. Only one of them works.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>An apprentice who learns the trade by copying the boss, bad habits included. Nobody told them to treat one street worse. They simply did what the boss did, and now they do it faster and to more people.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>leave the clerk at 30 in 100 and tick <b>hide the postcode</b>. Then untick it and switch what the learner is trained on.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>pay later</b> the customer gets the goods now and the bill a month on</span><span class="sp-w"><b>approved</b> allowed to pay later</span><span class="sp-w"><b>would pay on time</b> what would truly happen if this customer were approved: the thing the shop cares about</span><span class="sp-w"><b>trained on</b> what the learner is shown as the right answer for each past customer</span><span class="sp-w"><b>postcode</b> the code at the end of an address that says which part of town it is in</span><span class="sp-w"><b>stand-in</b> another column that gives away the hidden one, as the nearest depot gives away the postcode; engineers call it a proxy</span><span class="sp-w"><b>bias</b> a machine treating a group unfairly because the examples it learned from did</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="faOut"></div></div>
+        <div><div id="faCtl"></div><div id="faNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: how sure must it be before it acts alone?</h2>
+      <div class="plain-line"><b>Try this:</b> a learner answers 1,000 customer emails and says how sure it is of each answer. Set the line: above it the machine replies by itself, below it the email goes to a person. Drag the line and watch three numbers trade against each other: how many emails the machine handles, how many wrong replies reach customers, and how many hours of people's time are left.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A junior doctor who treats the plain cases and calls the senior for the doubtful ones. Call for everything and the senior might as well do the job. Call for nothing and patients are harmed. The skill is knowing when you are not sure.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag the line from 50 up to 90 and watch the wrong replies fall faster than the machine's share of the work.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>how sure</b> the machine's own score for an answer, from 50 (a coin toss) to 100 (certain); engineers call it confidence</span><span class="sp-w"><b>the line</b> the score above which the machine replies without a person looking</span><span class="sp-w"><b>wrong replies sent</b> answers the machine was sure enough to send that were in fact wrong</span><span class="sp-w"><b>human in the loop</b> a person who sees the doubtful cases before anything reaches the customer</span><span class="sp-w"><b>hours of people's time</b> the emails sent to a person, at three minutes each</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="hoOut"></div></div>
+        <div><div id="hoCtl"></div><div id="hoNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7 · EXAM ANGLE ================= -->
+  <section class="pane" id="pane-aiexam">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the scenario drill</h2>
+      <div class="plain-line"><b>Try this:</b> the questions below, shuffled, with the wrong answers taken from other questions on this page so they are plausible by construction.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards: a question on one side, the answer on the other, and the wrong choices borrowed from neighbouring cards. The list underneath is the revision guide. Read it after the drill, not before, or you only recognise the answers instead of producing them.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer to the first scenario, then press <b>next scenario</b>, before reading the list below.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a short situation, the way a colleague or a panel would put it</span><span class="sp-w"><b>distractor</b> a wrong answer that is plausible because it is the right answer to a different question</span></span></div></div>
+      <div id="drillHost"></div>
+    </div>
+    <div class="card">
+      <h2 class="sec">When someone asks&hellip; the short answer</h2>
+      <div class="plain-line"><b>In plain English:</b> each line is a question as a colleague, a client or a panel would put it, then the answer that shows you understand it.</div>
+      <div class="exam-line"><b>&ldquo;What is AI, in one sentence?&rdquo;</b> &rarr; Any machine doing a job that would take thinking if a person did it. It is a family name covering four ways of working: written rules, search, learning from examples, and generation.</div>
+      <div class="exam-line"><b>&ldquo;AI, machine learning, deep learning, generative AI: how do they relate?&rdquo;</b> &rarr; Each sits inside the one before. Machine learning is the part of AI that learns from examples. Deep learning is the part of that built from many layers. Generative AI is the part of that which produces new text or pictures.</div>
+      <div class="exam-line"><b>&ldquo;What is a rule-based system, and when is it still the right choice?&rdquo;</b> &rarr; A program that works down if-then rules written by people. It is right when the policy can be written out, every answer must be explained, and there is no past data: tax, eligibility, safety checks.</div>
+      <div class="exam-line"><b>&ldquo;Why did hand-written rules run out?&rdquo;</b> &rarr; Every new fact doubles the number of situations, and somebody has to think about each one. Ten yes-or-no facts already make 1,024. And for seeing or hearing, nobody can put the know-how into words at all.</div>
+      <div class="exam-line"><b>&ldquo;What does search mean in AI?&rdquo;</b> &rarr; Finding an answer by trying possibilities in a sensible order and checking each: routes, timetables, moves in a game. The machine is given the map or the rules of the game, and nothing is learned from examples.</div>
+      <div class="exam-line"><b>&ldquo;What is a heuristic?&rdquo;</b> &rarr; A quick estimate that tells a search where to look first, like straight-line distance to the goal. A good one cuts the work enormously. Trusting it alone, as greedy search does, can give a worse answer.</div>
+      <div class="exam-line"><b>&ldquo;What is machine learning, without the jargon?&rdquo;</b> &rarr; People choose what to measure and what to predict, and collect past examples. The machine tries settings until its rule fits those examples. What comes out is a rule nobody wrote, called a model.</div>
+      <div class="exam-line"><b>&ldquo;Supervised, unsupervised, reinforcement: what is the difference?&rdquo;</b> &rarr; What the machine is given. Supervised: examples with the answers attached. Unsupervised: examples only, and it finds groups. Reinforcement: it acts, gets a score, and keeps what scored well.</div>
+      <div class="exam-line"><b>&ldquo;Why test on examples the machine has not seen?&rdquo;</b> &rarr; A rule always looks good on the examples it was made from. Only cases held back show whether it found a real pattern or memorised quirks. Scoring on its own examples is the commonest way to fool yourself.</div>
+      <div class="exam-line"><b>&ldquo;What is overfitting?&rdquo;</b> &rarr; A rule that fits its few examples too closely, accidents included, and then does worse on new cases. More examples, a simpler rule and an honest test are the cures.</div>
+      <div class="exam-line"><b>&ldquo;What is generative AI?&rdquo;</b> &rarr; AI that produces something new, such as text, pictures or sound, instead of a label or a number. A language model does it by predicting the next word from the words so far, again and again.</div>
+      <div class="exam-line"><b>&ldquo;Why does a language model make things up?&rdquo;</b> &rarr; It was trained to write what is likely to come next, not what is true. Usually those agree. When they do not, it writes the likely thing just as fluently. The cure is to give it the facts and to check.</div>
+      <div class="exam-line"><b>&ldquo;Narrow AI or general AI?&rdquo;</b> &rarr; Narrow AI does one kind of job, and every system in use today is narrow, however broad it seems. General AI would learn any job a person can. It does not exist, and experts disagree about when it will.</div>
+      <div class="exam-line"><b>&ldquo;Where does bias in AI come from?&rdquo;</b> &rarr; Mostly from the examples. A learner trained on past human decisions repeats their unfairness, and deleting the sensitive column does not help when another column gives it away. Train on real outcomes and measure each group.</div>
+      <div class="exam-line"><b>&ldquo;When should a person stay in the loop?&rdquo;</b> &rarr; When a mistake is costly or hard to undo, or the decision is about a person's life. Let the machine handle what it is sure of, send the doubtful cases to a person, and keep someone answerable.</div>
+      <div class="exam-line"><b>&ldquo;When should you not use AI?&rdquo;</b> &rarr; When the job is arithmetic or a fixed check, because ordinary software is exact and cheaper. Also when there are no examples to learn from, or when nobody would notice the machine being wrong.</div>
+      <div class="plain-line" style="margin-top:10px"><b>Words in these lines.</b> <b>Rule-based system</b>: a program that answers from rules people wrote. <b>Search</b>: trying possibilities in a sensible order. <b>Heuristic</b>: a quick estimate of how close an answer is. <b>Greedy search</b>: following that estimate and nothing else. <b>Model</b>: the rule a machine has learned. <b>Supervised</b>, <b>unsupervised</b>, <b>reinforcement</b>: learning with answers, without answers, and by reward. <b>Overfitting</b>: fitting the examples too closely. <b>Language model</b>: a program that predicts the next word. <b>Bias</b>: unfairness copied from the examples. <b>Human in the loop</b>: a person who sees the doubtful cases.</div>
+    </div>
+  </section>
+
+  <footer class="lab-foot">
+    Built by <a href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame</a>
+    &middot; <a href="index.html">learning guide</a> &middot; <a href="cheatsheet.html">cheatsheet</a> &middot; <a href="ml.html">machine learning lab</a> &middot; <a href="dl.html">deep learning lab</a> &middot; <a href="llm.html">language model lab</a>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('pane-'+t.dataset.pane).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+const $=id=>document.getElementById(id);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const calm=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(arr,rnd)=>{const b=arr.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+
+/* ---------- a reusable sorter: one item at a time, pick an option, read why ---------- */
+function sorter(cfg){
+  const out=$(cfg.out), ctl=$(cfg.ctl), note=$(cfg.note); if(!out) return;
+  const rnd=mulberry32(cfg.seed||11); const Q=shuffle(cfg.items,rnd);
+  let cur=0,score=0,hist=[];
+  const labelOf=(it,k)=>((it.opts||cfg.options).find(o=>o.k===k)||{label:k}).label;
+  function render(){
+    if(cur>=Q.length){
+      out.innerHTML='<div class="ok"><b>'+score+' of '+Q.length+' on the first try.</b> '+cfg.done+'</div><div style="margin-top:10px">'+Q.map((q,i)=>'<div class="rv"><span style="color:'+(hist[i]?'var(--green)':'var(--red)')+'">'+(hist[i]?'&#10003;':'&#10007;')+'</span><span>'+esc(q.s)+' <i>'+esc(q.ok.map(k=>labelOf(q,k)).join(' or '))+'</i></span></div>').join('')+'</div>';
+      ctl.innerHTML='<button class="seg" id="'+cfg.out+'Again" style="width:100%;font-size:12px">&#9654; shuffle and go again</button>';
+      $(cfg.out+'Again').onclick=()=>{cur=0;score=0;hist=[];note.innerHTML='';render();};
+      note.innerHTML='<div class="simnote"><b>The keeper.</b> '+cfg.keeper+'</div>'; return;
+    }
+    const it=Q[cur], opts=it.opts||cfg.options;
+    out.innerHTML='<div class="k" style="font-size:10.5px;color:var(--dim);margin-bottom:6px">'+(cfg.unit||'ITEM')+' '+(cur+1)+' OF '+Q.length+'</div><div class="stmt">'+esc(it.s)+'</div><div class="k" style="font-size:11px;color:var(--muted);margin-top:8px">right so far: '+score+' of '+cur+'</div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">'+cfg.prompt+'</div><div class="segmented col">'+opts.map(o=>'<button class="seg" data-k="'+o.k+'">'+esc(o.label)+(o.desc?'<small>'+esc(o.desc)+'</small>':'')+'</button>').join('')+'</div>';
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ const ok=it.ok.includes(b.dataset.k); if(ok) score++; hist.push(ok);
+      const names=it.ok.map(k=>labelOf(it,k)).join(' or ');
+      note.innerHTML=(ok?'<div class="ok"><b>Yes: '+esc(names)+'.</b> ':'<div class="lzbad"><b>Not that. It is '+esc(names)+'.</b> ')+esc(it.why)+'</div>'; cur++; render(); });
+  }
+  render();
+}
+
+/* LOGIC:start  everything the page counts, kept free of the page so the numbers can be checked on their own */
+const AI={};
+/* --- the returns desk: rules in the order the clerk reads them; the first one that fits decides --- */
+AI.RULES=[
+  {k:'R1',t:'The item is faulty',d:'refund',base:1,test:c=>!!c.faulty},
+  {k:'X2',t:'The shop made the mistake',d:'refund',base:0,test:c=>!!c.mistake},
+  {k:'R2',t:'A hygiene item has been opened',d:'refuse',base:1,test:c=>!!c.hygiene&&!!c.opened},
+  {k:'R3',t:'It was bought in the sale',d:'refuse',base:1,test:c=>!!c.sale},
+  {k:'X1',t:'A gift, unopened, within 60 days',d:'refund',base:0,test:c=>!!c.gift&&!c.opened&&c.days<=60},
+  {k:'X3',t:'Unopened, and the customer asked within 30 days',d:'refund',base:0,test:c=>!c.opened&&c.asked>0&&c.asked<=30},
+  {k:'R4',t:'More than 30 days have passed',d:'refuse',base:1,test:c=>c.days>30},
+  {k:'R5',t:'The item is unopened',d:'refund',base:1,test:c=>!c.opened},
+  {k:'R6',t:'The item has been opened',d:'credit',base:1,test:c=>!!c.opened}];
+AI.CASES=[
+  {s:'A mug, day 5, unopened',days:5,want:'refund'},
+  {s:'A kettle, day 12, opened, and it does not heat',days:12,opened:1,faulty:1,want:'refund'},
+  {s:'A lamp, day 45, unopened',days:45,want:'refuse'},
+  {s:'A scarf from the sale, day 3, unopened',days:3,sale:1,want:'refuse'},
+  {s:'Earrings, day 2, opened and worn',days:2,opened:1,hygiene:1,want:'refuse'},
+  {s:'A blanket, day 20, opened',days:20,opened:1,want:'credit'},
+  {s:'A toaster from the sale, day 8, and it does not heat',days:8,opened:1,sale:1,faulty:1,want:'refund'},
+  {s:'A teapot, day 200, and the spout has cracked',days:200,opened:1,faulty:1,want:'refund'},
+  {s:'A jumper, day 9, opened and tried on',days:9,opened:1,want:'credit'},
+  {s:'A lamp given as a Christmas present, day 38, unopened',days:38,gift:1,want:'refund'},
+  {s:'Shoes, day 6, opened: the shop sent the wrong size',days:6,opened:1,mistake:1,want:'refund'},
+  {s:'A kettle, day 31, unopened: the customer wrote on day 28 and nobody replied',days:31,asked:28,want:'refund'}];
+AI.decide=function(c,on,saleFirst){
+  let book=AI.RULES.filter(r=>on[r.k]);
+  if(saleFirst){ const i=book.findIndex(r=>r.k==='R3'), j=book.findIndex(r=>r.k==='R1'); if(i>-1&&j>-1&&i>j){ const s=book.splice(i,1)[0]; book.splice(j,0,s); } }
+  const tried=[];
+  for(const r of book){ tried.push(r.k); if(r.test(c)) return {d:r.d,rule:r,tried}; }
+  return {d:'none',rule:null,tried};
+};
+AI.score=function(on,saleFirst){ let right=0,wrong=0,none=0; AI.CASES.forEach(c=>{ const r=AI.decide(c,on,saleFirst); if(r.d==='none') none++; else if(r.d===c.want) right++; else wrong++; }); return {right,wrong,none}; };
+
+/* --- the van's route: three ways to search the same street map --- */
+AI.MAPS={
+  open:['............','...#........','...#....#...','S..#....#..G','........#...','....#.......','....#.......','............'],
+  river:['............','......###...','........#...','S.......#..G','........#...','......###...','............','............'],
+  estate:['............','..#########.','...#...#....','...#.#.#.#..','.S.#.#.#.#.G','...#.#.#.#..','.....#...#..','..#########.']};
+AI.search=function(map,algo){
+  const R=map.length,C=map[0].length; let s,g;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){ if(map[r][c]==='S')s=[r,c]; if(map[r][c]==='G')g=[r,c]; }
+  const key=(r,c)=>r*C+c, h=(r,c)=>Math.abs(r-g[0])+Math.abs(c-g[1]);
+  const open=[{r:s[0],c:s[1],g:0,n:0}], best=new Map([[key(s[0],s[1]),0]]), from=new Map(), order=[], done=new Set(); let n=1;
+  while(open.length){
+    let bi=0;
+    if(algo!=='bfs'){ const f=o=>algo==='greedy'?h(o.r,o.c):o.g+h(o.r,o.c);
+      for(let i=1;i<open.length;i++){ const a=open[i],b=open[bi], fa=f(a), fb=f(b); if(fa<fb||(fa===fb&&(h(a.r,a.c)<h(b.r,b.c)||(h(a.r,a.c)===h(b.r,b.c)&&a.n<b.n)))) bi=i; } }
+    const cur=open.splice(bi,1)[0], k=key(cur.r,cur.c);
+    if(done.has(k)) continue; done.add(k); order.push([cur.r,cur.c]);
+    if(cur.r===g[0]&&cur.c===g[1]) break;
+    for(const [dr,dc] of [[0,1],[1,0],[-1,0],[0,-1]]){ const r=cur.r+dr,c=cur.c+dc; if(r<0||c<0||r>=R||c>=C||map[r][c]==='#') continue; const kk=key(r,c), ng=cur.g+1;
+      if(algo==='astar'){ if(best.has(kk)&&best.get(kk)<=ng) continue; }
+      else if(best.has(kk)) continue;
+      best.set(kk,ng); from.set(kk,k); open.push({r,c,g:ng,n:n++}); }
+  }
+  const path=[]; let k=key(g[0],g[1]); if(!done.has(k)) return {order,path:null};
+  while(k!==undefined){ path.unshift([Math.floor(k/C),k%C]); k=from.get(k); }
+  return {order,path};
+};
+
+/* --- the counters game: take 1, 2 or 3; whoever takes the last counter wins --- */
+AI.win=function(n){ for(let k=1;k<=3&&k<=n;k++) if(!AI.win(n-k)) return true; return false; };   /* can the player about to move force a win? */
+AI.tree=(function(){ const memo={0:1}; return function T(n){ if(memo[n]!=null) return memo[n]; let s=1; for(let k=1;k<=3&&k<=n;k++) s+=T(n-k); return memo[n]=s; }; })();   /* positions in the full look-ahead */
+AI.move=function(n){ for(let k=1;k<=3&&k<=n;k++) if(!AI.win(n-k)) return k; return 1; };   /* a winning take if there is one, else the smallest */
+
+/* --- late orders: a rule a person guesses against a rule found in a logbook --- */
+AI.orders=function(seed,n){ const r=mulberry32(seed), a=[]; for(let i=0;i<n;i++){ const d=2+Math.floor(r()*79); const p=1/(1+Math.exp(-(d-42)/7)); a.push({d,late:r()<p}); } return a; };
+AI.acc=(set,t)=>set.filter(o=>(o.d>t)===o.late).length/set.length;
+AI.learn=function(set){ let best=-1,run=[]; for(let t=1;t<=80;t++){ const a=AI.acc(set,t); if(a>best+1e-9){best=a;run=[t];} else if(Math.abs(a-best)<1e-9) run.push(t); } return run[Math.floor((run.length-1)/2)]; };
+AI.TEST=AI.orders(999,1000);
+AI.BOOKS={A:11,B:52,C:77};
+
+/* --- the bookshelf: a writer that has only ever counted which word follows which --- */
+AI.SHELVES={
+  mugs:['the blue mug holds 300 ml .','the blue mug is safe in the dishwasher .','the tall mug holds 450 ml .'],
+  kettles:['the steel kettle holds 2 litres .','the steel kettle boils in 3 minutes .','the glass kettle boils in 4 minutes .','the glass kettle is not safe in the dishwasher .'],
+  lamps:['the desk lamp is 40 cm tall .','the desk lamp holds one bulb .','the tall lamp is 150 cm tall .']};
+AI.model=function(keys,ctx){
+  const m={}, sents=[]; keys.forEach(k=>AI.SHELVES[k].forEach(s=>sents.push(s)));
+  sents.forEach(s=>{ const w=['^','^'].concat(s.split(' ')); for(let i=2;i<w.length;i++){ const c=ctx===2?w[i-2]+' '+w[i-1]:w[i-1]; (m[c]=m[c]||{}); m[c][w[i]]=(m[c][w[i]]||0)+1; } });
+  return {m,sents,ctx};
+};
+AI.nexts=function(M,words){ const w=['^','^'].concat(words), c=M.ctx===2?w[w.length-2]+' '+w[w.length-1]:w[w.length-1]; const o=M.m[c]||{}; const tot=Object.keys(o).reduce((s,k)=>s+o[k],0);
+  return Object.keys(o).map(k=>({w:k,n:o[k],p:o[k]/tot})).sort((a,b)=>b.n-a.n||(a.w<b.w?-1:1)); };
+AI.pick=function(M,words,rnd){ const o=AI.nexts(M,words); if(!o.length) return null; let x=rnd(),i=0; while(i<o.length-1&&x>=o[i].p){ x-=o[i].p; i++; } return o[i].w; };
+AI.write=function(M,rnd,start){ const w=(start||[]).slice(); while(w[w.length-1]!=='.'&&w.length<16){ const n=AI.pick(M,w,rnd); if(!n) break; w.push(n); } return w; };
+AI.onShelf=(M,w)=>M.sents.includes(w.join(' '));
+AI.batch=function(keys,ctx,n){ const M=AI.model(keys,ctx), rnd=mulberry32(31+keys.length*7+ctx), out=[]; for(let i=0;i<n;i++){ const w=AI.write(M,rnd); out.push({w,copy:AI.onShelf(M,w),done:w[w.length-1]==='.'}); } return out; };
+
+/* --- who gets to pay later: a learner copies a clerk --- */
+AI.fair=function(south,hide,outcome){ const north=75, pay=80;
+  if(outcome) return {north:pay,south:pay,pay};
+  const s=hide?Math.round(0.95*south+0.05*north):south; return {north,south:s,pay}; };
+
+/* --- how sure before it acts alone: 1,000 answers, each with how sure the machine was --- */
+AI.HAND=(function(){ const r=mulberry32(404), a=[]; for(let i=0;i<1000;i++){ const c=0.5+0.5*Math.pow(r(),0.55); a.push({c,ok:r()<c}); } return a; })();
+AI.hand=function(line){ const auto=AI.HAND.filter(x=>x.c*100>=line), slips=auto.filter(x=>!x.ok).length; return {auto:auto.length,people:1000-auto.length,slips}; };
+/* LOGIC:end */
+
+/* ================= 1 · WHERE DOES IT SIT IN THE FAMILY ================= */
+(function(){
+  const out=$('fmOut'), ctl=$('fmCtl'), note=$('fmNote'); if(!out) return;
+  const BOX={out:['Not AI','ordinary software: exact steps, no judgement'],ai:['AI','a machine doing a job that takes thinking'],ml:['Machine learning','it worked out its rule from examples'],dl:['Deep learning','many layers: photos, speech, language'],gen:['Generative AI','it produces new text, pictures or sound']};
+  const ITEMS=[
+    {s:'A chess program that looks ahead at moves',k:'ai',why:'It searches through moves using the rules of chess it was given. Nothing was learned from examples, so it is AI and goes no deeper.'},
+    {s:'A spreadsheet adding up a column',k:'out',why:'Adding is arithmetic. The spreadsheet does exactly the sum it was given, with no judgement involved, so nobody calls it AI.'},
+    {s:'A spam filter that learned from emails people flagged',k:'ml',why:'Nobody wrote its rule. It was worked out from flagged emails, which makes it machine learning. A simple filter needs no layers, so it stops there.'},
+    {s:'A phone that unlocks when it sees your face',k:'dl',why:'Recognising a face in a photo takes a rule built from many layers, learned from a huge number of pictures. That is deep learning. It gives an answer, yes or no, so it is not generative.'},
+    {s:'A chatbot that writes a poem to order',k:'gen',why:'It produces new text, so it is generative AI. It does that with deep learning, which is machine learning, which is AI: all four boxes at once.'},
+    {s:'A sat-nav finding the quickest route',k:'ai',why:'It searches a map it was given. The route is found by trying possibilities, not learned from examples, so it is AI and goes no deeper.'},
+    {s:'A shop predicting next month\'s sales from past sales',k:'ml',why:'The rule comes from past records, so it is machine learning. A forecast from a table of numbers rarely needs deep learning.'},
+    {s:'Typing by speaking to your phone',k:'dl',why:'Turning sound into words is a job deep learning took over from every earlier method. It writes down what you said and invents nothing, so it is not generative.'},
+    {s:'An app that draws a picture from a sentence',k:'gen',why:'A new picture that did not exist before: generative AI, built on deep learning.'},
+    {s:'A returns desk working from a written rulebook',k:'ai',why:'Written rules standing in for a person\'s judgement are the oldest kind of AI. Nothing is learned. The border with ordinary software is blurry here, and that is fine: it is a matter of degree.'},
+    {s:'A kitchen timer counting down ten minutes',k:'out',why:'It counts. No job that takes thinking is being done, so it is not AI, whatever the box it came in says.'}];
+  const ORDER=['out','ai','ml','dl','gen'];
+  let cur=0; const ans={};
+  function ring(k,inner){ const a=ans[cur], it=ITEMS[cur]; const cls=a?(k===it.k?' hit':(k===a?' miss':'')):'';
+    return '<div class="ring'+(k==='out'?' out':'')+cls+'" data-k="'+k+'" role="button" tabindex="0" aria-label="'+BOX[k][0]+'"><b>'+BOX[k][0]+'</b><small>'+BOX[k][1]+'</small>'+(inner||'')+'</div>'; }
+  function render(){
+    const it=ITEMS[cur], done=Object.keys(ans).length, right=ITEMS.filter((x,i)=>ans[i]===x.k).length;
+    out.innerHTML='<div class="lbl" style="margin-bottom:6px">product '+(cur+1)+' of '+ITEMS.length+'</div><div class="stmt">'+esc(it.s)+'</div>'+
+      '<div class="mini" style="margin-top:10px">click the smallest box it belongs in</div>'+ring('ai',ring('ml',ring('dl',ring('gen'))))+ring('out');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">pick a product</div><div class="chips">'+ITEMS.map((x,i)=>'<button class="seg'+(i===cur?' on':'')+'" data-i="'+i+'">'+(ans[i]?(ans[i]===x.k?'&#10003; ':'&#10007; '):'')+esc(x.s)+'</button>').join('')+'</div>'+
+      '<button class="btn primary" id="fmNext" style="margin-top:6px">next product</button> <span class="mini" id="fmScore" style="margin-left:8px">'+right+' of '+done+' right</span>';
+    out.querySelectorAll('.ring').forEach(r=>{ const go=e=>{ e.stopPropagation(); if(e.type==='keydown'){ if(e.key!=='Enter'&&e.key!==' ') return; e.preventDefault(); } if(!ans[cur]) ans[cur]=r.dataset.k; say(r.dataset.k); render(); };
+      r.addEventListener('click',go); r.addEventListener('keydown',go); });
+    ctl.querySelectorAll('.chips .seg').forEach(b=>b.onclick=()=>{ cur=+b.dataset.i; say(ans[cur]); render(); });
+    $('fmNext').onclick=()=>{ cur=(cur+1)%ITEMS.length; say(ans[cur]); render(); };
+  }
+  function say(k){ const it=ITEMS[cur];
+    if(!k){ note.innerHTML='<div class="simnote">Each box sits inside the one before. Choose the smallest box the product fits in: every box around it is then true as well.</div>'; return; }
+    const here=BOX[it.k][0], path=it.k==='out'?'':' Inside: '+ORDER.slice(1,ORDER.indexOf(it.k)+1).map(x=>BOX[x][0]).join(', then ')+'.';
+    note.innerHTML=(k===it.k?'<div class="ok"><b>Yes: '+here+'.</b> ':'<div class="lzbad"><b>Not that box. Its smallest home is '+here+'.</b> ')+esc(it.why)+path+'</div>'; }
+  say(); render();
+})();
+
+/* ================= 1 · WHICH WORKER IS INSIDE ================= */
+sorter({out:'wkOut',ctl:'wkCtl',note:'wkNote',seed:17,unit:'PRODUCT',prompt:'which worker is inside?',
+ options:[{k:'r',label:'Rules',desc:'the clerk: written by a person, followed exactly'},{k:'s',label:'Search',desc:'the navigator: tries possibilities, keeps the best'},{k:'l',label:'Learning',desc:'the apprentice: a rule worked out from examples'},{k:'g',label:'Generation',desc:'the writer: produces something new'}],
+ items:[
+  {s:'A sat-nav working out the quickest way home.',ok:['s'],why:'It has a map and tries routes, keeping the quickest. Nobody wrote a rule for your journey, and no example of it was needed.'},
+  {s:'An email service moving junk mail out of your inbox.',ok:['l'],why:'It was shown a great many emails that people had marked as junk or not, and worked out what junk looks like.'},
+  {s:'A tax website telling you what you owe from your answers to its questions.',ok:['r'],why:'Tax law is written rules. The site works down them with your answers, and can show which line produced each figure.'},
+  {s:'A chatbot drafting a reply to a customer complaint.',ok:['g'],why:'A reply that did not exist before, written one word at a time. That is generation.'},
+  {s:'A bank flagging a card payment that does not look like your usual spending.',ok:['l'],why:'What your usual spending looks like was learned from your past payments. No person wrote a rule about you.'},
+  {s:'A puzzle app solving a sudoku.',ok:['s'],why:'It tries numbers in the empty squares, backs out when one breaks the rules of the puzzle, and carries on until everything fits.'},
+  {s:'A phone turning a spoken sentence into text.',ok:['l'],why:'Learned from many hours of speech with the words written alongside. It is the layered kind of learning, deep learning.'},
+  {s:'An app drawing a picture of a mug from a one-line description.',ok:['g'],why:'A new picture, produced piece by piece from everything the machine has seen. Generation.'},
+  {s:'An airline website deciding whether your bag is within the allowance.',ok:['r'],why:'The allowance is a written rule: so many kilograms for this ticket. The site checks your bag against it, the same way every time.'},
+  {s:'A music app suggesting songs from what you played before.',ok:['l'],why:'It learned from what you and people like you listened to. The suggestion is a prediction from past examples.'}],
+ done:'Ten products opened up.',keeper:'Ask what the machine was given. A rulebook written by a person: rules. A map or the rules of a game: search. Past examples: learning. A library to read: generation.'});
+
+/* ================= 2 · THE RETURNS DESK ================= */
+(function(){
+  const out=$('rdOut'), ctl=$('rdCtl'), note=$('rdNote'); if(!out) return;
+  const SAY={refund:'full refund',credit:'store credit',refuse:'refuse',none:'no rule fits'};
+  const on={}; AI.RULES.forEach(r=>on[r.k]=!!r.base); let saleFirst=false, sel=9;
+  function render(){
+    const sc=AI.score(on,saleFirst), res=AI.CASES.map(c=>AI.decide(c,on,saleFirst));
+    out.innerHTML='<div class="meter"><div class="big" style="color:var(--green)">'+sc.right+'<small>of 12 right</small></div><div class="big" style="color:'+(sc.wrong?'var(--red)':'var(--muted)')+'">'+sc.wrong+'<small>wrong, said with confidence</small></div><div class="big" style="color:'+(sc.none?'var(--amber)':'var(--muted)')+'">'+sc.none+'<small>no rule fits</small></div></div>'+
+      '<div class="mini">click a customer to see which rule decided</div>'+
+      AI.CASES.map((c,i)=>{ const r=res[i], ok=r.d===c.want; return '<button class="case'+(i===sel?' on':'')+'" data-i="'+i+'"><span style="color:'+(r.d==='none'?'var(--amber)':ok?'var(--green)':'var(--red)')+'">'+(r.d==='none'?'?':ok?'&#10003;':'&#10007;')+'</span><span>'+esc(c.s)+'</span><i>'+SAY[r.d]+'</i></button>'; }).join('');
+    const book=AI.RULES.filter(r=>on[r.k]).length;
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:4px">the rulebook, read from the top</div>'+
+      AI.RULES.map(r=>'<label class="rule'+(on[r.k]?'':' off')+(res[sel].rule&&res[sel].rule.k===r.k?' fire':'')+'"><input type="checkbox" data-k="'+r.k+'"'+(on[r.k]?' checked':'')+'><span>If '+r.t.charAt(0).toLowerCase()+r.t.slice(1)+(r.base?'':' <i>added later</i>')+'</span><i>&rarr; '+SAY[r.d]+'</i></label>').join('')+
+      '<div class="lbl" style="margin:10px 0 4px">which is read first</div><div class="segmented" id="rdOrd"><button class="seg'+(saleFirst?'':' on')+'" data-v="0">faulty before sale</button><button class="seg'+(saleFirst?' on':'')+'" data-v="1">sale before faulty</button></div>'+
+      '<div style="margin-top:10px"><button class="btn" id="rdSix">the six original rules</button> <button class="btn primary" id="rdAll">all nine rules</button></div>';
+    const c=AI.CASES[sel], r=res[sel];
+    const trace=r.tried.map(k=>{ const ru=AI.RULES.find(x=>x.k===k), hit=r.rule&&r.rule.k===k; return (hit?'<b>':'')+esc(ru.t)+'? '+(hit?'Yes, so '+SAY[ru.d]+'.</b>':'No.'); }).join(' ');
+    note.innerHTML='<div class="'+(r.d==='none'?'lzwarn':r.d===c.want?'ok':'lzbad')+'"><b>'+esc(c.s)+'.</b> The clerk read '+plural(r.tried.length,'rule')+'. '+trace+(r.d==='none'?' <b>Nothing in the book fits, so the clerk has no answer.</b>':'')+' The owner says: '+SAY[c.want]+'.</div>'+
+      '<div class="simnote" style="margin-top:8px">'+(sc.right===12?'<b>Twelve of twelve, with '+book+' rules.</b> Every exception needed a person to notice it and write a line. The book is right about these twelve customers. Customer thirteen will bring a story nobody has written a rule for.'
+        :saleFirst&&on.R1&&on.R3?'<b>Order is part of the rule.</b> With the sale rule read first, the faulty toaster from the sale is refused, although a broken item must always be refunded. Nothing in the wording changed. Only the order did.'
+        :sc.none?'<b>A gap in the book.</b> With a rule switched off, some customers match nothing at all. A rulebook does not guess. It either has a line for the case or it has no answer.'
+        :'<b>'+sc.right+' of 12.</b> The clerk is exact on every case the rules were written for. The '+plural(sc.wrong,'wrong answer')+' came from customers with a story the book does not mention, and the clerk gave them a wrong answer with total confidence.')+'</div>';
+    out.querySelectorAll('.case').forEach(b=>b.onclick=()=>{ sel=+b.dataset.i; render(); });
+    ctl.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{ on[x.dataset.k]=x.checked; render(); });
+    $$('#rdOrd .seg').forEach(b=>b.onclick=()=>{ saleFirst=b.dataset.v==='1'; if(saleFirst) sel=6; render(); });
+    $('rdSix').onclick=()=>{ AI.RULES.forEach(r=>on[r.k]=!!r.base); saleFirst=false; render(); };
+    $('rdAll').onclick=()=>{ AI.RULES.forEach(r=>on[r.k]=true); saleFirst=false; render(); };
+  }
+  render();
+})();
+
+/* ================= 2 · THE SITUATIONS NOBODY WROTE A RULE FOR ================= */
+(function(){
+  const out=$('exOut'), ctl=$('exCtl'), note=$('exNote'); if(!out) return;
+  const EXTRA=['It was a gift','The shop made the mistake','The customer asked in time','It was damaged in the post','It was paid for with a voucher'];
+  const tick=EXTRA.map(()=>false); let job='ret';
+  function render(){
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">the job</div><div class="segmented" id="exJob"><button class="seg'+(job==='ret'?' on':'')+'" data-v="ret">a return</button><button class="seg'+(job==='pic'?' on':'')+'" data-v="pic">a small photo</button></div>'+
+      (job==='ret'?'<div class="lbl" style="margin:10px 0 4px">facts the rules were written for</div><div class="mini">faulty &middot; hygiene item &middot; sale item &middot; over 30 days &middot; opened</div>'+
+        '<div class="lbl" style="margin:10px 0 4px">facts real customers bring</div><div class="toggles">'+EXTRA.map((t,i)=>'<label><input type="checkbox" data-i="'+i+'"'+(tick[i]?' checked':'')+'> '+t+'</label>').join('')+'</div>'
+        :'<div class="mini" style="margin-top:10px">a black-and-white photo, 28 dots by 28: each of its 784 pixels is one yes-or-no fact</div>');
+    if(job==='ret'){
+      const n=5+tick.filter(Boolean).length, tot=Math.pow(2,n), share=32/tot*100;
+      let cells=''; for(let i=0;i<tot;i++) cells+='<i'+(i<32?' class="k"':'')+'></i>';
+      out.innerHTML='<div class="meter"><div class="big">'+n+'<small>yes-or-no facts</small></div><div class="big">'+fmt(tot)+'<small>different situations</small></div><div class="big" style="color:var(--green)">32<small>somebody thought about</small></div><div class="big" style="color:'+(share<100?'var(--amber)':'var(--green)')+'">'+(share>=10?Math.round(share):Math.round(share*10)/10)+'%<small>of situations covered</small></div></div>'+
+        '<div class="cells">'+cells+'</div><div class="mini">one square is one situation: green was thought about when the rules were written, amber was not</div>';
+      note.innerHTML='<div class="simnote">'+(n===5?'<b>Five facts, 32 situations.</b> Small enough for one person to picture every case and choose each answer on purpose. This is the world the six rules were written for.'
+        :n<10?'<b>'+plural(n-5,'more fact')+', '+fmt(tot)+' situations.</b> The six rules still give an answer in every one, because they ignore the new facts. But nobody chose '+fmt(tot-32)+' of those answers. They are accidents, and some are wrong, as the gift and the wrong-sized shoes were.'
+        :'<b>Ten facts, 1,024 situations.</b> The rules were thought through for 32 of them, about 3 in 100. Writing a line for each of the rest is a job nobody finishes, and customers keep arriving with an eleventh fact.')+'</div>';
+    } else {
+      const big=(2n**784n).toString();
+      out.innerHTML='<div class="meter"><div class="big">784<small>yes-or-no facts</small></div><div class="big">'+big.length+' digits<small>to write the number of situations</small></div><div class="big" style="color:var(--amber)">0%<small>anyone could write rules for</small></div></div>'+
+        '<div class="stmt" style="font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--muted)">'+big+'</div><div class="mini" style="margin-top:6px">the number of different 28 by 28 black-and-white photos; there is no room to draw one square for each</div>';
+      note.innerHTML='<div class="simnote"><b>Where rules stop for good.</b> Deciding whether a photo this small shows a mug means covering more situations than there are grains of sand on every beach on Earth, many times over. Nobody can write those rules. People stopped trying, and showed the machine examples instead. That is the Learning tab.</div>';
+    }
+    $$('#exJob .seg').forEach(b=>b.onclick=()=>{ job=b.dataset.v; render(); });
+    ctl.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{ tick[+x.dataset.i]=x.checked; render(); });
+  }
+  render();
+})();
+
+/* ================= 3 · THREE WAYS TO FIND THE ROUTE ================= */
+(function(){
+  const out=$('rtOut'), ctl=$('rtCtl'), note=$('rtNote'); if(!out) return;
+  const MAPS=[['open','open streets'],['river','the river'],['estate','the estate']];
+  const WAYS=[['bfs','Try everywhere, nearest first','breadth-first search'],['greedy','Head straight for it','greedy search'],['astar','Steps so far plus steps left','A*']];
+  let map='open', way='bfs', res, shown;
+  function run(){ res=AI.search(AI.MAPS[map],way); shown=res.order.length; build(); }
+  function build(){
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">the map</div><div class="segmented" id="rtMap">'+MAPS.map(m=>'<button class="seg'+(m[0]===map?' on':'')+'" data-v="'+m[0]+'">'+m[1]+'</button>').join('')+'</div>'+
+      '<div class="lbl" style="margin:10px 0 6px">the way of searching</div><div class="segmented col" id="rtWay">'+WAYS.map(w=>'<button class="seg'+(w[0]===way?' on':'')+'" data-v="'+w[0]+'">'+w[1]+'<small>'+w[2]+'</small></button>').join('')+'</div>'+
+      '<div class="sl" style="margin-top:8px"><label>replay the search</label><input type="range" id="rtN" min="0" max="'+res.order.length+'" value="'+shown+'"><output id="rtNV"></output></div>';
+    $$('#rtMap .seg').forEach(b=>b.onclick=()=>{ map=b.dataset.v; run(); });
+    $$('#rtWay .seg').forEach(b=>b.onclick=()=>{ way=b.dataset.v; run(); });
+    $('rtN').addEventListener('input',()=>{ shown=+$('rtN').value; draw(); });
+    draw();
+  }
+  function draw(){
+    const M=AI.MAPS[map], total=res.order.length, done=shown>=total, len=res.path.length-1, best=AI.search(M,'bfs').path.length-1;
+    $('rtNV').textContent=shown+' of '+total;
+    const seen={}; res.order.slice(0,shown).forEach((p,i)=>seen[p[0]+','+p[1]]=i+1);
+    const onPath={}; if(done) res.path.forEach(p=>onPath[p[0]+','+p[1]]=1);
+    let cells=''; M.forEach((row,r)=>row.split('').forEach((ch,c)=>{ const k=r+','+c;
+      cells+=ch==='#'?'<i class="w"></i>':(ch==='S'||ch==='G')?'<i class="e">'+ch+'</i>':'<i class="'+(onPath[k]?'p':seen[k]?'s':'')+'">'+(seen[k]||'')+'</i>'; }));
+    out.innerHTML='<div class="meter"><div class="big">'+shown+'<small>squares looked at</small></div><div class="big" style="color:'+(done?(len>best?'var(--red)':'var(--green)'):'var(--muted)')+'">'+(done?len:'&hellip;')+'<small>steps in the route found</small></div><div class="big" style="color:var(--muted)">'+best+'<small>steps in the shortest route</small></div></div>'+
+      '<div class="map">'+cells+'</div><div class="mini">the number in a square is the order it was looked at &middot; filled squares are the route &middot; grey squares are blocked</div>';
+    const name=WAYS.find(w=>w[0]===way);
+    note.innerHTML='<div class="simnote">'+(!done?'<b>Searching: '+shown+' of '+total+'.</b> Drag to the end to see the route it settles on.'
+      :way==='bfs'?'<b>Try everywhere: '+total+' squares for a '+len+'-step route.</b> It spreads out evenly from the depot like water, so the first time it touches the customer it has found a shortest route. It is never wrong and it is the slowest, because it has no idea which way the customer is.'
+      :way==='greedy'?(len>best?'<b>Head straight for it: '+total+' squares, but a '+len+'-step route.</b> That is '+(len-best)+' steps longer than the shortest. It always moves to the square that looks closest, so it wound through the estate and never noticed the road around the outside. Quick to answer, and wrong.'
+        :'<b>Head straight for it: only '+total+' squares, and a '+len+'-step route.</b> On this map the square that looks closest is also on a shortest route, so the quick method got away with it. It makes no promise. Try the estate.')
+      :'<b>Steps so far plus steps left: '+total+' squares, a '+len+'-step route.</b> It looks at fewer squares than trying everywhere and still finds a shortest route every time, because it counts the steps already taken and not only the distance left. This is the method inside most route planners.')+'</div>';
+  }
+  run();
+})();
+
+/* ================= 3 · A MACHINE THAT LOOKS AHEAD ================= */
+(function(){
+  const out=$('nmOut'), ctl=$('nmCtl'), note=$('nmNote'); if(!out) return;
+  let n0=12, first='you', n, over, winner, think, looked, yourMoves;
+  function machine(){
+    const m=n, k=AI.move(m), lines=[];
+    for(let t=1;t<=3&&t<=m;t++){ const left=m-t;
+      lines.push('<div'+(t===k?' style="color:var(--accent);font-weight:600"':'')+'>Take '+t+', leaving '+left+': '+(left===0?'that is the last counter, and I win.':AI.win(left)?'you could then win whatever I do.':'whatever you take next, I can still win.')+(t===k?' &larr; my move':'')+'</div>'); }
+    looked+=AI.tree(m);
+    think={m,k,lines,forced:!AI.win(m-k)||m-k===0,tree:AI.tree(m)}; n-=k; if(n===0){ over=true; winner='machine'; }
+  }
+  function start(){ n=n0; over=false; winner=null; think=null; looked=0; yourMoves=0; if(first==='machine') machine(); render(); }
+  function render(){
+    let pile=''; for(let i=0;i<n0;i++) pile+='<i'+(i<n?'':' class="gone"')+'></i>';
+    out.innerHTML='<div class="meter"><div class="big">'+n+'<small>counters left</small></div><div class="big">'+fmt(think?think.tree:0)+'<small>positions looked at for its last move</small></div></div>'+
+      '<div class="pile">'+pile+'</div>'+
+      '<div class="stmt" id="nmStatus">'+(over?(winner==='you'?'<b style="color:var(--green)">You took the last counter. You win.</b>':'<b style="color:var(--red)">The machine took the last counter. It wins.</b>'):'Your turn: take one, two or three.')+'</div>'+
+      (think?'<div class="think"><div class="lbl" style="margin-bottom:4px">the machine, facing '+think.m+' counters</div>'+think.lines.join('')+(think.forced?'':'<div style="color:var(--muted)">Every move loses if you play perfectly, so I take one and hope you slip.</div>')+'</div>':'');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">the pile</div><div class="segmented" id="nmPile">'+[10,12,13,21].map(v=>'<button class="seg'+(v===n0?' on':'')+'" data-v="'+v+'">'+v+'</button>').join('')+'</div>'+
+      '<div class="lbl" style="margin:10px 0 6px">who moves first</div><div class="segmented" id="nmFirst"><button class="seg'+(first==='you'?' on':'')+'" data-v="you">you</button><button class="seg'+(first==='machine'?' on':'')+'" data-v="machine">the machine</button></div>'+
+      '<div class="lbl" style="margin:10px 0 6px">your move</div><div>'+[1,2,3].map(k=>'<button class="btn primary nmTake" data-k="'+k+'"'+(over||k>n?' disabled':'')+'>take '+k+'</button>').join(' ')+'</div>'+
+      '<div style="margin-top:10px"><button class="btn" id="nmNew">new game</button></div>';
+    $$('#nmPile .seg').forEach(b=>b.onclick=()=>{ n0=+b.dataset.v; start(); });
+    $$('#nmFirst .seg').forEach(b=>b.onclick=()=>{ first=b.dataset.v; start(); });
+    $$('.nmTake').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; if(over||k>n) return; n-=k; yourMoves++; if(n===0){ over=true; winner='you'; } else machine(); render(); });
+    $('nmNew').onclick=start;
+    const lost=first==='you'?!AI.win(n0):AI.win(n0);   /* true when the machine can force a win from the start */
+    note.innerHTML='<div class="simnote">'+(over?(winner==='machine'?'<b>It won, with no strategy written into it.</b> It looked '+fmt(looked)+' positions ahead in total during this game. What it found by brute force is a pattern you can use: leave the other player a pile of 4, 8, 12, 16 or 20, and whatever they take, you take the rest of the four.'
+        :'<b>You beat it, because the starting position let you.</b> You left it a multiple of four every time, so its look-ahead showed that every move loses. Looking ahead never misses a win that exists. It cannot create one that does not.')
+      :lost?'<b>From this start the machine can force a win.</b> It has already looked at every way the game can go. See whether you can work out what it knows before the pile runs out.'
+      :'<b>From this start you can force a win.</b> There is one right first move. If you miss it, the machine will not give you a second chance.')+
+      ' A pile of 21 means '+fmt(AI.tree(21))+' positions to look at. Chess has more possible games than there are atoms in the universe, so a chess program looks only some moves ahead and estimates the rest.</div>';
+  }
+  start();
+})();
+
+/* ================= 4 · YOUR GUESS AGAINST A LEARNED LINE ================= */
+(function(){
+  const out=$('thOut'), ctl=$('thCtl'), note=$('thNote'); if(!out) return;
+  const SIZES=[5,10,20,50,100,200,400]; let book='A';
+  ctl.innerHTML='<div class="sl"><label>your rule: late beyond</label><input type="range" id="thH" min="5" max="75" value="25"><output id="thHV"></output></div>'+
+    '<div class="sl"><label>orders in the logbook</label><input type="range" id="thN" min="0" max="6" value="3"><output id="thNV"></output></div>'+
+    '<div class="lbl" style="margin:8px 0 6px">which logbook</div><div class="segmented" id="thB">'+Object.keys(AI.BOOKS).map(b=>'<button class="seg'+(b===book?' on':'')+'" data-v="'+b+'">logbook '+b+'</button>').join('')+'</div>';
+  function calc(){
+    const hand=+$('thH').value, n=SIZES[+$('thN').value]; $('thHV').textContent=hand+' km'; $('thNV').textContent=n;
+    const set=AI.orders(AI.BOOKS[book],400).slice(0,n), line=AI.learn(set);
+    const mine=Math.round(AI.acc(AI.TEST,hand)*1000), its=Math.round(AI.acc(AI.TEST,line)*1000), inBook=Math.round(AI.acc(set,line)*n);
+    const W=600,H=170,x=d=>40+d/82*(W-56), r=n>100?2.6:n>20?3.6:5;
+    let dots=''; set.forEach((o,i)=>{ const j=((i*37)%19)-9; dots+='<circle cx="'+x(o.d).toFixed(1)+'" cy="'+((o.late?46:104)+j*1.6).toFixed(1)+'" r="'+r+'" fill="var(--'+(o.late?'red':'green')+')" opacity=".78"/>'; });
+    let ticks=''; [0,20,40,60,80].forEach(d=>{ ticks+='<line x1="'+x(d)+'" y1="134" x2="'+x(d)+'" y2="139" stroke="var(--line2)"/><text x="'+x(d)+'" y="152" text-anchor="middle">'+d+' km</text>'; });
+    out.innerHTML='<div class="meter"><div class="big" style="color:var(--amber)">'+mine+'<small>of 1,000 new orders right: your rule</small></div><div class="big" style="color:var(--accent)">'+its+'<small>of 1,000 new orders right: learned line</small></div></div>'+
+      '<svg class="strip" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="The logbook orders by distance, with your line and the learned line">'+
+      '<text x="4" y="50">late</text><text x="4" y="108">on time</text><line x1="40" y1="134" x2="'+(W-16)+'" y2="134" stroke="var(--line2)"/>'+ticks+dots+
+      '<line x1="'+x(hand+.5)+'" y1="14" x2="'+x(hand+.5)+'" y2="134" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 4"/><text x="'+x(hand+.5)+'" y="10" text-anchor="middle" style="fill:var(--amber)">yours</text>'+
+      '<line x1="'+x(line+.5)+'" y1="24" x2="'+x(line+.5)+'" y2="134" stroke="var(--accent)" stroke-width="2"/><text x="'+x(line+.5)+'" y="166" text-anchor="middle" style="fill:var(--accent)">learned: '+line+' km</text></svg>'+
+      '<div class="mini">'+plural(n,'logbook order')+' &middot; learned line: late beyond '+line+' km &middot; right in the logbook: '+inBook+' of '+n+'</div>';
+    const flat=Math.round(inBook/n*1000);
+    note.innerHTML='<div class="simnote">'+(its<mine?'<b>The learner lost: '+its+' against your '+mine+'.</b> '+plural(n,'order')+' happened to include a short trip that ran late, and the machine drew its line at '+line+' km to fit it. It scored '+inBook+' of '+n+' in its own logbook and did worse than a sensible guess on new orders. That is overfitting: too few examples, trusted too much.'
+        :its-mine>=30?'<b>The logbook beats the guess: '+its+' against '+mine+'.</b> Nobody told the machine about '+line+' km. It tried every line from 1 to 80 on '+plural(n,'past order')+' and kept the one with the fewest mistakes.'
+        :'<b>Close: '+its+' for the learned line, '+mine+' for yours.</b> You have dragged your rule to about where the logbook puts it. You did it by reading a thousand results. The machine did it from '+plural(n,'order')+' and never saw the test.')+
+      (flat>its+15?' Notice the logbook score, '+inBook+' of '+n+': it flatters. The same line is right only '+its+' times in 1,000 on orders it has not seen, and that is the number to quote.':'')+
+      ' No line gets much past 885 in 1,000, because distance is not the whole story: traffic and weather are not in this logbook.</div>';
+  }
+  ['thH','thN'].forEach(id=>$(id).addEventListener('input',calc));
+  $$('#thB .seg').forEach(b=>b.onclick=()=>{ book=b.dataset.v; $$('#thB .seg').forEach(x=>x.classList.toggle('on',x===b)); calc(); });
+  calc();
+})();
+
+/* ================= 4 · WHICH KIND OF LEARNING ================= */
+sorter({out:'kdOut',ctl:'kdCtl',note:'kdNote',seed:23,unit:'CASE',prompt:'what was the machine given?',
+ options:[{k:'s',label:'Examples with answers',desc:'supervised learning'},{k:'u',label:'Examples without answers',desc:'unsupervised learning'},{k:'r',label:'A score after each try',desc:'reinforcement learning'}],
+ items:[
+  {s:'A filter learns from a million emails that people marked as junk or not junk.',ok:['s'],why:'Every email came with its answer attached, junk or not. The machine learns to give that answer for emails it has not seen.'},
+  {s:'A shop hands a machine its customers\' shopping baskets and asks what types of shopper there are.',ok:['u'],why:'Nobody labelled the customers first. The machine groups baskets that look alike, and people then decide what to call each group.'},
+  {s:'A program plays a board game against itself millions of times and is told only who won.',ok:['r'],why:'No example of a good move is given, only the result at the end. It keeps the ways of playing that led to wins.'},
+  {s:'A hospital system learns from old scans, each with the doctor\'s finding written on it.',ok:['s'],why:'The doctor\'s finding is the answer attached to each scan. That makes it learning with answers.'},
+  {s:'A bank asks a machine to pick out card payments unlike all the others, with no list of past frauds.',ok:['u'],why:'With no answers to learn from, it can still find the odd ones out. Whether an odd payment is fraud is for a person to check.'},
+  {s:'A robot arm tries again and again to pick up a cup, and gets a point each time the cup leaves the table.',ok:['r'],why:'It acts, gets a score, and keeps what scored. Nobody shows it the right movement.'},
+  {s:'A machine predicts house prices from past sales, each with the price it sold for.',ok:['s'],why:'The sale price is the answer attached to each house. An answer can be a number as well as a yes or no.'},
+  {s:'A news site groups thousands of articles by subject, and nobody tagged them first.',ok:['u'],why:'Examples only, no answers. The machine finds which articles use similar words and puts them together.'},
+  {s:'A thermostat tries different heating schedules and scores better the lower the bill, as long as the house stays warm.',ok:['r'],why:'It learns from the score its own choices earn, week after week. That is learning by reward.'}],
+ done:'Nine cases sorted.',keeper:'Ask what the examples came with. The right answer on each one: supervised. Nothing: unsupervised. Only a score after acting: reinforcement. Most AI in everyday business is the first kind.'});
+
+/* ================= 5 · A WRITER THAT HAS READ TEN SENTENCES ================= */
+(function(){
+  const out=$('bkOut'), ctl=$('bkCtl'), note=$('bkNote'); if(!out) return;
+  const NAMES={mugs:'mugs',kettles:'kettles',lamps:'lamps'}, on={mugs:true,kettles:true,lamps:true};
+  let ctx=1, words=[], batch=null, rnd=mulberry32(9);
+  const keys=()=>Object.keys(on).filter(k=>on[k]);
+  const ended=()=>words.length&&(words[words.length-1]==='.'||words.length>=16);
+  function render(){
+    const K=keys(), M=AI.model(K,ctx), opts=ended()?[]:AI.nexts(M,words), fin=ended(), copy=fin&&AI.onShelf(M,words);
+    let html='<div class="lbl">the page</div><div class="page" id="bkPage">'+(words.length?esc(words.join(' ')):'<u>empty: press next word</u>')+'</div>';
+    if(fin) html+='<div class="'+(copy?'ok':'lzbad')+'" id="bkVerdict">'+(copy?'<b>Copied.</b> This sentence is on a shelf, word for word.':words[words.length-1]==='.'?'<b>Made up.</b> No shelf says this. Every step looked likely, and the whole is something the writer never read.':'<b>Made up, and it ran on.</b> With so little memory it lost the thread and never reached a full stop.')+'</div>';
+    else html+='<div class="lbl" style="margin-top:8px">what could come next, after &ldquo;'+esc(ctx===2?words.slice(-2).join(' ')||'the start':words.slice(-1)[0]||'the start')+'&rdquo;</div>'+opts.map(o=>'<button class="cand" data-w="'+esc(o.w)+'"><span>'+esc(o.w)+'</span><span class="bar"><i style="width:'+Math.round(o.p*100)+'%"></i></span><span>'+Math.round(o.p*100)+'%</span></button>').join('');
+    if(batch){ const c=batch.filter(x=>x.copy).length;
+      html+='<div class="meter" style="margin-top:12px"><div class="big" style="color:var(--green)">'+c+'<small>of 20 copied</small></div><div class="big" style="color:var(--red)">'+(20-c)+'<small>of 20 made up</small></div></div>'+
+        batch.map(x=>'<div class="sent"><i style="color:var(--'+(x.copy?'green':'red')+')">'+(x.copy?'copied':'made up')+'</i><span>'+esc(x.w.join(' '))+'</span></div>').join(''); }
+    html+='<div class="lbl" style="margin-top:12px">what it has read</div><div class="mini" style="line-height:1.7">'+M.sents.map(esc).join('<br>')+'</div>';
+    out.innerHTML=html;
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">shelves it has read</div><div class="toggles">'+Object.keys(on).map(k=>'<label><input type="checkbox" data-k="'+k+'"'+(on[k]?' checked':'')+'> '+NAMES[k]+' ('+AI.SHELVES[k].length+' sentences)</label>').join('')+'</div>'+
+      '<div class="lbl" style="margin:10px 0 6px">its memory</div><div class="segmented" id="bkCtx"><button class="seg'+(ctx===1?' on':'')+'" data-v="1">the last word</button><button class="seg'+(ctx===2?' on':'')+'" data-v="2">the last two words</button></div>'+
+      '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px"><button class="btn primary" id="bkNext"'+(fin?' disabled':'')+'>next word</button><button class="btn" id="bkFin"'+(fin?' disabled':'')+'>finish the sentence</button><button class="btn" id="bkClear">start again</button></div>'+
+      '<div style="margin-top:8px"><button class="btn primary" id="bkBatch">write 20 and check</button></div>';
+    out.querySelectorAll('.cand').forEach(b=>b.onclick=()=>{ words.push(b.dataset.w); render(); });
+    ctl.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{ on[x.dataset.k]=x.checked; if(!keys().length) on[x.dataset.k]=true; words=[]; batch=null; render(); });
+    $$('#bkCtx .seg').forEach(b=>b.onclick=()=>{ ctx=+b.dataset.v; words=[]; batch=null; render(); });
+    $('bkNext').onclick=()=>{ const w=AI.pick(M,words,rnd); if(w) words.push(w); render(); };
+    $('bkFin').onclick=()=>{ words=AI.write(M,rnd,words); render(); };
+    $('bkClear').onclick=()=>{ words=[]; render(); };
+    $('bkBatch').onclick=()=>{ batch=AI.batch(K,ctx,20); render(); };
+    let msg;
+    if(batch){ const c=batch.filter(x=>x.copy).length, ex=batch.find(x=>!x.copy&&x.done);
+      msg=ctx===1?'<b>One word of memory: '+c+' copied, '+(20-c)+' made up.</b> Looking at one word, it forgets what it is describing halfway through a sentence, so most of what it writes is muddled. Each pair of neighbouring words is from its reading. The sentence as a whole is not.'
+        :'<b>Two words of memory: '+c+' copied, '+(20-c)+' made up.</b> The muddle has gone. Every sentence now reads like a real product note'+(ex?', and &ldquo;'+esc(ex.w.join(' ').replace(' .','.'))+'&rdquo; is on no shelf':'')+'. More memory made the writing more fluent. It did not make it more true, and a fluent mistake is the harder kind to spot.';
+      if(K.length<3) msg+=' With '+plural(K.length,'shelf')+' unread, it also cannot say a word about what was on the missing ones.'.replace('shelfs','shelves'); }
+    else if(fin) msg=copy?'<b>This time it repeated its reading.</b> When the likely next word is also what the page said, the writer is right. That is most of why these machines are useful.':'<b>Likely at every step, false as a whole.</b> The writer never checked the sentence against the shelves, because it has no way to. It only ever asks what tends to come next.';
+    else msg=words.length?'<b>'+plural(opts.length,'word')+' could come next.</b> '+(opts.length>1?'The bars are how often each followed in its reading. Click one to choose it yourself, or press <b>next word</b> to let chance choose in those proportions.':'Only one word ever followed here, so the writer has no choice to make.')
+        :'<b>An empty page.</b> Every sentence it has read starts with the same word, so the first step is certain. The choices begin after that.';
+    note.innerHTML='<div class="simnote">'+msg+'</div>';
+  }
+  render();
+})();
+
+/* ================= 5 · TRUE, OR A MYTH ================= */
+sorter({out:'myOut',ctl:'myCtl',note:'myNote',seed:29,unit:'STATEMENT',prompt:'true, or a myth?',
+ options:[{k:'t',label:'True'},{k:'m',label:'A myth'}],
+ items:[
+  {s:'Every AI system in use today was built or trained for a limited range of jobs.',ok:['t'],why:'That is what narrow AI means. A chatbot covers a wide range, but it still cannot learn to ride a bicycle. A machine that could learn any job a person can is general AI, and it does not exist.'},
+  {s:'A chatbot that writes fluent answers must understand the subject the way a person does.',ok:['m'],why:'Fluency proves nothing by itself: the ten-sentence writer above is fluent too. How much a large model understands is argued over by experts. What you can rely on is checking its answers.'},
+  {s:'A language model can state something false in the same confident voice as something true.',ok:['t'],why:'It writes what is likely to come next, and it has one voice for everything. Nothing in the text marks which sentences were made up.'},
+  {s:'A learner is no fairer than the examples it learned from, unless someone steps in.',ok:['t'],why:'It copies the patterns in its examples, the unfair ones included. Fairness has to be measured and fixed by people.'},
+  {s:'An AI system keeps getting cleverer by itself the more people use it.',ok:['m'],why:'Most are trained once and then used unchanged. They improve when their makers train a new version, which may use what was collected along the way.'},
+  {s:'AI means robots.',ok:['m'],why:'A robot is a machine with a body. Most AI has no body at all: it is software sorting email, planning routes and writing text. Many robots, in turn, follow fixed steps with no AI in them.'},
+  {s:'More data always makes a learner better.',ok:['m'],why:'More examples of the same mistake teach the mistake more firmly. Examples that are wrong, unfair or out of date do harm, however many there are.'},
+  {s:'A program working from hand-written rules, built decades ago, still counts as AI.',ok:['t'],why:'It was the first kind of AI to earn its keep, and it still runs tax, insurance and safety checks. AI is the family, not only its newest member.'},
+  {s:'Because a computer worked it out, the answer is objective.',ok:['m'],why:'People chose the examples, what to measure and what counts as a good result. Those choices are built into every answer the machine gives.'},
+  {s:'A program that beats every person alive at chess could use the same skill to plan a delivery route.',ok:['m'],why:'It knows chess and nothing else. Its method, search, can be reused by a programmer for routes, but the chess program itself cannot carry anything across.'}],
+ done:'Ten statements sorted.',keeper:'Today\'s AI is narrow, trained once on examples people chose, and fluent whether or not it is right. Judge it by checking what it produces, not by how it sounds.'});
+
+/* ================= 6 · SHOULD THIS BE AI AT ALL ================= */
+sorter({out:'shOut',ctl:'shCtl',note:'shNote',seed:31,unit:'JOB',prompt:'where does this job belong?',
+ options:[{k:'a',label:'AI fits',desc:'messy input, a few mistakes affordable, someone checks'},{k:'s',label:'Ordinary software',desc:'arithmetic or a fixed check: exact every time'},{k:'p',label:'A person decides',desc:'a machine may help, a person answers for it'}],
+ items:[
+  {s:'Add VAT to every order total.',ok:['s'],why:'It is one multiplication, and it must be exact. A learner would get it nearly right, which for tax is wrong.'},
+  {s:'Sort incoming customer emails into complaints, returns and questions.',ok:['a'],why:'Emails are messy and no rule covers how people write. A learner sorts most of them well, and one in the wrong pile is cheap to fix.'},
+  {s:'Decide which member of staff loses their job in the cutbacks.',ok:['p'],why:'It changes a person\'s life and somebody must be able to explain and answer for it. A machine can gather figures. It cannot carry that responsibility.'},
+  {s:'Draft first versions of 400 product descriptions for an editor to check.',ok:['a'],why:'A writer is quick at first drafts, and the editor catches what it made up. The checking is what makes this a good use.'},
+  {s:'Check that a discount code has not expired.',ok:['s'],why:'Compare two dates. There is nothing to judge, so there is nothing for AI to add except a chance of being wrong.'},
+  {s:'Decide whether a customer accused of fraud has their account closed for good.',ok:['p'],why:'A machine can flag the account. Closing it for good is a serious step against a person, so a person looks at the evidence and decides.'},
+  {s:'Flag card payments that look unusual, for the fraud team to review.',ok:['a'],why:'Spotting the odd one out among millions of payments is what a learner is good at. The team reviews each flag, so a false alarm costs minutes.'},
+  {s:'Work out the postage from the parcel\'s weight and the price table.',ok:['s'],why:'Look the weight up in a table. Ordinary software has done this perfectly for decades.'},
+  {s:'Choose which job applicants are rejected without anyone reading their CV.',ok:['p'],why:'A learner trained on past hiring repeats past unfairness, and here nobody would see it happen. A machine may sort the pile. People must read before rejecting.'}],
+ done:'Nine jobs placed.',keeper:'Arithmetic and fixed checks belong to ordinary software. Messy input where a few mistakes are affordable suits AI, with someone checking. A decision that changes a person\'s life keeps a person in charge.'});
+
+/* ================= 6 · THE LEARNER COPIES THE CLERK ================= */
+(function(){
+  const out=$('faOut'), ctl=$('faCtl'), note=$('faNote'); if(!out) return;
+  let outcome=false;
+  ctl.innerHTML='<div class="sl"><label>south side the clerk approved</label><input type="range" id="faS" min="5" max="75" step="5" value="30"><output id="faSV"></output></div>'+
+    '<div class="toggles" style="margin-top:6px"><label><input type="checkbox" id="faHide"> hide the postcode from the learner</label></div>'+
+    '<div class="lbl" style="margin:10px 0 6px">the learner is trained on</div><div class="segmented col" id="faT"><button class="seg on" data-v="0">The clerk\'s past decisions<small>approved or refused</small></button><button class="seg" data-v="1">Who actually paid on time<small>what really happened</small></button></div>';
+  const folk=(ok,pay)=>{ let h=''; for(let i=0;i<100;i++) h+='<i class="'+(i<ok?'y':i<pay?'n':'')+'"></i>'; return '<div class="folk">'+h+'</div>'; };
+  function calc(){
+    const s=+$('faS').value, hide=$('faHide').checked; $('faSV').textContent=s+' in 100';
+    const f=AI.fair(s,hide,outcome), lostS=Math.max(0,f.pay-f.south), lostN=Math.max(0,f.pay-f.north);
+    out.innerHTML='<div class="meter"><div class="big">'+f.north+'<small>of 100 approved, north side</small></div><div class="big" style="color:'+(f.south<f.north-5?'var(--red)':'var(--green)')+'">'+f.south+'<small>of 100 approved, south side</small></div><div class="big" style="color:'+(lostS>10?'var(--red)':'var(--muted)')+'">'+lostS+'<small>good payers refused, south side</small></div></div>'+
+      '<div class="lbl">north side: 100 customers</div>'+folk(f.north,f.pay)+'<div class="lbl">south side: 100 customers</div>'+folk(f.south,f.pay)+
+      '<div class="mini">green: approved &middot; red: would have paid on time, refused anyway &middot; grey: would not have paid. In both halves 80 in 100 pay on time.</div>';
+    note.innerHTML='<div class="'+(outcome?'ok':'simnote')+'">'+(outcome?'<b>Trained on what really happened: '+f.north+' and '+f.south+'.</b> Shown who paid, the learner finds that the two halves of town pay equally well, and has no reason to treat them differently. One catch: the logbook only has an outcome for people who were approved, so the shop first has to approve a fair sample of the south side to find out. In this simple town the learner can tell exactly who will pay. A real one cannot, but the gap between the halves still closes.'
+      :hide?'<b>Postcode hidden, and almost nothing changed: '+f.south+' in 100.</b> The learner still sees which depot delivers to each customer, and the depot matches the postcode 95 times in 100. It rebuilt the hidden column from the stand-in and carried on copying the clerk. Deleting the sensitive column feels like a fix, and it is not one.'
+      :s>=70?'<b>A fair clerk, a fair learner.</b> The clerk approved both halves about equally, so the copy does too. The learner adds no unfairness of its own. It passes on whatever it is shown.'
+      :'<b>The learner approves '+f.south+' in 100 on the south side, exactly as the clerk did.</b> It was asked to predict the clerk\'s decision, and it does that very well. '+lostS+' customers in 100 there would have paid on time and are refused. The machine is not being spiteful. It is faithful to its examples.')+'</div>';
+  }
+  $('faS').addEventListener('input',calc); $('faHide').addEventListener('change',calc);
+  $$('#faT .seg').forEach(b=>b.onclick=()=>{ outcome=b.dataset.v==='1'; $$('#faT .seg').forEach(x=>x.classList.toggle('on',x===b)); calc(); });
+  calc();
+})();
+
+/* ================= 6 · HOW SURE BEFORE IT ACTS ALONE ================= */
+(function(){
+  const out=$('hoOut'), ctl=$('hoCtl'), note=$('hoNote'); if(!out) return;
+  ctl.innerHTML='<div class="sl"><label>reply alone when at least</label><input type="range" id="hoL" min="50" max="99" value="50"><output id="hoLV"></output></div>';
+  function calc(){
+    const line=+$('hoL').value, h=AI.hand(line), hours=Math.round(h.people*3/60*10)/10; $('hoLV').textContent=line+' sure';
+    out.innerHTML='<div class="meter"><div class="big">'+h.auto+'<small>emails the machine answers alone</small></div><div class="big" style="color:'+(h.slips>50?'var(--red)':h.slips>10?'var(--amber)':'var(--green)')+'">'+h.slips+'<small>wrong replies sent</small></div><div class="big">'+hours+'<small>hours of people\'s time</small></div></div>'+
+      '<div class="bar"><i style="width:'+(h.auto/10)+'%"></i></div><div class="mini">'+h.auto+' of 1,000 handled by the machine &middot; '+h.people+' passed to a person at three minutes each &middot; with no machine at all, 50 hours</div>';
+    const per=h.auto?Math.round(h.slips/h.auto*100):0;
+    note.innerHTML='<div class="simnote">'+(line<=55?'<b>No line at all: '+h.slips+' wrong replies.</b> The machine answers everything, including the emails it was barely more sure of than a coin toss. All the saving, and one customer in six gets a wrong answer.'
+      :h.people>=900?'<b>Nearly everything goes to a person.</b> Only '+h.auto+' emails clear the line. Almost no wrong replies, and almost no help: '+hours+' of the original 50 hours are still there.'
+      :'<b>'+h.auto+' answered alone, '+h.slips+' of them wrong'+(h.auto?', about '+per+' in 100':'')+'.</b> The machine keeps the cases it is sure of, where it is nearly always right, and hands over the doubtful ones. People spend '+hours+' hours instead of 50, and spend them on the emails that needed a person.')+
+      ' Where the line goes is not a technical question. It depends on what a wrong reply costs: a late parcel can take more risk than a refund refused.</div>';
+  }
+  $('hoL').addEventListener('input',calc); calc();
+})();
+</script>
+
+<script src="assets/anatomy-kit.js"></script>
+<!-- walk-live:start -->
+<script src="assets/walk.js" defer></script>
+<script src="data/walks/ai.js" defer></script>
+<!-- walk-live:end -->
+<!-- walk-live:start ai-learn -->
+<script src="data/walks/ai-learn.js" defer></script>
+<!-- walk-live:end ai-learn -->
+<script src="assets/version.js" defer></script>
+<script src="assets/lab.js" defer></script>
+</body>
+</html>

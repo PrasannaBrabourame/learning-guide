@@ -1,7 +1,7 @@
 # Onboarding: the Learning Guide
 
 A static, self-contained learning guide for Technical Lead and AI Engineer
-topics. **304 topics**, **29 hands-on labs**, **435 in-browser simulations**,
+topics. **304 topics**, **32 hands-on labs**, **485 in-browser simulations**,
 and a revision cheatsheet, served straight from the folder: no build step, no
 dependencies, no external requests.
 
@@ -17,7 +17,7 @@ Two kinds of content, one site:
   technical answer, a plain-English take, use cases, a worked example, follow-ups,
   red flags, and a one-line memory aid. Rendered in the Q&A bank
   (`qa.html` + `assets/app.js`); the home page shows only how many each lab covers.
-- **The labs** (`*.html`): 27 self-contained pages, each a tabbed set of
+- **The labs** (`*.html`): 30 self-contained pages, each a tabbed set of
   interactive simulations you can operate and break on purpose. They share their
   chrome through `assets/lab.css` and `assets/lab.js` (header, tabs, theme,
   section-find, labs menu, version footer, bookmark control).
@@ -46,7 +46,7 @@ data/services.json The three-cloud atlas data: 786 services, 175 cross-cloud
                    pairs, the acronym dictionary
 cheatsheet.html    Revision cheatsheet: filter, Test-yourself recall, and a
                    Mental-models band of technical diagrams + a roofline sim
-<lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, gpu, train, classic, llm, serving,
+<lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, ai, ml, dl, gpu, train, classic, llm, serving,
                    fleet, adk, frames, agentcore, agentbuild, evals, metrics,
                    govern, gemini, peakweek, design)
 ```
@@ -132,6 +132,25 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **AI, machine learning and deep learning labs.** `ai.html`, `ml.html` and
+  `dl.html` open the Under the hood track as steps 1 to 3, in plain words, and
+  the six labs that were there move to steps 4 to 9. The AI lab is the map of
+  the family: a small shop hands four jobs to four kinds of worker (written
+  rules, search, learning from a logbook, a writer), then when not to use AI,
+  copied unfairness, and how sure a machine must be to act alone. The machine
+  learning lab is the craft of one project on a seeded logbook of 1,000 past
+  orders: framing the question, leakage, cleaning, encoding and scaling, three
+  piles, baselines, cross-validation, the warning line, learning curves and
+  drift. The deep learning lab is a line of inspectors passing notes: why
+  depth needs a bend, blame passed backward, filters and pooling for pictures,
+  a running note against attention for sentences, dropout and augmentation.
+  Fifty simulations in all, with two isometric walkthroughs and the drill in
+  each lab. They link out to the training, classic, language model and metrics
+  labs for depth, so nothing is taught twice.
+- **The scenario drill is styled from the shared stylesheet.** Its rules used
+  to be copied into each older lab's page, so labs written later showed the
+  drill as browser-default buttons. They now live in `assets/lab.css`; a new
+  lab needs nothing in its own style block for the drill.
 - **Claude lab.** `claude.html`, the last lab of the build track: the 4D
   framework for AI fluency (delegation, description, discernment, diligence,
   three parts each), Claude as a developer uses it (Claude Code part by part,

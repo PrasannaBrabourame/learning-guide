@@ -368,6 +368,9 @@
       ['cloud.html#pane-pca',   'GCP Architect exam'],
       ['cloud.html#pane-cheat', 'SAP-C02 cheatsheet'] ] },
     { name:'Under the hood', labs:[
+      ['ai.html',      'AI: from hand-written rules to machines that write'],
+      ['ml.html',      'Machine learning: from a logbook of past orders to a prediction you can trust'],
+      ['dl.html',      'Deep learning: layers that learn their own features'],
       ['gpu.html',     'The machine underneath'],
       ['train.html',   'Wrong, then less wrong: watch a model learn'],
       ['classic.html', 'Before the network: four little machines'],

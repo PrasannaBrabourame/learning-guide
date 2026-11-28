@@ -133,6 +133,37 @@ govern.html       Govern & secure lab, the agent gateway on both sides, the
                   policy chain, private egress, agent identity, delegated
                   access, the threat landscape, the red-team week, boundaries and controls,
                   perimeters, the registry, tracing and audit
+ai.html           AI lab: from hand-written rules to machines that write
+                  (where does it sit in the family, which worker is inside,
+                  run the returns desk from a rulebook, count the situations
+                  nobody wrote a rule for, three ways to find the van's route,
+                  play a machine that looks ahead, your guess against a line
+                  learned from the logbook, which kind of learning is this, a
+                  writer that has read ten sentences, true or a myth, should
+                  this be AI at all, the learner copies the clerk, how sure
+                  must it be before it acts alone, two isometric walkthroughs)
+                  and the scenario drill
+ml.html           Machine learning lab: from a logbook of past orders to a
+                  prediction you can trust (write the rule yourself then let
+                  the logbook write it, true or a myth, what kind of answer
+                  is being asked for, pick the columns and find the one that
+                  cheats, clean the logbook, turn the courier's name into
+                  numbers, put the columns on one scale, peek at the test
+                  pile and watch the score lie, beat the laziest answer
+                  first, one split or five turns each, set the warning line
+                  by what mistakes cost, more data or better columns, twelve
+                  weeks after launch, is machine learning the right tool,
+                  two isometric walkthroughs) and the scenario drill
+dl.html           Deep learning lab: layers that learn their own features
+                  (a photo will not fit in a table, nudge the photo two
+                  squares, true or a myth, one neuron cannot spot an edge,
+                  take the bend out and the stack collapses, four bends one
+                  input, pass the blame back by hand, a tall line loses the
+                  message, slide a filter across the photo, pooling, count
+                  the dials, read a review one word at a time, dropout and
+                  the shortcut it breaks, make more photos out of the ones
+                  you have, which kind of network for which job, two
+                  isometric walkthroughs) and the scenario drill
 gpu.html          GPU lab. The layer everything else sits on: why a GPU is
                   shaped differently from a CPU, threads/warps/SMs and warp
                   divergence, the five-rung memory ladder, the roofline model
@@ -290,7 +321,7 @@ cheatsheet.html   Revision cheatsheet: every lab's must-remember points
 data/topics.json  The 304 topics as plain JSON (incl. per-topic difficulty)
 ```
 
-There are 435 simulations across the twenty-nine labs. Every one carries a
+There are 485 simulations across the thirty-two labs. Every one carries a
 plain-English on-ramp above its controls: an everyday analogy for the mechanism, one concrete first action,
 and a short glossary of only the jargon that appears on that screen. The
 glossary is per-simulation rather than per-page, because someone lost in
@@ -334,7 +365,7 @@ guide, this lab's related topics, all labs, and the theme and search controls.
 The twelve sibling-lab links that used to sit above every title are behind
 **⊞ all labs**, grouped into the same three tracks the dashboard uses and
 numbered in the same order. Under the title, a line says where the reader is
-standing: `Under the hood · lab 3 of 6 · next: One token at a time`,
+standing: `Under the hood · lab 6 of 9 · next: One token at a time`,
 so the reading order the dashboard sets survives past the front door. Both are
 generated from one table in `assets/lab.js`, so adding a lab is one edit.
 
@@ -373,7 +404,7 @@ Data, styling, and behaviour are split into separate files so each can be
 edited and diffed independently, e.g. adding a topic only touches
 `data/topics.json`.
 
-The twenty-seven lab pages are self-contained, but the chrome around the content
+The thirty lab pages are self-contained, but the chrome around the content
 is not copied into each one: it lives in `assets/lab.css` and `assets/lab.js`,
 which every lab links. That split exists because the copies drifted, a callout
 that needed a size rule needed thirteen separate patches, and one lab shipped

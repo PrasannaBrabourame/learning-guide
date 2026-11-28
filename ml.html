@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine learning lab, from a logbook of past orders to a prediction you can trust</title>
+<link rel="stylesheet" href="assets/lab.css">
+<link rel="stylesheet" href="assets/anatomy.css">
+<link rel="stylesheet" href="assets/walk.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+  /* page-specific: the shared sorter styles from the other labs, plus the score bars, the outcome table and the small charts */
+  .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .pill4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+  @media (max-width:760px){.pill4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pill{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:12.5px;line-height:1.5}
+  .pill h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+  .pill small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+  .stmt{border:1px solid var(--line2);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--panel2)}
+  .segmented.col{flex-direction:column;align-items:stretch}
+  .segmented.col .seg{text-align:left;font-size:12px;line-height:1.4;white-space:normal}
+  .segmented.col .seg small{display:block;font-family:var(--sans);font-size:11px;color:var(--dim);margin-top:2px}
+  .segmented.wrapit{flex-wrap:wrap}
+  .segmented.wrapit .seg{white-space:normal;text-align:left;line-height:1.35}
+  .rv{display:flex;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .rv i{font-style:normal;color:var(--dim)}
+  .sl{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:12px;padding:5px 0}
+  .sl label{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .sl input[type=range]{width:100%}
+  .sl output{font-family:var(--mono);font-size:11.5px;text-align:right}
+  @media (max-width:520px){.sl{grid-template-columns:104px 1fr 56px}}
+  .meter{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .meter .big{font-family:var(--display);font-size:28px;letter-spacing:-.02em;line-height:1}
+  .meter .big small{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-top:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr}}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  .tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+  .tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+  .tbl td:first-child{font-weight:600}
+  .tbl tr.q td{background:var(--sel)}
+  .tblwrap{overflow-x:auto}
+  .sim-layout>div{min-width:0}
+  .mini{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.5}
+  .toggles2{display:flex;flex-direction:column;gap:7px;margin:6px 0}
+  .toggles2 label{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.4;cursor:pointer}
+  .toggles2 input{accent-color:var(--amber);width:16px;height:16px;flex:none;margin-top:1px}
+  .toggles2 label small{display:block;color:var(--dim);font-size:11px}
+  .hb{display:grid;grid-template-columns:minmax(96px,34%) 1fr 92px;gap:10px;align-items:center;font-size:12px;padding:4px 0}
+  .hb span{color:var(--muted);line-height:1.3}
+  .hb i{display:block;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .hb i b{display:block;height:100%;border-radius:6px}
+  .hb em{font-style:normal;font-family:var(--mono);font-size:11.5px;text-align:right}
+  .cm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .cm div{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:12px;line-height:1.4;color:var(--muted)}
+  .cm div b{display:block;font-family:var(--display);font-size:24px;line-height:1.1;color:var(--text)}
+  .cm div.good{border-color:var(--green)} .cm div.good b{color:var(--green)}
+  .cm div.miss{border-color:var(--red)} .cm div.miss b{color:var(--red)}
+  .cm div.fuss{border-color:var(--amber)} .cm div.fuss b{color:var(--amber)}
+  .chart{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:10px;margin:8px 0}
+  .chart svg{width:100%;height:auto;display:block}
+  .chart .ax{stroke:var(--line2);stroke-width:1;fill:none}
+  .chart .grid{stroke:var(--line);stroke-width:1;fill:none}
+  .chart .tx{fill:var(--muted);font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+  .chart .la{stroke:var(--accent);stroke-width:2.2;fill:none} .chart .lg{stroke:var(--green);stroke-width:2.2;fill:none}
+  .chart .lr{stroke:var(--red);stroke-width:2.2;fill:none} .chart .lm{stroke:var(--amber);stroke-width:2.2;fill:none}
+  .chart .ld{stroke:var(--dim);stroke-width:1.4;fill:none;stroke-dasharray:4 4}
+  .chart .da{fill:var(--accent)} .chart .dg{fill:var(--green)} .chart .dr{fill:var(--red)} .chart .dm{fill:var(--amber)} .chart .dd{fill:var(--dim)}
+  .chart .ring{fill:none;stroke:var(--text);stroke-width:2}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--muted);margin-top:6px}
+  .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .piles{display:flex;height:26px;border-radius:7px;overflow:hidden;border:1px solid var(--line2);margin:8px 0;font-family:var(--mono);font-size:10.5px;line-height:26px;text-align:center}
+  .piles i{font-style:normal;white-space:nowrap;overflow:hidden;color:var(--bg)}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <nav class="topnav" aria-label="Lab navigation">
+      <a class="tn" href="index.html">&larr; guide</a>
+      <a class="tn tn-accent" href="qa.html#lab=ml">&#9636; related topics</a>
+      <span class="labwrap" id="labsWrap"><button class="tn" id="labsBtn" type="button"
+        aria-expanded="false" aria-haspopup="true">&#8862; all labs</button></span>
+      <span class="tnspace"></span>
+      <a class="tn tn-quiet" href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame &#8599;</a>
+      <button class="tn tn-quiet" id="themeBtn" type="button" title="Toggle light / dark">&#127769; theme</button>
+      <button class="tn tn-quiet" id="findBtn" type="button" title="Find a section on this page">&#8981; find</button>
+    </nav>
+    <div class="eyebrow">frame it &middot; data and features &middot; test it honestly &middot; judge it &middot; ship and watch</div>
+    <h1>Machine learning: <span class="thin">from a logbook of past orders to a prediction you can trust</span></h1>
+    <p class="track" id="trackLine"></p>
+    <p class="sub">Machine learning means getting a computer to find a pattern in past examples instead of being told the rule. The learning itself is one line of code. The craft is everything around it: asking a question the data can answer, choosing what the computer may look at, testing it on examples it has never seen, and noticing when the world changes. This lab follows one small project from start to finish. A shop wants to warn customers when a delivery will be late, and all it has is a logbook of 1,000 past orders. Every model on this page is real and small, trained in your browser on that logbook. It needs no background: if you have ever revised from past papers, you can run it.</p>
+    <div class="note" style="margin-top:14px"><b>Neighbours.</b> Where machine learning sits among the other kinds of AI is the <a href="ai.html">AI lab</a>. The learning methods themselves, such as nearest neighbours, trees and a fitted line, are in the <a href="classic.html">classic machine learning lab</a>. How a model adjusts itself step by step is the <a href="train.html">training lab</a>, and networks with many layers are the <a href="dl.html">deep learning lab</a>. Scoring a model in more depth is the <a href="metrics.html">metrics lab</a>.</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-pane="mlstart" role="tab">Start here</button>
+    <button class="tab" data-pane="mlframe" role="tab">Frame it</button>
+    <button class="tab" data-pane="mldata" role="tab">Data and features</button>
+    <button class="tab" data-pane="mltest" role="tab">Test it honestly</button>
+    <button class="tab" data-pane="mljudge" role="tab">Judge it</button>
+    <button class="tab" data-pane="mlship" role="tab">Ship and watch</button>
+    <button class="tab" data-pane="mlexam" role="tab">Exam angle</button>
+  </div>
+
+  <!-- ================= 1 · START HERE ================= -->
+  <section class="pane on" id="pane-mlstart">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">A logbook, an apprentice and an exam</h2>
+      <div class="plain-line"><b>In plain English:</b> a team of three runs a small online shop. One order in five arrives late, and the customer finds out by waiting. The team would like to warn people at the moment they order. Nobody can write the rule for &ldquo;late&rdquo;: it depends on distance, courier, weather, the day and the parcel, all at once. What they do have is a logbook of 1,000 past orders, each marked late or on time. Machine learning is handing that logbook to a program and letting it work the rule out.</div>
+      <div class="plain-line" style="margin-top:8px"><b>The picture for the whole lab.</b> An apprentice revising from past papers. The logbook is the stack of past papers, with the answers written in. Studying them is training. The real exam is the orders that arrive next month, which nobody has seen. An apprentice who memorises the past papers scores full marks on them and fails the exam. So a sensible teacher locks some papers in a drawer and uses them, once, as a mock exam. Almost every rule in this lab is a way of keeping that mock exam fair.</div>
+      <div class="pill4">
+        <div class="pill"><h4>Frame it</h4>Decide exactly what is being predicted, and which columns the model may see when it has to answer.<small>Frame it.</small></div>
+        <div class="pill"><h4>Prepare it</h4>Fix the wrong rows, then turn distances, couriers and weather into numbers a model can use.<small>Data and features.</small></div>
+        <div class="pill"><h4>Test it</h4>Keep orders aside, beat the laziest possible answer, and choose the trade-off the shop can afford.<small>Test it honestly, Judge it.</small></div>
+        <div class="pill"><h4>Keep it</h4>The world moves after launch. Watch the score every week and teach the model again when it slips.<small>Ship and watch.</small></div>
+      </div>
+    </div>
+
+    <!-- walk:start -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: One model, from the logbook to a live warning</h2>
+      <div class="plain-line"><b>In plain English:</b> this walk follows the shop&rsquo;s late-delivery project from the first complaint to a warning on the order page. The team writes down the question, deals the logbook into three piles, sets the score to beat, lets a small model learn, tests it once on orders it never saw, and switches it on. The numbers above the scene are the ones the simulations on this page compute.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>An apprentice and a stack of past papers. Most papers are for studying. A few are for practice tests along the way. One sealed envelope is the mock exam, opened once at the end. The real exam is next month&rsquo;s orders.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow the project from the logbook to the order page. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>logbook</b> the shop&rsquo;s table of 1,000 past orders; engineers call it a dataset</span><span class="sp-w"><b>column</b> one fact recorded about every order, such as its distance</span><span class="sp-w"><b>label</b> the answer column, here whether the order was late</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>training</b> showing the model past orders with their answers so it can adjust itself</span><span class="sp-w"><b>training pile</b> the 600 orders the model learns from</span><span class="sp-w"><b>validation pile</b> 200 orders used for practice tests while choosing between settings</span><span class="sp-w"><b>test pile</b> 200 orders locked away and used once, as the mock exam</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>needless warning</b> a warning sent for an order that arrived on time; engineers call it a false alarm</span><span class="sp-w"><b>drift</b> the world changing after launch, so a pattern learned earlier stops fitting</span></span></div></div>
+      <div class="walk" data-walk="ml" tabindex="0" aria-label="A step-by-step walkthrough, 10 steps: Follow the shop's late-delivery project from a logbook of 1,000 past orders to a warning on the order page, and see which checks keep the score honest."></div>
+    </div>
+    <!-- walk:end -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: write the rule yourself, then let the logbook write it</h2>
+      <div class="plain-line"><b>Try this:</b> you are the shop. Write the rule that decides which orders get a late warning: a distance limit, plus any of four extra conditions. Your rule and a small learner are both scored on the same 200 orders that neither has seen. Try to beat it, and try to beat the laziest answer of all.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A new dispatcher is told &ldquo;anything over 30 km is late&rdquo;. An old hand has no such rule. She has watched a thousand deliveries and weighs the distance, the sky, the courier and the day together.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag the <b>distance limit</b> and watch your score against the two bars under it. Then tick the extra conditions one at a time.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>rule</b> an instruction a person writes, such as &ldquo;warn if the trip is over 30 km&rdquo;</span><span class="sp-w"><b>learner</b> a program that works the rule out from past examples; what it produces is called a model</span><span class="sp-w"><b>unseen orders</b> orders kept aside, which neither you nor the learner looked at while deciding</span><span class="sp-w"><b>lates caught</b> late orders that were given a warning</span><span class="sp-w"><b>needless warning</b> a warning sent for an order that arrived on time; engineers call it a false alarm</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>column</b> one fact recorded about every order, such as its distance or its courier</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="hrOut"></div></div>
+        <div><div id="hrCtl"></div><div id="hrNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: true, or a myth?</h2>
+      <div class="plain-line"><b>Try this:</b> ten things people say about machine learning. Decide whether each is true or a myth. Most of the myths come from picturing a clever machine, when the real thing is closer to careful bookkeeping.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Advice about exams from people who never sat one. Some of it is right. The rest sounds right until the results come out.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the statement, decide, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an example&rsquo;s details into a prediction</span><span class="sp-w"><b>training</b> showing the model past examples with their answers so it can adjust itself</span><span class="sp-w"><b>data</b> the past examples, here the rows of the logbook</span><span class="sp-w"><b>accuracy</b> the share of predictions that turned out right</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, such as always saying &ldquo;on time&rdquo;</span><span class="sp-w"><b>test pile</b> examples locked away during learning and used once to score the model</span><span class="sp-w"><b>algorithm</b> the recipe a learner follows to find the pattern</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="myOut"></div></div>
+        <div><div id="myCtl"></div><div id="myNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2 · FRAME IT ================= -->
+  <section class="pane" id="pane-mlframe">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Frame it: one sentence before any code</h2>
+      <div class="plain-line"><b>In plain English:</b> most projects that fail were framed badly, not trained badly. Framing is writing one sentence: <b>when</b> the prediction is made, <b>what</b> is predicted, <b>from which facts</b>, and <b>what happens next</b>. For the shop: at the moment an order is placed, predict whether it will arrive after the promised day, from facts known at that moment, and show a warning if so. Each part of that sentence rules something out.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>Part of the sentence</th><th>For the shop</th><th>What it rules out</th></tr>
+        <tr><td>When</td><td>The moment the order is placed.</td><td>Any fact that only exists later, such as when the parcel was signed for.</td></tr>
+        <tr><td>What</td><td>Late or on time: one of two answers.</td><td>Vague goals such as &ldquo;improve delivery&rdquo;, which nothing can be scored against.</td></tr>
+        <tr><td>From which facts</td><td>Distance, courier, weather forecast, weekday, parcel weight.</td><td>Columns that only count rows, such as the order number.</td></tr>
+        <tr><td>What happens next</td><td>A warning line on the order page.</td><td>A prediction nobody acts on, which is a cost with no benefit.</td></tr>
+        <tr><td>How it is scored</td><td>Late orders caught against needless warnings.</td><td>Arguing after launch about whether it worked.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: what kind of answer is being asked for?</h2>
+      <div class="plain-line"><b>Try this:</b> every machine learning job gives one of four kinds of answer: a number, a category, a set of groups, or a list in order. The kind decides which methods fit and how the result is scored. Sort ten requests from around the shop.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Questions at a post office counter. &ldquo;How much will it cost?&rdquo; wants a number. &ldquo;Is it fragile?&rdquo; wants yes or no. &ldquo;Sort these into piles that belong together&rdquo; and &ldquo;which should go out first?&rdquo; are different jobs again.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the request and pick the kind of answer it wants, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>regression</b> predicting a number, such as minutes or pounds</span><span class="sp-w"><b>classification</b> predicting which category something belongs to, such as late or on time</span><span class="sp-w"><b>clustering</b> finding groups of similar things when nobody has named the groups in advance</span><span class="sp-w"><b>ranking</b> putting a list in order, best first</span><span class="sp-w"><b>label</b> the known answer attached to a past example, which the model learns to predict</span><span class="sp-w"><b>category</b> one of a fixed set of named answers</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="kdOut"></div></div>
+        <div><div id="kdCtl"></div><div id="kdNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: pick the columns, and find the one that cheats</h2>
+      <div class="plain-line"><b>Try this:</b> the logbook has seven columns. Tick the ones the model may learn from and it is trained again on the spot. Two scores come back: the mock exam on 200 held-back orders, and next month&rsquo;s 1,000 real orders. One column makes the first score nearly perfect and wrecks the second.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A past paper with the answers printed in the margin. The apprentice scores full marks and has learned nothing, because the real exam has no margin.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>tick <b>signed-for delay</b> and compare the two scores. Untick it, then try <b>order number</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>column</b> one fact recorded about every order</span><span class="sp-w"><b>feature</b> a column the model is allowed to learn from</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>held-back pile</b> 200 logbook orders the model never learned from, used as a mock exam; also called the test pile</span><span class="sp-w"><b>leakage</b> a column that gives away the answer but will not exist when a real prediction is needed</span><span class="sp-w"><b>signed-for delay</b> minutes between the promised time and the signature, written down after the parcel arrives</span><span class="sp-w"><b>leans on</b> how much of the model&rsquo;s decision comes from that column</span><span class="sp-w"><b>lates caught</b> late orders that were given a warning</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="lkOut"></div></div>
+        <div><div id="lkCtl"></div><div id="lkNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3 · DATA AND FEATURES ================= -->
+  <section class="pane" id="pane-mldata">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Data and features: the model only ever sees numbers</h2>
+      <div class="plain-line"><b>In plain English:</b> a model never reads &ldquo;storm&rdquo; or &ldquo;Heron&rdquo;. It gets a row of numbers and does arithmetic on them. So two jobs come before any learning. First, make the rows true: a model trained on wrong rows learns the wrong thing, faithfully. Second, turn every column into numbers without adding a meaning that is not there. Most of the hours in a real project go here, and most of the improvement comes from here too.</div>
+      <div class="pill4">
+        <div class="pill"><h4>Clean</h4>Wrong units, repeated rows and blanks. Each one teaches the model something false.<small>First simulation.</small></div>
+        <div class="pill"><h4>Encode</h4>Names such as couriers become yes-or-no columns, never 1, 2, 3.<small>Second simulation.</small></div>
+        <div class="pill"><h4>Scale</h4>Columns measured in big numbers drown out small ones unless they share one scale.<small>Third simulation.</small></div>
+        <div class="pill"><h4>Keep it the same</h4>Whatever is done to the logbook must be done, identically, to every live order.<small>Ship and watch.</small></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: clean the logbook</h2>
+      <div class="plain-line"><b>Try this:</b> this copy of the training pile is the logbook as it really came out of the shop&rsquo;s system, with three faults in it. The learner and the columns never change. Tick each fix and the model is trained again, then scored on next month&rsquo;s 1,000 orders.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Past papers with misprints. One page gives the distances in the wrong unit, one question is stapled in sixty times, and the weather line is missing on the stormy days. A diligent apprentice learns the misprints too.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the score with nothing fixed, then tick <b>convert the metres</b> and watch it move.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>training pile</b> the logbook orders the model learns from</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>duplicate</b> the same order saved more than once, so it counts many times</span><span class="sp-w"><b>blank</b> a cell with nothing in it; also called a missing value</span><span class="sp-w"><b>unit</b> what a number is measured in, such as kilometres or metres</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>lates caught</b> late orders that were given a warning</span><span class="sp-w"><b>needless warning</b> a warning sent for an order that arrived on time</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="clOut"></div></div>
+        <div><div id="clCtl"></div><div id="clNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: turn the courier&rsquo;s name into numbers</h2>
+      <div class="plain-line"><b>Try this:</b> the shop uses three couriers: Kestrel, Robin and Heron. A model needs numbers, so the names must become numbers somehow. Pick one of three ways and compare what the logbook says about each courier with what the model managed to learn.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Numbering football shirts. Nobody thinks number 3 is three times number 1, but arithmetic does. Give a model shirt numbers and it treats them as amounts.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>look at the three bars for <b>numbered alphabetically</b>, then switch to <b>one yes-or-no column each</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>category</b> a column whose values are names, not amounts, such as the courier</span><span class="sp-w"><b>encoding</b> the way a name is turned into numbers for the model</span><span class="sp-w"><b>one-hot</b> the engineers&rsquo; name for one yes-or-no column per name: 1 in the column for this courier, 0 in the others</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>late share</b> how many of a courier&rsquo;s orders in the training pile were late, out of 100</span><span class="sp-w"><b>held-back pile</b> 200 logbook orders the model never learned from, used as a mock exam</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="ctOut"></div></div>
+        <div><div id="ctCtl"></div><div id="ctNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: put the columns on one scale</h2>
+      <div class="plain-line"><b>Try this:</b> this learner is the simplest there is. To judge a new order it finds the five most similar past orders and takes a vote. &ldquo;Similar&rdquo; means close in every column at once, so a column measured in big numbers decides everything. Change the unit of distance and watch who the five neighbours are.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Finding the house most like yours by adding up differences in price and in bedrooms. Price is in the hundreds of thousands and bedrooms go from 1 to 5, so bedrooms never count unless both are put on one scale.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>switch distance to <b>metres</b> and read the weather column of the five neighbours. Then tick <b>one scale for every column</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>nearest neighbours</b> a learner that answers by finding the most similar past examples and taking a vote among them</span><span class="sp-w"><b>scaling</b> rewriting every column so a typical value is about the same size, whatever unit it started in</span><span class="sp-w"><b>unit</b> what a number is measured in, such as kilometres or metres</span><span class="sp-w"><b>training pile</b> the 600 logbook orders the learner may search through</span><span class="sp-w"><b>held-back pile</b> 200 logbook orders kept aside, used as a mock exam</span><span class="sp-w"><b>vote</b> the answer most of the five neighbours had</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="scOut"></div></div>
+        <div><div id="scCtl"></div><div id="scNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+      <div class="plain-line" style="margin-top:12px"><b>Where to go deeper.</b> How nearest neighbours, trees and a fitted line each find a pattern is the <a href="classic.html">classic machine learning lab</a>. This page only uses them.</div>
+    </div>
+  </section>
+
+  <!-- ================= 4 · TEST IT HONESTLY ================= -->
+  <section class="pane" id="pane-mltest">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Test it honestly: three piles, and one of them is locked</h2>
+      <div class="plain-line"><b>In plain English:</b> a model&rsquo;s score on the orders it learned from says almost nothing. It has seen those answers. The only score that matters is on orders it has never seen, so some are kept back. In practice the logbook is dealt into three piles. The model learns from the first. The second is for practice tests while you try different settings. The third is locked away and opened once, at the end, for the score you tell other people.</div>
+      <div class="piles"><i style="width:60%;background:var(--accent)">training pile &middot; 600</i><i style="width:20%;background:var(--amber)">validation &middot; 200</i><i style="width:20%;background:var(--green)">test &middot; 200</i></div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>Pile</th><th>Used for</th><th>The apprentice&rsquo;s version</th></tr>
+        <tr><td>Training, 600</td><td>The model adjusts itself to fit these orders.</td><td>Past papers to study, answers included.</td></tr>
+        <tr><td>Validation, 200</td><td>Comparing settings and choosing between models, as often as you like.</td><td>Practice tests marked along the way.</td></tr>
+        <tr><td>Test, 200</td><td>One final score, after every choice has been made.</td><td>The sealed mock exam.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: peek at the test pile, and watch the score lie</h2>
+      <div class="plain-line"><b>Try this:</b> forty quick experiments, each a small model with different settings. Choose how many you try and which pile picks the winner. The left number is the score you would report. The right number is what that same model scores on next month&rsquo;s 1,000 orders.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Sitting the mock exam forty times and reporting your best mark. Each sitting is honest. The best of forty is partly luck, and the real exam does not repeat the luck.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>settings tried</b> from 1 to 40 with the test pile choosing. Then switch the chooser to the validation pile.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>setting</b> a choice made before learning starts, such as which columns to use; engineers call it a hyperparameter</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>validation pile</b> 200 orders used for practice tests while choosing between settings</span><span class="sp-w"><b>test pile</b> 200 orders meant to be used once, for the final score</span><span class="sp-w"><b>peeking</b> using the test pile to make a choice, which turns it into a practice test</span><span class="sp-w"><b>reported score</b> the test-pile score of the model you kept</span><span class="sp-w"><b>real score</b> what that model gets on next month&rsquo;s orders, which nothing was chosen on</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="pkOut"></div></div>
+        <div><div id="pkCtl"></div><div id="pkNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: beat the laziest answer first</h2>
+      <div class="plain-line"><b>Try this:</b> a score means nothing until you know what doing nothing scores. Saying &ldquo;on time&rdquo; for every order needs no model at all. Drag how rare a late delivery is. For each setting the shop&rsquo;s world is rebuilt, a model is trained on 1,000 orders and both answers are scored on 1,000 new ones.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A smoke alarm with no battery is right on every day the house does not burn. Being right 99 days in 100 says little about it. What matters is the one day.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>late orders in every 100</b> down to 2 and compare the two top bars, then the two bottom ones.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>accuracy</b> the share of orders the answer got right</span><span class="sp-w"><b>lates caught</b> late orders that were given a warning; the share caught is called recall</span><span class="sp-w"><b>imbalance</b> one answer being far more common than the other, as when only 2 orders in 100 are late</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="bsOut"></div></div>
+        <div><div id="bsCtl"></div><div id="bsNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: one split, or five turns each?</h2>
+      <div class="plain-line"><b>Try this:</b> a newer shop has only 200 past orders. Hold back 40 for testing and the score depends on which 40 you happened to pick. The cure is to take turns: cut the logbook into five parts, test on each part in turn while learning from the other four, and average. Run both several times and compare the spread.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Judging a cook on one dish, against judging on five dishes and averaging. One dish can flatter or embarrass. Five rarely all do the same.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>shuffle and run again</b> six times on one split and watch the dots scatter. Then switch to five turns.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>split</b> one way of dealing the logbook into a part to learn from and a part to test on</span><span class="sp-w"><b>fold</b> one of the equal parts the logbook is cut into; each takes one turn as the test</span><span class="sp-w"><b>cross-validation</b> testing on every fold in turn and averaging the scores</span><span class="sp-w"><b>spread</b> the gap between the lowest and highest score seen so far</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>real score</b> what a model trained on all 200 orders gets on next month&rsquo;s 1,000</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="cvOut"></div></div>
+        <div><div id="cvCtl"></div><div id="cvNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5 · JUDGE IT ================= -->
+  <section class="pane" id="pane-mljudge">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Judge it: two ways to be wrong, and they do not cost the same</h2>
+      <div class="plain-line"><b>In plain English:</b> the model does not say &ldquo;late&rdquo;. It gives each order a chance of being late, from 0 to 100. Somebody chooses the line above which a warning is sent. Move the line down and more late orders are caught, with more needless warnings. Move it up and the opposite happens. No setting is right in general. It depends on what each mistake costs the shop, which is a business decision, not a technical one.</div>
+      <div class="plain-line" style="margin-top:8px"><b>Where to go deeper.</b> The named scores built from these four boxes, such as precision and recall, and when to use which, are in the <a href="metrics.html">metrics lab</a>.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: set the warning line by what mistakes cost</h2>
+      <div class="plain-line"><b>Try this:</b> the 200 held-back orders, sorted into four boxes by what the model said and what happened. A missed late order means an unhappy phone call. A needless warning means a customer worried for nothing and a message to reassure them. Drag the warning line and find the cheapest place for it.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A weather forecaster deciding when to say &ldquo;take an umbrella&rdquo;. Say it at a 10% chance of rain and people carry umbrellas for nothing. Wait for 90% and they get wet. The right line depends on how bad wet is.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag the <b>warning line</b> down from 50 and watch the red box empty while the amber one fills.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>chance</b> the model&rsquo;s estimate, from 0 to 100, that this order will be late</span><span class="sp-w"><b>warning line</b> the chance above which a warning is sent; engineers call it a threshold</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>missed late</b> a late order that got no warning; engineers call it a false negative</span><span class="sp-w"><b>needless warning</b> a warning for an order that arrived on time; engineers call it a false positive</span><span class="sp-w"><b>four boxes</b> every order counted by what was said and what happened; engineers call the table a confusion matrix</span><span class="sp-w"><b>held-back pile</b> 200 logbook orders the model never learned from</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="thOut"></div></div>
+        <div><div id="thCtl"></div><div id="thNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: more data, or better columns?</h2>
+      <div class="plain-line"><b>Try this:</b> the score is stuck and there is budget for one thing: collect more orders, or find more facts about each order. Two models are trained at every logbook size, one that sees only distance and one that sees all five columns. Drag the size and read where each line stops climbing.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Revising for a geography exam from a history book. A thousand more pages of history will not help. Twenty pages of geography will.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>orders in the logbook</b> from 10 to 2,560 and watch the two dots climb, then flatten.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>learning curve</b> a chart of a model&rsquo;s score against how many examples it learned from</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>column</b> one fact recorded about every order, such as its distance or its courier</span><span class="sp-w"><b>plateau</b> the flat part of the curve, where more examples stop helping</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>underfitting</b> a model too simple, or shown too little, to catch the pattern, however much data it gets</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="lcOut"></div></div>
+        <div><div id="lcCtl"></div><div id="lcNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+      <div class="plain-line" style="margin-top:12px"><b>Where to go deeper.</b> The opposite failure, a model that memorises its training pile, and the dial that controls it are in the <a href="train.html">training lab</a>.</div>
+    </div>
+  </section>
+
+  <!-- ================= 6 · SHIP AND WATCH ================= -->
+  <section class="pane" id="pane-mlship">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Ship and watch: a model is a photograph of the past</h2>
+      <div class="plain-line"><b>In plain English:</b> ordinary software keeps working until someone changes it. A model can go wrong while nobody touches it, because it describes the world as it was when the logbook was written. The shop signs a new courier, a road closes, winter comes, and the pattern it learned no longer fits. Nothing crashes and no error appears. The warnings just get quietly worse. So launching is the middle of the job, and the rest is a loop.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>Step of the loop</th><th>What the shop does</th><th>What goes wrong without it</th></tr>
+        <tr><td>Predict</td><td>Each new order gets a chance of being late, and a warning above the line.</td><td>Nothing: this is the part everyone builds.</td></tr>
+        <tr><td>Record</td><td>The prediction is saved, and so is what happened once the parcel arrives.</td><td>There is no way to know how the model is doing.</td></tr>
+        <tr><td>Compare</td><td>Every week, last week&rsquo;s predictions are scored against what happened.</td><td>The score slips for months before a customer complains.</td></tr>
+        <tr><td>Retrain</td><td>When the score slips, the model learns again from recent orders.</td><td>The model keeps describing a world that has gone.</td></tr>
+        <tr><td>Same recipe</td><td>Live orders are prepared by the same code that prepared the logbook.</td><td>The model is trained on kilometres and fed metres, and nobody sees why it fails.</td></tr>
+      </table></div>
+      <div class="plain-line" style="margin-top:8px"><b>That last row has a name.</b> Preparing live data differently from training data is called training-serving skew. The scaling simulation on the Data and features tab shows the same fault from the inside: one unit changed, and every answer changes with it.</div>
+    </div>
+
+    <!-- walk:start ml-drift -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: After launch, the world moves and the model stands still</h2>
+      <div class="plain-line"><b>In plain English:</b> this walk follows the shop for twelve weeks after the warning goes live. For four weeks the score holds. Then the shop signs a fourth courier, Magpie, that the model has never seen, and the weekly score slides while every dashboard for the website stays green. The walk shows what catches the slide and what repairs it. Its numbers are the drift simulation&rsquo;s.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A road map printed last year. It is exactly as accurate as the day it was printed. The roads are what changed, and the map cannot know.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow the model week by week after launch. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>model</b> what learning produced: a set of numbers that turns an order&rsquo;s details into a chance of being late</span><span class="sp-w"><b>drift</b> the world changing after launch, so the pattern the model learned stops fitting</span><span class="sp-w"><b>weekly score</b> the share of last week&rsquo;s orders the model called correctly, counted once the parcels have arrived</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>alert</b> an alarm that fires when a number, such as the weekly score, crosses a line</span><span class="sp-w"><b>retrain</b> let the model learn again, from recent orders</span><span class="sp-w"><b>lates caught</b> late orders that were given a warning</span></span></div></div>
+      <div class="walk" data-walk="ml-drift" tabindex="0" aria-label="A step-by-step walkthrough, 7 steps: Follow the late-delivery model for twelve weeks after launch, as a new courier joins, the weekly score slides, an alert fires and the model is taught again."></div>
+    </div>
+    <!-- walk:end ml-drift -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: twelve weeks after launch</h2>
+      <div class="plain-line"><b>Try this:</b> the model from this page goes live and scores 250 orders a week for twelve weeks. Choose what happens in the world from week 5, and whether the model is ever taught again. The chart shows its weekly score against the laziest answer, always saying on time.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A shop assistant who learned the stock room by heart and then went on holiday. The shelves were rearranged while they were away. They are as confident as ever, and wrong more often each week.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>choose <b>a new courier joins</b> and read the line fall. Then drag <b>retrain after week</b> to 8.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>model</b> what learning produced: a set of numbers that turns an order&rsquo;s details into a prediction</span><span class="sp-w"><b>drift</b> the world changing after launch, so the pattern the model learned stops fitting</span><span class="sp-w"><b>weekly score</b> the share of that week&rsquo;s 250 orders the model called correctly</span><span class="sp-w"><b>retrain</b> let the model learn again, here from the most recent four weeks of orders</span><span class="sp-w"><b>frozen</b> never retrained since launch</span><span class="sp-w"><b>baseline</b> the score of the laziest possible answer, here saying &ldquo;on time&rdquo; every time</span><span class="sp-w"><b>lates caught</b> late orders that were given a warning</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="drOut"></div></div>
+        <div><div id="drCtl"></div><div id="drNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: is machine learning the right tool?</h2>
+      <div class="plain-line"><b>Try this:</b> machine learning earns its keep when there is a pattern nobody can write down, plenty of past examples with answers, and room for some mistakes. Without those, a plain rule is cheaper, easier to explain and easier to fix. Sort ten requests.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Choosing between a recipe card and an experienced cook. A recipe is perfect for a dish with exact steps. You need the cook when the dish depends on judging the heat, the flour and the weather together.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the request and decide what it needs, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>rule</b> an instruction a person writes down, which the computer follows exactly</span><span class="sp-w"><b>machine learning</b> letting a program work the rule out from past examples with known answers</span><span class="sp-w"><b>label</b> the known answer attached to a past example</span><span class="sp-w"><b>pattern</b> a regular link between the facts and the answer, steady enough to be learned</span><span class="sp-w"><b>model</b> what learning produces: a set of numbers that turns the facts into a prediction</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="rtOut"></div></div>
+        <div><div id="rtCtl"></div><div id="rtNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7 · EXAM ANGLE ================= -->
+  <section class="pane" id="pane-mlexam">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the scenario drill</h2>
+      <div class="plain-line"><b>Try this:</b> the questions below, shuffled, with the wrong answers taken from other questions on this page so they are plausible by construction.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards: a question on one side, the answer on the other, and the wrong choices borrowed from neighbouring cards. The list underneath is the revision guide. Read it after the drill, not before, or you only recognise the answers instead of producing them.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer to the first scenario, then press <b>next scenario</b>, before reading the list below.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a short situation, the way a colleague or a panel would put it</span><span class="sp-w"><b>distractor</b> a wrong answer that is plausible because it is the right answer to a different question</span></span></div></div>
+      <div id="drillHost"></div>
+    </div>
+    <div class="card">
+      <h2 class="sec">When someone asks&hellip; the short answer</h2>
+      <div class="plain-line"><b>In plain English:</b> each line is a question as a colleague, a client or a panel would put it, then the answer that shows you have done it.</div>
+      <div class="exam-line"><b>&ldquo;What is machine learning, in one sentence?&rdquo;</b> &rarr; Getting a program to work out a rule from past examples with known answers, instead of a person writing the rule. What comes out is a model, and it is judged on examples it has never seen.</div>
+      <div class="exam-line"><b>&ldquo;When should we not use machine learning?&rdquo;</b> &rarr; When a rule can be written down, when there are no past examples with answers, or when no mistake is acceptable. A plain rule is cheaper to build, to explain and to fix.</div>
+      <div class="exam-line"><b>&ldquo;Classification or regression?&rdquo;</b> &rarr; Classification predicts a category, such as late or on time. Regression predicts a number, such as how many minutes late. The kind of answer decides the method and the score.</div>
+      <div class="exam-line"><b>&ldquo;What is a feature, and what is a label?&rdquo;</b> &rarr; A feature is a column the model may learn from, such as distance. The label is the answer column it learns to predict. Every feature must be known at the moment the prediction is needed.</div>
+      <div class="exam-line"><b>&ldquo;The test score is 99% and the live results are terrible. Why?&rdquo;</b> &rarr; Leakage. A column gave the answer away in the logbook but does not exist yet when a real prediction is made. Remove every column that is filled in after the event.</div>
+      <div class="exam-line"><b>&ldquo;Why split the data into training, validation and test?&rdquo;</b> &rarr; The model learns from the training pile. The validation pile compares settings, as often as needed. The test pile is used once at the end, so its score has not been chosen for.</div>
+      <div class="exam-line"><b>&ldquo;What goes wrong if we tune on the test set?&rdquo;</b> &rarr; The reported score becomes the best of many lucky draws. It will be higher than the model really is, and the gap grows with every setting tried.</div>
+      <div class="exam-line"><b>&ldquo;The model is 98% accurate. Is that good?&rdquo;</b> &rarr; Ask what the baseline scores first. If 98 orders in 100 are on time, saying on time every time is also 98% accurate and catches nothing. Count the rare cases caught instead.</div>
+      <div class="exam-line"><b>&ldquo;What is a baseline?&rdquo;</b> &rarr; The score of the simplest possible answer, such as always predicting the common case. A model has earned nothing until it beats that on unseen examples.</div>
+      <div class="exam-line"><b>&ldquo;Why not turn a category into 1, 2, 3?&rdquo;</b> &rarr; Arithmetic treats the numbers as amounts, so the model assumes courier 3 is three times courier 1. Give each name its own yes-or-no column, which is called one-hot encoding.</div>
+      <div class="exam-line"><b>&ldquo;When does scaling matter?&rdquo;</b> &rarr; Whenever the method measures distance between examples or adds columns together, as nearest neighbours does. A column in large units drowns the rest. Put every column on one scale first.</div>
+      <div class="exam-line"><b>&ldquo;How do you pick the threshold?&rdquo;</b> &rarr; By what each mistake costs. If a missed case is far dearer than a false alarm, lower the line and accept more alarms. The cheapest line is a business decision, read off the four boxes.</div>
+      <div class="exam-line"><b>&ldquo;More data or better features?&rdquo;</b> &rarr; Draw the learning curve. If the score is still climbing as examples are added, collect more. If it has gone flat, more rows will not help and the model needs new columns.</div>
+      <div class="exam-line"><b>&ldquo;What is cross-validation for?&rdquo;</b> &rarr; A steadier score from a small dataset. Cut it into parts, test on each part in turn while training on the rest, and average. One small split can be off by many points.</div>
+      <div class="exam-line"><b>&ldquo;The model was fine at launch and is worse now. Nobody changed it.&rdquo;</b> &rarr; Drift. The world moved and the model describes the old one. Score its predictions against real outcomes every week, alert on a fall, and retrain on recent data.</div>
+      <div class="plain-line" style="margin-top:10px"><b>Words in these lines.</b> <b>Model</b>: what learning produces, a set of numbers that turns facts into a prediction. <b>Feature</b>: a column the model may learn from. <b>Label</b>: the answer column. <b>Baseline</b>: the score of the laziest possible answer. <b>Leakage</b>: a column that gives the answer away and will not exist in real use. <b>Validation</b> and <b>test</b>: the practice pile and the locked pile. <b>One-hot encoding</b>: one yes-or-no column per name. <b>Scaling</b>: putting every column on one scale. <b>Threshold</b>: the chance above which the model says yes. <b>Learning curve</b>: score against number of examples. <b>Cross-validation</b>: testing on every part in turn. <b>Drift</b>: the world changing after launch.</div>
+    </div>
+  </section>
+
+  <footer class="lab-foot">
+    Built by <a href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame</a>
+    &middot; <a href="index.html">learning guide</a> &middot; <a href="cheatsheet.html">cheatsheet</a> &middot; <a href="ai.html">AI lab</a> &middot; <a href="dl.html">deep learning lab</a> &middot; <a href="classic.html">classic machine learning lab</a> &middot; <a href="train.html">training lab</a> &middot; <a href="metrics.html">metrics lab</a>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('pane-'+t.dataset.pane).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+const $=id=>document.getElementById(id);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+/* a share as a percentage with one decimal place, and a difference in points */
+const p1=x=>(Math.round(x*1000)/10).toFixed(1)+'%';
+const pts=x=>{ const v=Math.round(Math.abs(x)*1000)/10; return v.toFixed(1)+(v===1?' point':' points'); };
+
+/* ---------- the logbook, the learner and every number on this page ---------- */
+/* core:start */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const gauss=r=>{let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r());};
+const sig=z=>1/(1+Math.exp(-z));
+const COUR=['Kestrel','Robin','Heron','Magpie'], WX=['dry','rain','storm'], DAYS=['Mon','Tue','Wed','Thu','Fri','Sat'];
+/* the world the logbook was written in: how each column pushes an order towards late */
+const WORLD={b:-10.2,km:0.13,cour:[0,1.5,3.0,4.2],wx:[0,2.4,5.0],day:[0,0,0,0,0.9,1.8],kg:0.15,mix:[0.45,0.35,0.20,0]};
+function pick(r,shares){ let u=r(),i=0; for(;i<shares.length-1;i++){ if(u<shares[i]) return i; u-=shares[i]; } return i; }
+function makeOrders(seed,n,world){
+  const w=Object.assign({},WORLD,world||{}), r=mulberry32(seed), out=[];
+  for(let i=0;i<n;i++){
+    const km=Math.round((2+58*Math.pow(r(),1.4))*10)/10, cour=pick(r,w.mix), day=pick(r,[0.14,0.14,0.15,0.16,0.21,0.20]), wx=pick(r,w.wxmix||[0.66,0.26,0.08]), kg=Math.round((0.2+19.8*Math.pow(r(),2))*10)/10;
+    const z=w.b+w.km*km+w.cour[cour]+w.wx[wx]+w.day[day]+w.kg*kg, p=sig(z), late=r()<p?1:0;
+    out.push({id:i+1,km,cour,day,wx,kg,late,p});
+  }
+  return out;
+}
+/* columns a model may be given, and how each becomes numbers */
+const COLS={
+  km:{n:'distance',f:o=>[o.km]},
+  cour:{n:'courier',f:o=>[o.cour===1?1:0,o.cour===2?1:0,o.cour===3?1:0]},
+  wx:{n:'weather',f:o=>[o.wx===1?1:0,o.wx===2?1:0]},
+  day:{n:'weekday',f:o=>[1,2,3,4,5].map(d=>o.day===d?1:0)},
+  kg:{n:'parcel weight',f:o=>[o.kg]}
+};
+const ALL=['km','cour','wx','day','kg'];
+const rowOf=(o,cols)=>{ let x=[]; for(const c of cols) x=x.concat(COLS[c].f(o)); return x; };
+function solve(A,b){ const n=b.length; A=A.map(r=>r.slice()); b=b.slice();
+  for(let c=0;c<n;c++){ let m=c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[m][c])) m=r; [A[c],A[m]]=[A[m],A[c]]; [b[c],b[m]]=[b[m],b[c]];
+    const d=A[c][c]||1e-12; for(let r=c+1;r<n;r++){ const f=A[r][c]/d; if(!f) continue; for(let k=c;k<n;k++) A[r][k]-=f*A[c][k]; b[r]-=f*b[c]; } }
+  const x=Array(n).fill(0); for(let c=n-1;c>=0;c--){ let s=b[c]; for(let k=c+1;k<n;k++) s-=A[c][k]*x[k]; x[c]=s/(A[c][c]||1e-12); } return x; }
+/* a small learner: a weighted score squashed into a chance, fitted by Newton's method. opts.raw skips putting columns on one scale */
+function fit(X,y,opts){
+  opts=opts||{}; const n=X.length, d=X[0].length, l2=opts.l2==null?1:opts.l2, mu=Array(d).fill(0), sd=Array(d).fill(1);
+  if(!opts.raw){ for(const x of X) for(let j=0;j<d;j++) mu[j]+=x[j]/n; const v=Array(d).fill(0); for(const x of X) for(let j=0;j<d;j++) v[j]+=(x[j]-mu[j])*(x[j]-mu[j])/n; for(let j=0;j<d;j++) sd[j]=Math.sqrt(v[j])||1; }
+  const Z=X.map(x=>[1].concat(x.map((v,j)=>(v-mu[j])/sd[j]))); let w=Array(d+1).fill(0);
+  for(let it=0;it<(opts.iters||25);it++){
+    const H=Array.from({length:d+1},()=>Array(d+1).fill(0)), g=Array(d+1).fill(0);
+    for(let i=0;i<n;i++){ const zi=Z[i]; let s=0; for(let j=0;j<=d;j++) s+=w[j]*zi[j]; const p=sig(s), wt=Math.max(p*(1-p),1e-6), e=y[i]-p;
+      for(let j=0;j<=d;j++){ g[j]+=e*zi[j]; const hj=H[j], a=wt*zi[j]; for(let k=j;k<=d;k++) hj[k]+=a*zi[k]; } }
+    for(let j=0;j<=d;j++) for(let k=0;k<j;k++) H[j][k]=H[k][j];
+    for(let j=1;j<=d;j++){ g[j]-=l2*w[j]; H[j][j]+=l2; } H[0][0]+=1e-9;
+    const st=solve(H,g); let mx=0; for(let j=0;j<=d;j++){ w[j]+=st[j]; mx=Math.max(mx,Math.abs(st[j])); } if(mx<1e-7) break;
+  }
+  const p=x=>{ let s=w[0]; for(let j=0;j<d;j++) s+=w[j+1]*(x[j]-mu[j])/sd[j]; return sig(s); };
+  return {w,mu,sd,p};
+}
+const train=(orders,cols,opts)=>{ const m=fit(orders.map(o=>rowOf(o,cols)),orders.map(o=>o.late),opts); m.cols=cols; m.po=o=>m.p(rowOf(o,cols)); return m; };
+/* score a yes-or-no predictor on a pile of orders */
+function score(orders,say){ let tp=0,fp=0,fn=0,tn=0; for(const o of orders){ const s=say(o)?1:0; if(s&&o.late) tp++; else if(s) fp++; else if(o.late) fn++; else tn++; } const n=orders.length; return {n,tp,fp,fn,tn,right:tp+tn,acc:(tp+tn)/n,lates:tp+fn}; }
+const pct=x=>Math.round(x*100);
+const pct1=x=>Math.round(x*1000)/10;
+/* the logbook: 1,000 past orders, shuffled once and dealt into three piles */
+const SEED=14366, NSEED=61, CSEED=318, SSEED=191, DSEED=10020, PSEED=5151;
+const LOG=makeOrders(SEED,1000), TRAIN=LOG.slice(0,600), VAL=LOG.slice(600,800), TEST=LOG.slice(800), NEXT=makeOrders(NSEED,1000);
+const MODEL=train(TRAIN,ALL);
+
+const shuffle=(arr,rnd)=>{const b=arr.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const sayOf=(m,t)=>o=>m.po(o)>=(t==null?0.5:t);
+/* extra columns some simulations hand to the learner */
+(function(){ const r=mulberry32(909), q=mulberry32(31337); for(const set of [LOG,NEXT]) for(const o of set){ o.sign=o.late?Math.round(5+175*r()):-Math.round(240*r()); o.junk=[]; for(let j=0;j<6;j++) o.junk.push(gauss(q)); } NEXT.forEach(o=>o.id+=1000); })();
+COLS.sign={n:'signed-for delay',f:o=>[o.sign]}; COLS.id={n:'order number',f:o=>[o.id]};
+for(let j=0;j<6;j++) COLS['j'+j]={n:'junk '+(j+1),f:o=>[o.junk[j]]};
+COLS.courA={n:'courier',f:o=>[[2,3,1][o.cour]]}; COLS.courJ={n:'courier',f:o=>[o.cour+1]};
+const SIGN_MEAN=TRAIN.reduce((a,o)=>a+o.sign,0)/TRAIN.length;
+/* pick the columns: score on the held-back pile, and on next month where the signed-for delay does not exist yet */
+function leakRun(cols){ if(!cols.length) return null; const m=train(TRAIN,cols), blank=cols.includes('sign');
+  const t=score(TEST,sayOf(m)), live=score(NEXT,o=>m.po(blank?Object.assign({},o,{sign:SIGN_MEAN}):o)>=0.5);
+  const imp={}; let k=1,tot=0; for(const c of cols){ const d=COLS[c].f(TRAIN[0]).length; let s=0; for(let j=0;j<d;j++) s+=Math.abs(m.w[k+j]); k+=d; imp[c]=s; tot+=s; } for(const c of cols) imp[c]/=tot||1;
+  return {t,live,imp}; }
+/* a dirty copy of the training pile: three faults a real logbook collects */
+const DIRTY=(function(){ const r=mulberry32(4242), D=TRAIN.map(o=>Object.assign({},o,{metres:false,blank:false,dup:false}));
+  for(const o of D){ if(r()<0.08){ o.metres=true; o.km=o.km*1000; } }
+  for(const o of D){ if(r()<[0,0.3,1][o.wx]){ o.blank=true; o.wxTrue=o.wx; o.wx=0; } }
+  let fl=null; for(const o of TRAIN) if(o.late&&o.wx===0&&o.cour===0&&(!fl||o.p<fl.p)) fl=o;
+  for(let i=0;i<60;i++) D.push(Object.assign({},fl,{metres:false,blank:false,dup:true})); D.fluke=fl; return D; })();
+function cleanRun(fix){ let D=DIRTY.slice(); if(fix.units) D=D.map(o=>o.metres?Object.assign({},o,{km:o.km/1000}):o); if(fix.dups) D=D.filter(o=>!o.dup); if(fix.blanks) D=D.map(o=>o.blank?Object.assign({},o,{wx:o.wxTrue,blank:false}):o);
+  const m=train(D,ALL); return {rows:D.length,s:score(NEXT,sayOf(m)),left:{metres:D.filter(o=>o.metres&&o.km>100).length,dups:D.filter(o=>o.dup).length,blanks:D.filter(o=>o.blank).length}}; }
+/* nearest neighbours: the answer is a vote among the k most similar past orders */
+function knnRun(metres,scaled,k){ k=k||5; const vec=o=>{ const x=rowOf(o,ALL); if(metres) x[0]*=1000; return x; };
+  const X=TRAIN.map(vec), d=X[0].length, mu=Array(d).fill(0), sd=Array(d).fill(1);
+  if(scaled){ for(const x of X) for(let j=0;j<d;j++) mu[j]+=x[j]/X.length; const v=Array(d).fill(0); for(const x of X) for(let j=0;j<d;j++) v[j]+=(x[j]-mu[j])*(x[j]-mu[j])/X.length; for(let j=0;j<d;j++) sd[j]=Math.sqrt(v[j])||1; }
+  const Z=X.map(x=>x.map((v,j)=>(v-mu[j])/sd[j]));
+  const near=o=>{ const q=vec(o).map((v,j)=>(v-mu[j])/sd[j]); const ds=Z.map((z,i)=>{ let s=0; for(let j=0;j<d;j++){ const e=z[j]-q[j]; s+=e*e; } return [s,i]; }); ds.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); return ds.slice(0,k).map(e=>TRAIN[e[1]]); };
+  const say=o=>near(o).filter(n=>n.late).length*2>k; return {near,say,s:score(TEST,say)}; }
+/* one column of labels turned into numbers three ways */
+function catRun(enc){ const c=enc==='alpha'?'courA':enc==='join'?'courJ':'cour', m=train(TRAIN,['km',c,'wx','day','kg']);
+  const per=[0,1,2].map(i=>{ const g=TRAIN.filter(o=>o.cour===i); return {n:g.length,real:g.filter(o=>o.late).length/g.length,said:g.reduce((a,o)=>a+m.po(o),0)/g.length}; });
+  return {per,t:score(TEST,sayOf(m)),live:score(NEXT,sayOf(m))}; }
+/* forty candidate settings, each scored on the validation pile, the test pile and next month */
+const CANDS=(function(){ const r=mulberry32(CSEED), out=[];
+  for(let i=0;i<40;i++){ let cols=ALL.filter(()=>r()<0.6); if(!cols.length) cols=['km']; for(let j=0;j<6;j++) if(r()<0.5) cols.push('j'+j);
+    const sub=shuffle(TRAIN,r).slice(0,120), l2=[0.01,1,10][Math.floor(r()*3)], m=train(sub,cols,{l2});
+    out.push({i:i+1,cols,real:cols.filter(c=>c[0]!=='j').length,junk:cols.filter(c=>c[0]==='j').length,val:score(VAL,sayOf(m)).right,test:score(TEST,sayOf(m)).right,live:score(NEXT,sayOf(m)).right}); }
+  return out; })();
+function peekRun(n,by){ const C=CANDS.slice(0,n); let best=C[0]; for(const c of C) if(c[by]>best[by]) best=c; return {best,reported:best.test/200,real:best.live/1000}; }
+/* how rare late is: move the whole world's lateness up or down and train again */
+const RARE={};
+function rarityRun(rate){ if(RARE[rate]) return RARE[rate]; const probe=makeOrders(8080,1500); let lo=-25,hi=5;
+  for(let it=0;it<40;it++){ const b=(lo+hi)/2; let s=0; for(const o of probe) s+=sig(b+WORLD.km*o.km+WORLD.cour[o.cour]+WORLD.wx[o.wx]+WORLD.day[o.day]+WORLD.kg*o.kg); if(s/probe.length<rate/100) lo=b; else hi=b; }
+  const b=(lo+hi)/2, tr=makeOrders(8181,1000,{b}), te=makeOrders(8282,1000,{b}), m=train(tr,ALL), s=score(te,sayOf(m));
+  return RARE[rate]={s,base:1000-s.lates}; }
+/* a small logbook, to show how much one split wobbles */
+const SMALL=makeOrders(SSEED,200);
+const SMALL_TRUE=score(NEXT,sayOf(train(SMALL,ALL))).acc;
+function cvRun(k,shuf){ const P=shuffle(SMALL,mulberry32(1000+shuf*7919)), f=[];
+  if(k===1){ const m=train(P.slice(0,160),ALL); f.push(score(P.slice(160),sayOf(m)).acc); }
+  else { const sz=200/k; for(let i=0;i<k;i++){ const te=P.slice(i*sz,(i+1)*sz), tr=P.slice(0,i*sz).concat(P.slice((i+1)*sz)); f.push(score(te,sayOf(train(tr,ALL))).acc); } }
+  return {folds:f,avg:f.reduce((a,b)=>a+b,0)/f.length}; }
+/* more data, or better columns */
+const SIZES=[10,20,40,80,160,320,640,1280,2560];
+const CURVE=(function(){ const P=makeOrders(PSEED,3200); return SIZES.map(n=>{ const tr=P.slice(0,n), a=train(tr,['km']), b=train(tr,ALL); return {n,km:score(NEXT,sayOf(a)).acc,all:score(NEXT,sayOf(b)).acc,kmTr:score(tr,sayOf(a)).acc,allTr:score(tr,sayOf(b)).acc}; }); })();
+/* twelve weeks after launch */
+const DRIFT={};
+function driftWeeks(kind){ if(DRIFT[kind]) return DRIFT[kind]; const W=[]; for(let w=1;w<=12;w++){ let world={};
+    if(kind==='new'&&w>=5){ const s=Math.min(0.4,0.1*(w-4)); world={mix:[0.45*(1-s),0.35*(1-s),0.20*(1-s),s]}; }
+    if(kind==='slow'&&w>=5){ world={cour:[Math.min(3,0.75*(w-4)),1.5,3.0,4.2]}; }
+    W.push(makeOrders(DSEED+w,250,world)); } return DRIFT[kind]=W; }
+function driftRun(kind,after){ const W=driftWeeks(kind); let m2=null; if(after>0){ let tr=[]; for(let w=Math.max(1,after-3);w<=after;w++) tr=tr.concat(W[w-1]); m2=train(tr,ALL); }
+  return W.map((wk,i)=>{ const w=i+1, fz=score(wk,sayOf(MODEL)), live=(m2&&w>after)?score(wk,sayOf(m2)):fz; return {w,n:wk.length,lates:fz.lates,base:(wk.length-fz.lates)/wk.length,frozen:fz.acc,live:live.acc,caught:live.tp,fa:live.fp,magpie:wk.filter(o=>o.cour===3).length}; }); }
+/* core:end */
+
+/* ---------- a reusable sorter: one item at a time, pick an option, read why ---------- */
+function sorter(cfg){
+  const out=$(cfg.out), ctl=$(cfg.ctl), note=$(cfg.note); if(!out) return;
+  const rnd=mulberry32(cfg.seed||11); const Q=shuffle(cfg.items,rnd);
+  let cur=0,score=0,hist=[];
+  const labelOf=(it,k)=>((it.opts||cfg.options).find(o=>o.k===k)||{label:k}).label;
+  function render(){
+    if(cur>=Q.length){
+      out.innerHTML='<div class="ok"><b>'+score+' of '+Q.length+' on the first try.</b> '+cfg.done+'</div><div style="margin-top:10px">'+Q.map((q,i)=>'<div class="rv"><span style="color:'+(hist[i]?'var(--green)':'var(--red)')+'">'+(hist[i]?'&#10003;':'&#10007;')+'</span><span>'+esc(q.s)+' <i>'+esc(q.ok.map(k=>labelOf(q,k)).join(' or '))+'</i></span></div>').join('')+'</div>';
+      ctl.innerHTML='<button class="seg" id="'+cfg.out+'Again" style="width:100%;font-size:12px">&#9654; shuffle and go again</button>';
+      $(cfg.out+'Again').onclick=()=>{cur=0;score=0;hist=[];note.innerHTML='';render();};
+      note.innerHTML='<div class="simnote"><b>The keeper.</b> '+cfg.keeper+'</div>'; return;
+    }
+    const it=Q[cur], opts=it.opts||cfg.options;
+    out.innerHTML='<div class="k" style="font-size:10.5px;color:var(--dim);margin-bottom:6px">'+(cfg.unit||'ITEM')+' '+(cur+1)+' OF '+Q.length+'</div><div class="stmt">'+esc(it.s)+'</div><div class="k" style="font-size:11px;color:var(--muted);margin-top:8px">right so far: '+score+' of '+cur+'</div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">'+cfg.prompt+'</div><div class="segmented col">'+opts.map(o=>'<button class="seg" data-k="'+o.k+'">'+esc(o.label)+(o.desc?'<small>'+esc(o.desc)+'</small>':'')+'</button>').join('')+'</div>';
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ const ok=it.ok.includes(b.dataset.k); if(ok) score++; hist.push(ok);
+      const names=it.ok.map(k=>labelOf(it,k)).join(' or ');
+      note.innerHTML=(ok?'<div class="ok"><b>Yes: '+esc(names)+'.</b> ':'<div class="lzbad"><b>Not that. It is '+esc(names)+'.</b> ')+esc(it.why)+'</div>'; cur++; render(); });
+  }
+  render();
+}
+
+/* ---------- small shared pieces: tick boxes, segmented buttons, big numbers, bars and charts ---------- */
+const tog=(id,items)=>'<div class="toggles2" id="'+id+'">'+items.map(i=>'<label><input type="checkbox" data-k="'+i.k+'"'+(i.on?' checked':'')+'><span>'+i.label+(i.desc?'<small>'+i.desc+'</small>':'')+'</span></label>').join('')+'</div>';
+const ticks=id=>{ const o={}; $$('#'+id+' input').forEach(i=>o[i.dataset.k]=i.checked); return o; };
+const segs=(id,opts,cur,col)=>'<div class="segmented '+(col?'col':'wrapit')+'" id="'+id+'">'+opts.map(o=>'<button class="seg'+(o.v===cur?' on':'')+'" data-v="'+o.v+'">'+o.label+(o.desc?'<small>'+o.desc+'</small>':'')+'</button>').join('')+'</div>';
+const segBind=(id,fn)=>$$('#'+id+' .seg').forEach(b=>b.onclick=()=>{ $$('#'+id+' .seg').forEach(x=>x.classList.remove('on')); b.classList.add('on'); fn(b.dataset.v); });
+const meter=items=>'<div class="meter">'+items.map(m=>'<div class="big"'+(m[2]?' style="color:var(--'+m[2]+')"':'')+'>'+m[0]+'<small>'+m[1]+'</small></div>').join('')+'</div>';
+const hbar=(label,frac,val,tone)=>'<div class="hb"><span>'+label+'</span><i><b style="width:'+(Math.max(0,Math.min(1,frac))*100).toFixed(1)+'%;background:var(--'+(tone||'accent')+')"></b></i><em>'+val+'</em></div>';
+const chart=(w,h,body,label)=>'<div class="chart"><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+body+'</svg></div>';
+const tx=(x,y,s,anchor)=>'<text class="tx" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'"'+(anchor?' text-anchor="'+anchor+'"':'')+'>'+s+'</text>';
+const line=(P,cls)=>P.length<2?'':'<path class="'+cls+'" d="M'+P.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+'"/>';
+const dot=(x,y,cls,r)=>'<circle class="'+cls+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r||4)+'"/>';
+const keyOf=items=>'<div class="key">'+items.map(k=>'<span><i style="background:var(--'+k[0]+')"></i>'+k[1]+'</span>').join('')+'</div>';
+const DAYNAME=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+/* ================= 1 · WRITE THE RULE YOURSELF ================= */
+(function(){
+  const out=$('hrOut'), ctl=$('hrCtl'), note=$('hrNote'); if(!out) return;
+  const L=score(TEST,sayOf(MODEL)), base=TEST.length-L.lates;
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">your rule: send a warning when</div><div class="sl"><label>the trip is longer than</label><input type="range" id="hrKm" min="5" max="60" value="30"><output id="hrKmV">30 km</output></div>'+
+    tog('hrTg',[{k:'storm',label:'or a storm is forecast'},{k:'rain',label:'or rain is forecast'},{k:'heron',label:'or Heron is the courier'},{k:'sat',label:'or it is a Saturday'}]);
+  function calc(){
+    const T=+$('hrKm').value, t=ticks('hrTg'); $('hrKmV').textContent=T+' km';
+    const R=score(TEST,o=>o.km>T||(t.storm&&o.wx===2)||(t.rain&&o.wx===1)||(t.heron&&o.cour===2)||(t.sat&&o.day===5));
+    const tone=R.right<base?'red':R.right>=L.right?'green':'amber';
+    out.innerHTML=meter([[R.right,'your rule: right of 200',tone],[L.right,'the learner: right of 200','green'],[base,'always &ldquo;on time&rdquo;: right of 200']])+
+      hbar('your rule',R.right/200,R.right+' of 200',tone)+hbar('the learner',L.right/200,L.right+' of 200','green')+hbar('always &ldquo;on time&rdquo;',base/200,base+' of 200','dim')+
+      '<div class="tblwrap"><table class="tbl"><tr><th></th><th>late orders caught, of '+L.lates+'</th><th>needless warnings</th><th>warnings sent</th></tr>'+
+      '<tr><td>Your rule</td><td>'+R.tp+'</td><td>'+R.fp+'</td><td>'+(R.tp+R.fp)+'</td></tr><tr><td>The learner</td><td>'+L.tp+'</td><td>'+L.fp+'</td><td>'+(L.tp+L.fp)+'</td></tr><tr><td>Always &ldquo;on time&rdquo;</td><td>0</td><td>0</td><td>0</td></tr></table></div>'+
+      '<div class="mini" style="margin-top:6px">all three are scored on the same 200 unseen orders, kept aside from the logbook</div>';
+    const lead=R.right<base?'<b>Worse than saying nothing.</b> Your rule is right on '+R.right+' of the 200 unseen orders. Saying &ldquo;on time&rdquo; every time is right on '+base+', because '+base+' of them were on time. The rule does catch '+R.tp+' late orders, at the price of '+plural(R.fp,'needless warning')+'.'
+      :R.right<L.right?'<b>Better than nothing, behind the learner.</b> Your rule is right on '+R.right+' of 200, against '+base+' for always saying &ldquo;on time&rdquo;. It catches '+R.tp+' of the '+L.lates+' late orders with '+plural(R.fp,'needless warning')+'.'
+      :'<b>You matched the learner.</b> Your rule is right on '+R.right+' of 200, with '+R.tp+' late orders caught and '+plural(R.fp,'needless warning')+'.';
+    note.innerHTML='<div class="simnote">'+lead+' The learner is right on '+L.right+', catches '+L.tp+' and sends '+plural(L.fp,'needless warning')+'. Nobody wrote it a rule. It weighs all five columns together, so a middling trip in the rain with Heron adds up to late, though no single condition says so. A rule made of &ldquo;or&rdquo; cannot add things up.</div>';
+  }
+  $('hrKm').addEventListener('input',calc); $$('#hrTg input').forEach(i=>i.addEventListener('change',calc)); calc();
+})();
+
+/* ================= 1 · TRUE, OR A MYTH ================= */
+sorter({out:'myOut',ctl:'myCtl',note:'myNote',seed:17,unit:'STATEMENT',prompt:'true, or a myth?',
+ options:[{k:'t',label:'True'},{k:'m',label:'A myth'}],
+ items:[
+  {s:'A model understands deliveries the way a dispatcher does.',ok:['m'],why:'It has found which numbers tend to go with late orders. It knows nothing about roads or vans, which is why it fails without warning when the world changes.'},
+  {s:'More data always beats asking a better question.',ok:['m'],why:'A thousand more rows of the wrong columns teach nothing new. Once the score stops climbing with more examples, only new facts about each example will move it.'},
+  {s:'A model must be scored on examples it did not learn from.',ok:['t'],why:'It has already seen the answers to the ones it learned from. Only unseen examples show whether it found a pattern or memorised a list.'},
+  {s:'A model that is 95% accurate is a good model.',ok:['m'],why:'It depends on the baseline. If 95 orders in 100 are on time, saying on time every time is also 95% accurate, and catches no late order at all.'},
+  {s:'Most of the work in a machine learning project is preparing the data.',ok:['t'],why:'Finding the rows, fixing units and blanks, and turning names into numbers takes most of the hours. The training itself is often one line.'},
+  {s:'If a model scores 100% on the data it learned from, it is ready.',ok:['m'],why:'That is what memorising looks like. An apprentice who learned the past papers by heart also scores full marks on them, and then fails the exam.'},
+  {s:'Choosing the cleverest algorithm matters more than anything else.',ok:['m'],why:'The question, the columns and an honest test matter more. A plain method on good columns beats a clever one on bad columns nearly every time.'},
+  {s:'A model can get worse without anyone changing it.',ok:['t'],why:'It describes the world as it was when its data was collected. When the world moves, the model stays where it was. That is called drift.'},
+  {s:'Once trained, a model keeps learning from every new order by itself.',ok:['m'],why:'A trained model is frozen. It changes only when someone trains it again on newer data, which has to be planned and paid for.'},
+  {s:'A model can only be as good as the answers written in its data.',ok:['t'],why:'If late orders were recorded as on time, the model learns that faithfully. It has no way to know the logbook is wrong.'}],
+ done:'Ten statements sorted.',keeper:'A model is a pattern found in past examples. It is only as good as the question, the columns and the answers it was given, and it is only proven on examples it never saw.'});
+
+/* ================= 2 · WHAT KIND OF ANSWER ================= */
+sorter({out:'kdOut',ctl:'kdCtl',note:'kdNote',seed:23,unit:'REQUEST',prompt:'what kind of answer does it want?',
+ options:[{k:'n',label:'A number',desc:'regression'},{k:'c',label:'A category',desc:'classification'},{k:'g',label:'Groups nobody has named',desc:'clustering'},{k:'r',label:'A list in order',desc:'ranking'}],
+ items:[
+  {s:'How many minutes late will this parcel be?',ok:['n'],why:'The answer is an amount on a scale, so being 5 minutes out is better than being 50. That is regression.'},
+  {s:'Will this order arrive late: yes or no?',ok:['c'],why:'Two named answers and nothing in between. That is classification, and it is the job this lab follows.'},
+  {s:'Which of our customers shop in similar ways? We have no names for the types yet.',ok:['g'],why:'Nobody has labelled the customers, so there is no answer column to learn from. Clustering proposes the groups, and a person decides what to call them.'},
+  {s:'Which five products should appear first when someone searches for a kettle?',ok:['r'],why:'Every product gets a score, but only the order matters. That is ranking.'},
+  {s:'How many orders will arrive next Saturday, so we can book enough couriers?',ok:['n'],why:'A count is a number. Predicting a number for a future date is regression, often called forecasting.'},
+  {s:'Is this card payment fraud or genuine?',ok:['c'],why:'Two categories. It is also a case where one answer is very rare, so accuracy alone will mislead.'},
+  {s:'Which department should this customer email go to: returns, billing or delivery?',ok:['c'],why:'Three named answers instead of two. It is still classification: pick one category from a fixed list.'},
+  {s:'What price will this second-hand bike sell for?',ok:['n'],why:'A price is a number on a scale, so this is regression.'},
+  {s:'Split the delivery addresses into areas that would each suit one van.',ok:['g'],why:'No address comes labelled with its area. Clustering groups the ones that sit close together.'},
+  {s:'Put today&rsquo;s support requests in the order they should be answered.',ok:['r'],why:'The output is the whole list, sorted. Each request may get an urgency score on the way, but the order is the answer.'}].map(i=>Object.assign(i,{s:i.s.replace(/&rsquo;/g,'’')})),
+ done:'Ten requests sorted.',keeper:'Name the kind of answer before anything else. A number is regression, a category is classification, unnamed groups are clustering and an ordered list is ranking. The kind decides both the method and the score.'});
+
+/* ================= 2 · PICK THE COLUMNS ================= */
+(function(){
+  const out=$('lkOut'), ctl=$('lkCtl'), note=$('lkNote'); if(!out) return;
+  const NAME={km:'distance',cour:'courier',wx:'weather forecast',day:'weekday',kg:'parcel weight',id:'order number',sign:'signed-for delay'}, ORDER=['km','cour','wx','day','kg','id','sign'];
+  const full=leakRun(ALL), base=NEXT.filter(o=>!o.late).length;
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">columns the model may learn from</div>'+tog('lkTg',[{k:'km',label:'distance',desc:'km from the warehouse',on:1},{k:'cour',label:'courier',on:1},{k:'wx',label:'weather forecast',on:1},{k:'day',label:'weekday',on:1},{k:'kg',label:'parcel weight',on:1},{k:'id',label:'order number',desc:'counts up by one with every order'},{k:'sign',label:'signed-for delay',desc:'minutes past the promised time, written after arrival'}]);
+  function calc(){
+    const t=ticks('lkTg'), cols=ORDER.filter(c=>t[c]);
+    if(!cols.length){ out.innerHTML=meter([[TEST.filter(o=>!o.late).length,'mock exam: right of 200'],[fmt(base),'next month: right of 1,000'],[0,'late orders caught, of 200','red']])+'<div class="mini">no columns ticked, so there is nothing to train on</div>';
+      note.innerHTML='<div class="simnote"><b>Nothing to learn from.</b> With no columns the model can only repeat the commonest answer, &ldquo;on time&rdquo;. That is the baseline: '+fmt(base)+' of 1,000 right next month, and no late order caught.</div>'; return; }
+    const r=leakRun(cols), gap=r.t.acc-r.live.acc;
+    out.innerHTML=meter([[r.t.right,'mock exam: right of 200',t.sign?'amber':''],[fmt(r.live.right),'next month: right of 1,000',r.live.right<=base+5?'red':'green'],[r.live.tp,'late orders caught next month, of '+r.live.lates,r.live.tp<50?'red':'']])+
+      hbar('mock exam, 200 held-back orders',r.t.acc,p1(r.t.acc),t.sign?'amber':'accent')+hbar('next month, 1,000 real orders',r.live.acc,p1(r.live.acc),r.live.right<=base+5?'red':'green')+hbar('always &ldquo;on time&rdquo;, next month',base/1000,p1(base/1000),'dim')+
+      '<div class="lbl" style="margin:12px 0 4px">how much the model leans on each column</div>'+cols.map(c=>hbar(NAME[c],r.imp[c],Math.round(r.imp[c]*100)+'%',c==='sign'?'red':c==='id'?'amber':'accent')).join('');
+    if(t.sign) note.innerHTML='<div class="lzbad"><b>A leak.</b> The mock exam says '+r.t.right+' of 200. Next month the same model is right on '+fmt(r.live.right)+' of 1,000 and catches '+r.live.tp+' of the '+r.live.lates+' late orders. The signed-for delay is written down after the parcel arrives, so in the logbook it gives the answer away. On a live order that cell is still empty. The mock exam was not broken. It had the same margin notes the model studied from, and real orders do not.</div>';
+    else if(t.id) note.innerHTML='<div class="lzwarn"><b>A column that only counts.</b> The order number says how many orders came before this one and nothing about this one. The model leans on it for '+Math.round(r.imp.id*100)+'% of its decision and scores '+r.t.right+' of 200 on the mock exam and '+fmt(r.live.right)+' of 1,000 next month. '+(cols.length===1?'That is the baseline: it has learned nothing.':'With all five real columns and no counter it scores '+fmt(full.live.right)+'.')+' Next month the numbers run from 1,001 to 2,000, a range the model never saw. Leave row counters out.</div>';
+    else { const miss=ALL.filter(c=>!t[c]).map(c=>NAME[c]);
+      note.innerHTML='<div class="simnote"><b>Every ticked column is known when the order is placed.</b> The mock exam says '+p1(r.t.acc)+' and next month delivers '+p1(r.live.acc)+', '+pts(gap)+' apart. That is what an honest test looks like: close, never exact, because 200 orders is a small exam.'+(miss.length?' Leaving out '+miss.join(' and ')+' costs '+(full.live.right-r.live.right)+' orders in 1,000 next month against all five.':' These five are the columns the rest of this page uses.')+'</div>'; }
+  }
+  $$('#lkTg input').forEach(i=>i.addEventListener('change',calc)); calc();
+})();
+
+/* ================= 3 · CLEAN THE LOGBOOK ================= */
+(function(){
+  const out=$('clOut'), ctl=$('clCtl'), note=$('clNote'); if(!out) return;
+  const raw=cleanRun({}), base=NEXT.filter(o=>!o.late).length, clean=cleanRun({units:1,dups:1,blanks:1}).s.right, f=DIRTY.fluke;
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">fixes to apply before training</div>'+tog('clTg',[
+    {k:'units',label:'convert the metres',desc:raw.left.metres+' distances were typed in metres, not kilometres'},
+    {k:'dups',label:'remove the duplicates',desc:'one order was saved '+(raw.left.dups+1)+' times'},
+    {k:'blanks',label:'look up the blank forecasts',desc:raw.left.blanks+' weather cells are empty and were saved as &ldquo;dry&rdquo;'}]);
+  function calc(){
+    const t=ticks('clTg'), r=cleanRun({units:t.units,dups:t.dups,blanks:t.blanks}), left=r.left.metres+r.left.dups+r.left.blanks, n=(t.units?1:0)+(t.dups?1:0)+(t.blanks?1:0);
+    const tone=r.s.right<base?'red':r.s.right>=clean?'green':'amber';
+    out.innerHTML=meter([[fmt(r.s.right),'right of 1,000 next month',tone],[r.rows,'rows the model learned from'],[left,'faulty rows left',left?'amber':'green']])+
+      hbar('this logbook',r.s.right/1000,fmt(r.s.right)+' of 1,000',tone)+hbar('a clean logbook',clean/1000,fmt(clean)+' of 1,000','green')+hbar('always &ldquo;on time&rdquo;',base/1000,fmt(base)+' of 1,000','dim')+
+      '<div class="tblwrap"><table class="tbl"><tr><th>fault</th><th>rows</th><th>what the model learns from it</th></tr>'+
+      '<tr><td>Distances in metres</td><td>'+r.left.metres+'</td><td>'+(t.units?'fixed: every distance is in kilometres':'a few parcels seem to travel 30,000 km, so 10 km and 50 km look the same beside them')+'</td></tr>'+
+      '<tr><td>One order, many copies</td><td>'+r.left.dups+'</td><td>'+(t.dups?'fixed: every order appears once':'a '+Math.round(f.km)+' km dry '+DAYNAME[f.day]+' trip with '+COUR[f.cour]+' that ran late, counted '+(raw.left.dups+1)+' times')+'</td></tr>'+
+      '<tr><td>Blank forecasts</td><td>'+r.left.blanks+'</td><td>'+(t.blanks?'fixed: the forecast was looked up for every blank':'every storm is missing, so a storm looks like a dry day')+'</td></tr></table></div>'+
+      '<div class="mini" style="margin-top:6px">lates caught next month: '+r.s.tp+' of '+r.s.lates+' &middot; needless warnings: '+r.s.fp+'</div>';
+    let lead;
+    if(!n) lead='<div class="lzbad"><b>Worse than no model.</b> Trained on the logbook as it came, the model is right on '+fmt(r.s.right)+' of next month&rsquo;s 1,000 orders. Saying &ldquo;on time&rdquo; every time gets '+fmt(base)+'. Nothing crashed and no error appeared. The model learned the misprints as faithfully as the facts.';
+    else if(left) lead='<div class="lzwarn"><b>'+plural(n,'fix')+' applied, '+fmt(r.s.right)+' of 1,000.</b> Up from '+fmt(raw.s.right)+' with nothing fixed, and still '+(clean-r.s.right)+' short of a clean logbook. The model now catches '+r.s.tp+' late orders and sends '+plural(r.s.fp,'needless warning')+'.';
+    else lead='<div class="ok"><b>Clean: '+fmt(r.s.right)+' of 1,000.</b> That is '+(r.s.right-raw.s.right)+' more orders right than with nothing fixed, from the same learner, the same columns and '+(raw.rows-r.rows)+' fewer rows. No cleverer method would have bought that.';
+    const todo=[]; if(!t.units) todo.push('the metres hide the effect of distance'); if(!t.dups) todo.push('the copies teach it that ordinary trips run late'); if(!t.blanks) todo.push('the blanks hide every storm');
+    note.innerHTML=lead+(todo.length?' Still in the data: '+todo.join(', and ')+'.':'')+'</div>';
+  }
+  $$('#clTg input').forEach(i=>i.addEventListener('change',calc)); calc();
+})();
+
+/* ================= 3 · THE COURIER'S NAME AS NUMBERS ================= */
+(function(){
+  const out=$('ctOut'), ctl=$('ctCtl'), note=$('ctNote'); if(!out) return;
+  const R={alpha:catRun('alpha'),join:catRun('join'),onehot:catRun('onehot')};
+  const CODE={alpha:['2','3','1'],join:['1','2','3'],onehot:['1 0 0','0 1 0','0 0 1']};
+  let cur='alpha';
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">how the courier is written for the model</div>'+segs('ctSg',[{v:'alpha',label:'numbered alphabetically',desc:'Heron 1, Kestrel 2, Robin 3'},{v:'join',label:'numbered by who signed up first',desc:'Kestrel 1, Robin 2, Heron 3'},{v:'onehot',label:'one yes-or-no column each',desc:'is it Kestrel? is it Robin? is it Heron?'}],cur,1);
+  function calc(){
+    const r=R[cur], best=R.onehot, off=Math.max(...r.per.map(p=>Math.abs(p.real-p.said)));
+    out.innerHTML=meter([[r.t.right,'mock exam: right of 200',r.t.right<best.t.right?'amber':'green'],[fmt(r.live.right),'next month: right of 1,000',r.live.right<best.live.right?'amber':'green']])+
+      [0,1,2].map(i=>'<div class="lbl" style="margin:10px 0 2px">'+COUR[i]+' &middot; written as '+CODE[cur][i]+' &middot; '+r.per[i].n+' orders</div>'+hbar('late share in the logbook',r.per[i].real/0.4,p1(r.per[i].real),'accent')+hbar('late share the model learned',r.per[i].said/0.4,p1(r.per[i].said),Math.abs(r.per[i].real-r.per[i].said)>0.03?'red':'green')).join('')+
+      '<div class="mini" style="margin-top:6px">the furthest the model is from the logbook: '+pts(off)+'</div>';
+    const s=i=>p1(r.per[i].real), m=i=>p1(r.per[i].said);
+    if(cur==='alpha') note.innerHTML='<div class="lzbad"><b>The alphabet is not a measurement.</b> Written as 1, 2 and 3, Kestrel sits halfway between Heron and Robin. In the logbook Kestrel is late '+s(0)+' of the time and Heron '+s(2)+'. One number can only push the answer steadily up or steadily down, and no steady slope fits low, high, higher in that order. So the model learns '+m(0)+', '+m(1)+' and '+m(2)+': nearly the same for all three. It scores '+fmt(r.live.right)+' of 1,000 next month against '+fmt(best.live.right)+' for the yes-or-no columns.</div>';
+    else if(cur==='join') note.innerHTML='<div class="lzwarn"><b>Right by luck.</b> This numbering happens to run from the most reliable courier to the least, so a steady slope fits and the score is '+fmt(r.live.right)+' of 1,000. It still claims the step from Kestrel to Robin equals the step from Robin to Heron. The logbook says '+pts(r.per[1].real-r.per[0].real)+', then '+pts(r.per[2].real-r.per[1].real)+'. The model learned '+m(0)+', '+m(1)+' and '+m(2)+'. Sign up a fourth courier and the luck ends.</div>';
+    else note.innerHTML='<div class="ok"><b>One column per name.</b> Each courier now has a weight of its own, so the model can say Kestrel is good and Heron is poor without placing anyone in between. It learned '+m(0)+', '+m(1)+' and '+m(2)+', all within '+pts(off)+' of the logbook. The price is three columns where there was one. A column with ten thousand different names would need ten thousand.</div>';
+  }
+  segBind('ctSg',v=>{cur=v;calc();}); calc();
+})();
+
+/* ================= 3 · ONE SCALE FOR EVERY COLUMN ================= */
+(function(){
+  const out=$('scOut'), ctl=$('scCtl'), note=$('scNote'); if(!out) return;
+  const K={km0:knnRun(false,false),m0:knnRun(true,false),km1:knnRun(false,true),m1:knnRun(true,true)};
+  /* show orders where the unit changes the vote, so there is something to see */
+  let picks=TEST.filter(o=>K.m0.say(o)!==K.km1.say(o)&&K.km1.say(o)===!!o.late&&o.wx>0).slice(0,6); if(picks.length<3) picks=TEST.slice(0,6);
+  let unit='km', at=0;
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">distance is written in</div>'+segs('scSg',[{v:'km',label:'kilometres'},{v:'m',label:'metres'}],unit)+
+    tog('scTg',[{k:'one',label:'one scale for every column',desc:'each column is rewritten so a typical value is about 1'}])+
+    '<button class="seg" id="scNext" style="width:100%;font-size:12px;margin-top:6px">&#9654; another order</button>';
+  const dist=o=>unit==='m'?fmt(o.km*1000)+' m':o.km.toFixed(1)+' km';
+  const row=(o,cls,name)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td>'+dist(o)+'</td><td>'+WX[o.wx]+'</td><td>'+COUR[o.cour]+'</td><td>'+DAYS[o.day]+'</td><td>'+o.kg.toFixed(1)+' kg</td><td>'+(o.late?'<b style="color:var(--red)">late</b>':'on time')+'</td></tr>';
+  function calc(){
+    const one=ticks('scTg').one, k=K[(unit==='m'?'m':'km')+(one?1:0)], o=picks[at], N=k.near(o), lates=N.filter(n=>n.late).length, say=lates*2>5, good=say===!!o.late;
+    const sameWx=N.filter(n=>n.wx===o.wx).length, sameC=N.filter(n=>n.cour===o.cour).length;
+    out.innerHTML='<div class="tblwrap"><table class="tbl"><tr><th></th><th>distance</th><th>weather</th><th>courier</th><th>day</th><th>weight</th><th>arrived</th></tr>'+row(o,'q','New order')+N.map((n,i)=>row(n,'','Neighbour '+(i+1))).join('')+'</table></div>'+
+      meter([[lates+' of 5','neighbours were late'],[say?'late':'on time','the vote says',good?'green':'red'],[k.s.right,'right of 200 on the mock exam',k.s.right>=K.km1.s.right?'green':'amber']])+
+      hbar('this setting',k.s.right/200,k.s.right+' of 200',k.s.right>=K.km1.s.right?'green':'amber')+hbar('kilometres, no scaling',K.km0.s.right/200,K.km0.s.right+' of 200','dim')+hbar('metres, no scaling',K.m0.s.right/200,K.m0.s.right+' of 200','dim')+hbar('one scale',K.km1.s.right/200,K.km1.s.right+' of 200','dim');
+    const about='The new order is a '+WX[o.wx]+' day with '+COUR[o.cour]+' and it arrived '+(o.late?'late':'on time')+'. Of its five neighbours, '+sameWx+' share its weather and '+sameC+' its courier. The vote says '+(say?'late':'on time')+', which is '+(good?'right':'wrong')+'.';
+    if(one) note.innerHTML='<div class="ok"><b>Every column counts.</b> '+about+' With one scale a step from dry to storm weighs about as much as a typical step in distance. The unit no longer matters: kilometres or metres, the same five neighbours come back, and the mock exam score is '+k.s.right+' of 200.</div>';
+    else if(unit==='m') note.innerHTML='<div class="lzbad"><b>Distance is the only column left.</b> '+about+' In metres, two orders 2 km apart differ by 2,000. Dry against storm differs by 1. The neighbours are simply the five orders of the nearest distance, whatever the weather or the courier. Mock exam: '+k.s.right+' of 200, against '+K.km1.s.right+' on one scale. Nothing about the deliveries changed, only the unit.</div>';
+    else note.innerHTML='<div class="lzwarn"><b>Distance still shouts loudest.</b> '+about+' In kilometres the distance runs from 1 to 60 while weather and courier are written as 0 or 1, so a gap of 3 km outweighs a storm. Mock exam: '+k.s.right+' of 200, against '+K.km1.s.right+' on one scale.</div>';
+  }
+  segBind('scSg',v=>{unit=v;calc();}); $$('#scTg input').forEach(i=>i.addEventListener('change',calc));
+  $('scNext').onclick=()=>{ at=(at+1)%picks.length; calc(); }; calc();
+})();
+
+/* ================= 4 · PEEKING ================= */
+(function(){
+  const out=$('pkOut'), ctl=$('pkCtl'), note=$('pkNote'); if(!out) return;
+  let by='test';
+  ctl.innerHTML='<div class="sl"><label>settings tried</label><input type="range" id="pkN" min="1" max="40" value="1"><output id="pkNV">1</output></div>'+
+    '<div class="lbl" style="margin:8px 0 6px">which pile picks the winner</div>'+segs('pkSg',[{v:'test',label:'the test pile',desc:'the same 200 orders the final score comes from'},{v:'val',label:'the validation pile',desc:'a separate 200, so the test pile is opened once'}],by,1);
+  const X0=38,X1=350,Y0=150,Y1=10,LO=0.72,HI=0.94, px=v=>X0+(v-LO)/(HI-LO)*(X1-X0), py=v=>Y0+(v-LO)/(HI-LO)*(Y1-Y0);
+  function calc(){
+    const n=+$('pkN').value, r=peekRun(n,by), gap=r.reported-r.real; $('pkNV').textContent=n;
+    let g=''; for(const v of [0.75,0.80,0.85,0.90]){ g+='<path class="grid" d="M'+X0+' '+py(v).toFixed(1)+' H'+X1+'"/>'+tx(X0-4,py(v)+3.5,Math.round(v*100),'end')+tx(px(v),Y0+13,Math.round(v*100),'middle'); }
+    g+='<path class="ax" d="M'+X0+' '+Y1+' V'+Y0+' H'+X1+'"/><path class="ld" d="M'+px(LO).toFixed(1)+' '+py(LO).toFixed(1)+' L'+px(HI).toFixed(1)+' '+py(HI).toFixed(1)+'"/>';
+    CANDS.forEach((c,i)=>{ if(i>=n) return; g+=dot(px(c.test/200),py(c.live/1000),c===r.best?(by==='test'&&gap>0.01?'dr':'dg'):'dd',c===r.best?5:3); });
+    g+='<circle class="ring" cx="'+px(r.best.test/200).toFixed(1)+'" cy="'+py(r.best.live/1000).toFixed(1)+'" r="8"/>'+tx((X0+X1)/2,Y0+27,'score on the test pile, %','middle')+tx(X0+4,Y1+8,'next month, %');
+    out.innerHTML=meter([[p1(r.reported),'the score you report',gap>0.01?'amber':'green'],[p1(r.real),'the same model next month'],[(gap>=0?'+':'&minus;')+pts(gap).replace(/ points?/,''),'points of flattery',gap>0.01?'red':'green']])+
+      chart(360,182,g,'Each setting tried, by its score on the test pile and its score next month')+keyOf([[by==='test'&&gap>0.01?'red':'green','the setting you kept'],['dim','the other settings tried']])+
+      '<div class="mini" style="margin-top:4px">a dot on the dashed line scores the same on the test pile as next month; a dot to the right of it was flattered</div>';
+    const b=r.best, made='Setting '+b.i+' learned from '+plural(b.real,'real column')+(b.junk?' and '+plural(b.junk,'column')+' of random numbers':'')+'.';
+    if(n===1) note.innerHTML='<div class="simnote"><b>One setting, no choosing.</b> It scores '+p1(r.reported)+' on the test pile and '+p1(r.real)+' next month. With nothing picked there is nothing to flatter. The gap you see is only the wobble of a 200-order exam.</div>';
+    else if(by==='test') note.innerHTML='<div class="lzbad"><b>Best of '+n+', chosen on the test pile.</b> You kept setting '+b.i+' because it scored '+p1(r.reported)+' there, and that is the number you would report. Next month it scores '+p1(r.real)+'. The missing '+pts(gap)+' were luck: among '+n+' settings, one is sure to suit these particular 200 orders. '+made+' Switch the chooser and see which setting an honest pick keeps.</div>';
+    else { const peek=peekRun(n,'test');
+      note.innerHTML='<div class="ok"><b>Chosen on the validation pile, scored once on the test pile.</b> Setting '+b.i+' won the practice tests. The test pile, opened once, says '+p1(r.reported)+', and next month says '+p1(r.real)+'. '+made+(peek.best!==b?' Choosing on the test pile would have kept setting '+peek.best.i+', reported '+p1(peek.reported)+' and delivered '+p1(peek.real)+': a bigger promise and a worse model.':'')+'</div>'; }
+  }
+  $('pkN').addEventListener('input',calc); segBind('pkSg',v=>{by=v;calc();}); calc();
+})();
+
+/* ================= 4 · BEAT THE LAZIEST ANSWER ================= */
+(function(){
+  const out=$('bsOut'), ctl=$('bsCtl'), note=$('bsNote'); if(!out) return;
+  const RATES=[2,5,10,20,30,40,50];
+  ctl.innerHTML='<div class="sl"><label>late orders in every 100</label><input type="range" id="bsR" min="0" max="6" value="3"><output id="bsRV">20</output></div>';
+  function calc(){
+    const rate=RATES[+$('bsR').value], r=rarityRun(rate), s=r.s, gain=s.right-r.base; $('bsRV').textContent=rate;
+    out.innerHTML=meter([[fmt(s.lates),'late orders in the 1,000 new ones'],[(gain>=0?'+':'&minus;')+Math.abs(gain),'orders the model wins by',gain<15?'amber':'green'],[s.tp,'late orders it catches',' green'.trim()]])+
+      '<div class="lbl" style="margin:8px 0 2px">accuracy: right answers in 1,000</div>'+hbar('always &ldquo;on time&rdquo;',r.base/1000,p1(r.base/1000),'dim')+hbar('the model',s.acc,p1(s.acc),'accent')+
+      '<div class="lbl" style="margin:10px 0 2px">lates caught, of '+s.lates+'</div>'+hbar('always &ldquo;on time&rdquo;',0,'0','dim')+hbar('the model',s.tp/s.lates,s.tp+' of '+s.lates,'green')+
+      '<div class="mini" style="margin-top:6px">needless warnings from the model: '+s.fp+' &middot; late orders it missed: '+s.fn+'</div>';
+    if(rate<=5) note.innerHTML='<div class="lzbad"><b>'+p1(r.base/1000)+' for doing nothing.</b> When only '+rate+' orders in 100 are late, always saying &ldquo;on time&rdquo; is right '+fmt(r.base)+' times in 1,000 and helps nobody. The model scores '+p1(s.acc)+', which looks like no gain at all. The bottom bars show the gain: it catches '+s.tp+' of the '+s.lates+' late orders where the lazy answer catches none. With an imbalance like this, accuracy cannot tell a useful model from a useless one. Count the lates caught and the needless warnings.</div>';
+    else if(rate>=40) note.innerHTML='<div class="simnote"><b>A fair fight.</b> With '+rate+' orders in 100 late, the lazy answer is right only '+fmt(r.base)+' times in 1,000. The model is right '+fmt(s.right)+' times, '+gain+' more, and catches '+s.tp+' of '+s.lates+' late orders. When the two answers are about equally common, accuracy is a reasonable score.</div>';
+    else note.innerHTML='<div class="simnote"><b>'+p1(s.acc)+' sounds good until you see the baseline.</b> Always saying &ldquo;on time&rdquo; already scores '+p1(r.base/1000)+'. The model earns only the '+gain+' orders above that, and it catches '+s.tp+' of the '+s.lates+' late orders. Quote any score beside its baseline, or it means nothing. Now drag towards 2.</div>';
+  }
+  $('bsR').addEventListener('input',calc); calc();
+})();
+
+/* ================= 4 · ONE SPLIT, OR FIVE TURNS ================= */
+(function(){
+  const out=$('cvOut'), ctl=$('cvCtl'), note=$('cvNote'); if(!out) return;
+  const NAME={1:'one split',5:'five turns',10:'ten turns'}, runs={1:[],5:[],10:[]}; let k=1;
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">how the 200 orders are tested</div>'+segs('cvSg',[{v:'1',label:'one split',desc:'learn from 160, test on 40'},{v:'5',label:'five turns',desc:'five folds of 40, each tested once'},{v:'10',label:'ten turns',desc:'ten folds of 20, each tested once'}],'1',1)+
+    '<button class="seg" id="cvGo" style="width:100%;font-size:12px;margin-top:8px">&#9654; shuffle and run again</button>';
+  const X0=14,X1=346,LO=0.78,HI=1, px=v=>X0+(Math.max(LO,Math.min(HI,v))-LO)/(HI-LO)*(X1-X0);
+  function add(){ runs[k].push(cvRun(k,runs[k].length)); }
+  function calc(){
+    const R=runs[k], last=R[R.length-1], A=R.map(r=>r.avg), lo=Math.min(...A), hi=Math.max(...A);
+    let g='<path class="ax" d="M'+X0+' 62 H'+X1+'"/>'; for(const v of [0.8,0.85,0.9,0.95,1]) g+='<path class="grid" d="M'+px(v).toFixed(1)+' 14 V62"/>'+tx(px(v),76,Math.round(v*100)+'%','middle');
+    g+='<path class="lg" d="M'+px(SMALL_TRUE).toFixed(1)+' 8 V62"/>'+tx(px(SMALL_TRUE)+4,14,'real score '+p1(SMALL_TRUE));
+    if(R.length>1) g+='<path class="lm" d="M'+px(lo).toFixed(1)+' 44 H'+px(hi).toFixed(1)+'"/>';
+    R.forEach((r,i)=>{ g+=dot(px(r.avg),44,i===R.length-1?'da':'dd',i===R.length-1?6:4); });
+    out.innerHTML=meter([[p1(last.avg),'this run says'],[R.length>1?pts(hi-lo).replace(/ points?/,''):'&middot;','points of spread over '+plural(R.length,'run'),hi-lo>0.05?'red':R.length>1?'green':''],[p1(SMALL_TRUE),'the real score','green']])+
+      chart(360,84,g,'The score from each run, against the real score')+keyOf([['accent','this run'],['dim','earlier runs'],['amber','lowest to highest so far'],['green','the real score']])+
+      (k>1?'<div class="mini" style="margin-top:6px">the '+k+' folds this run: '+last.folds.map(f=>Math.round(f*1000)/10).join(', ')+' &rarr; average '+p1(last.avg)+'</div>':'<div class="mini" style="margin-top:6px">one test of 40 orders: each order is worth 2.5 points</div>');
+    const seen=R.length>1?' Over '+R.length+' runs the answer has ranged from '+p1(lo)+' to '+p1(hi)+', a spread of '+pts(hi-lo)+'.':' Press the button to deal the logbook again.';
+    if(k===1) note.innerHTML='<div class="'+(hi-lo>0.05?'lzbad':'simnote')+'"><b>One split says '+p1(last.avg)+'.</b>'+seen+' Nothing changed between runs except which 40 orders were held back. A model trained on all 200 really scores '+p1(SMALL_TRUE)+' next month. Report a single split and you report the luck of the deal.</div>';
+    else note.innerHTML='<div class="ok"><b>'+NAME[k][0].toUpperCase()+NAME[k].slice(1)+' say '+p1(last.avg)+'.</b>'+seen+' Each fold alone swings as much as a single split does. The average is steady because every order is tested exactly once, so no lucky 40 can decide the result. The real score is '+p1(SMALL_TRUE)+'. The price is '+k+' rounds of training where one split needs one.</div>';
+  }
+  segBind('cvSg',v=>{ k=+v; if(!runs[k].length) add(); calc(); }); $('cvGo').onclick=()=>{ add(); calc(); }; add(); calc();
+})();
+
+/* ================= 5 · THE WARNING LINE ================= */
+(function(){
+  const out=$('thOut'), ctl=$('thCtl'), note=$('thNote'); if(!out) return;
+  ctl.innerHTML='<div class="sl"><label>warning line</label><input type="range" id="thT" min="5" max="95" value="50"><output id="thTV">50%</output></div>'+
+    '<div class="sl"><label>a missed late order costs</label><input type="range" id="thM" min="1" max="20" value="10"><output id="thMV">10 min</output></div>'+
+    '<div class="sl"><label>a needless warning costs</label><input type="range" id="thF" min="1" max="10" value="2"><output id="thFV">2 min</output></div>';
+  const S={}; for(let t=5;t<=95;t++) S[t]=score(TEST,sayOf(MODEL,t/100));
+  const X0=38,X1=350,Y0=120,Y1=10, px=t=>X0+(t-5)/90*(X1-X0);
+  function calc(){
+    const T=+$('thT').value, cm=+$('thM').value, cf=+$('thF').value, s=S[T], cost=t=>S[t].fn*cm+S[t].fp*cf; const nx=score(NEXT,sayOf(MODEL,T/100));
+    $('thTV').textContent=T+'%'; $('thMV').textContent=cm+' min'; $('thFV').textContent=cf+' min';
+    let best=5, top=0; for(let t=5;t<=95;t++){ if(cost(t)<cost(best)) best=t; top=Math.max(top,cost(t)); }
+    const lates=s.tp+s.fn, never=lates*cm, always=(200-lates)*cf, py=v=>Y0+v/top*(Y1-Y0), P=[]; for(let t=5;t<=95;t++) P.push([px(t),py(cost(t))]);
+    let g='<path class="ax" d="M'+X0+' '+Y1+' V'+Y0+' H'+X1+'"/>'; for(const t of [10,30,50,70,90]) g+=tx(px(t),Y0+13,t+'%','middle');
+    g+=tx(X0-4,Y1+4,fmt(top),'end')+tx(X0-4,Y0+3,'0','end')+line(P,'la')+'<path class="lg" d="M'+px(best).toFixed(1)+' '+Y1+' V'+Y0+'"/>'+tx(px(best)+(best>70?-4:4),Y1+8,'cheapest: '+best+'%',best>70?'end':'')+dot(px(T),py(cost(T)),T===best?'dg':'dm',5)+tx((X0+X1)/2,Y0+27,'where the warning line is set','middle');
+    out.innerHTML='<div class="cm"><div class="good"><b>'+s.tp+'</b>late, and warned in time</div><div class="miss"><b>'+s.fn+'</b>late, with no warning</div><div class="fuss"><b>'+s.fp+'</b>on time, warned for nothing</div><div><b>'+s.tn+'</b>on time, left alone</div></div>'+
+      meter([[fmt(cost(T))+' min','staff time lost at this line',T===best?'green':'amber'],[fmt(cost(best))+' min','at the cheapest line, '+best+'%','green']])+
+      chart(360,150,g,'Minutes lost for every position of the warning line')+
+      '<div class="mini">never warn anyone: '+fmt(never)+' min &middot; warn everyone: '+fmt(always)+' min &middot; right on '+s.right+' of 200 at this line</div>'+
+      '<div class="mini" id="thNext">the same line on next month&rsquo;s 1,000 orders: right on '+fmt(nx.right)+', '+nx.tp+' of '+nx.lates+' late orders warned, '+plural(nx.fp,'needless warning')+', '+fmt(nx.fn*cm+nx.fp*cf)+' min</div>';
+    const why=cm>cf?'A missed late order costs '+(cm/cf>=2?'about '+Math.round(cm/cf)+' times':'more than')+' a needless warning, so it pays to warn early and accept some fuss.':cm<cf?'Here a needless warning costs more than a missed late order, so it pays to warn only when the model is nearly sure.':'With both mistakes costing the same, the cheapest line is simply where the fewest mistakes are made.';
+    if(T===best) note.innerHTML='<div class="ok"><b>The cheapest line: '+T+'%.</b> '+s.tp+' late orders are warned in time, '+s.fn+' are missed and '+plural(s.fp,'customer')+' worried for nothing, for '+fmt(cost(T))+' minutes in all. '+why+' Half-way is only the best line when both mistakes cost the same.</div>';
+    else note.innerHTML='<div class="simnote"><b>'+fmt(cost(T))+' minutes at '+T+'%.</b> The model warns when it thinks the chance of late is above '+T+' in 100. That misses '+s.fn+' late orders at '+cm+' minutes each and sends '+plural(s.fp,'needless warning')+' at '+cf+' each. The cheapest line for these costs is '+best+'%, at '+fmt(cost(best))+' minutes. '+why+' The model is the same at every position. Only the decision changes.</div>';
+  }
+  ['thT','thM','thF'].forEach(id=>$(id).addEventListener('input',calc)); calc();
+})();
+
+/* ================= 5 · MORE DATA, OR BETTER COLUMNS ================= */
+(function(){
+  const out=$('lcOut'), ctl=$('lcCtl'), note=$('lcNote'); if(!out) return;
+  const base=NEXT.filter(o=>!o.late).length/1000, last=SIZES.length-1;
+  ctl.innerHTML='<div class="sl"><label>orders in the logbook</label><input type="range" id="lcN" min="0" max="'+last+'" value="0"><output id="lcNV">10</output></div>';
+  const X0=38,X1=338,Y0=140,Y1=10,LO=0.5,HI=0.95, px=i=>X0+i/last*(X1-X0), py=v=>Y0+(Math.max(LO,v)-LO)/(HI-LO)*(Y1-Y0);
+  function calc(){
+    const i=+$('lcN').value, c=CURVE[i]; $('lcNV').textContent=fmt(c.n);
+    let g=''; for(const v of [0.5,0.6,0.7,0.8,0.9]) g+='<path class="grid" d="M'+X0+' '+py(v).toFixed(1)+' H'+X1+'"/>'+tx(X0-4,py(v)+3.5,Math.round(v*100),'end');
+    SIZES.forEach((n,j)=>{ g+=tx(px(j),Y0+13,fmt(n),'middle'); });
+    g+='<path class="ax" d="M'+X0+' '+Y1+' V'+Y0+' H'+X1+'"/><path class="ld" d="M'+X0+' '+py(base).toFixed(1)+' H'+X1+'"/>'+line(CURVE.slice(0,i+1).map((p,j)=>[px(j),py(p.km)]),'lm')+line(CURVE.slice(0,i+1).map((p,j)=>[px(j),py(p.all)]),'lg');
+    CURVE.slice(0,i+1).forEach((p,j)=>{ g+=dot(px(j),py(p.km),'dm',j===i?5:2.5)+dot(px(j),py(p.all),'dg',j===i?5:2.5); });
+    g+=tx((X0+X1)/2,Y0+27,'orders in the logbook','middle')+tx(X0+4,Y1+6,'right next month, %');
+    out.innerHTML=meter([[p1(c.km),'distance only','amber'],[p1(c.all),'all five columns','green'],[p1(base),'always &ldquo;on time&rdquo;']])+
+      chart(360,172,g,'Score next month against the size of the logbook, for one column and for five')+keyOf([['amber','distance only'],['green','all five columns'],['dim','always on time (dashed)']]);
+    const nx=CURVE[Math.min(last,i+1)], more=nx.km-c.km, cols=c.all-c.km;
+    if(c.all<c.km) note.innerHTML='<div class="lzwarn"><b>Too few examples for five columns.</b> With '+fmt(c.n)+' orders the five-column model scores '+p1(c.all)+', below the one-column model at '+p1(c.km)+' and below saying &ldquo;on time&rdquo; every time. Every extra column is one more thing chance can fool the model with, and '+fmt(c.n)+' orders are not enough to rule the flukes out. Drag right.</div>';
+    else if(i<last) note.innerHTML='<div class="simnote"><b>At '+fmt(c.n)+' orders.</b> Doubling the logbook to '+fmt(nx.n)+' would move the distance-only model by '+(more>=0?'+':'&minus;')+pts(more)+'. Giving it the other four columns today is worth +'+pts(cols)+'. '+(i>=4?'The amber line has reached its plateau near '+p1(c.km)+', barely above the baseline. That model is underfitting: one column cannot hold the pattern, however many rows it reads.':'Both lines are still climbing, so more orders still help.')+'</div>';
+    else note.innerHTML='<div class="ok"><b>Flat at both ends.</b> From 320 orders to '+fmt(c.n)+' the distance-only model went from '+p1(CURVE[5].km)+' to '+p1(c.km)+', and the five-column model from '+p1(CURVE[5].all)+' to '+p1(c.all)+'. Eight times the data bought almost nothing for either. The '+pts(cols)+' between the two lines came from better columns. Before paying for more rows, draw this curve. If it is flat, go and find a new fact about each order.</div>';
+  }
+  $('lcN').addEventListener('input',calc); calc();
+})();
+
+/* ================= 6 · TWELVE WEEKS AFTER LAUNCH ================= */
+(function(){
+  const out=$('drOut'), ctl=$('drCtl'), note=$('drNote'); if(!out) return;
+  let kind='none';
+  ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">what happens in the world from week 5</div>'+segs('drSg',[{v:'none',label:'nothing changes'},{v:'new',label:'a new courier joins',desc:'Magpie takes a growing share of the orders'},{v:'slow',label:'a courier gets slower',desc:'Kestrel&rsquo;s vans start to run late'}],kind,1)+
+    '<div class="sl" style="margin-top:8px"><label>retrain after week</label><input type="range" id="drA" min="0" max="11" value="0"><output id="drAV">never</output></div>';
+  const X0=38,X1=350,Y0=140,Y1=10,LO=0.6,HI=0.95, px=w=>X0+(w-1)/11*(X1-X0), py=v=>Y0+(Math.max(LO,v)-LO)/(HI-LO)*(Y1-Y0);
+  function calc(){
+    const after=+$('drA').value, W=driftRun(kind,after), F=driftRun(kind,0); $('drAV').textContent=after?'week '+after:'never';
+    let g=''; for(const v of [0.6,0.7,0.8,0.9]) g+='<path class="grid" d="M'+X0+' '+py(v).toFixed(1)+' H'+X1+'"/>'+tx(X0-4,py(v)+3.5,Math.round(v*100),'end');
+    for(let w=1;w<=12;w++) g+=tx(px(w),Y0+13,w,'middle');
+    g+='<path class="ax" d="M'+X0+' '+Y1+' V'+Y0+' H'+X1+'"/>'+line(W.map(x=>[px(x.w),py(x.base)]),'ld')+line(F.map(x=>[px(x.w),py(x.frozen)]),'lr');
+    if(after){ g+='<path class="grid" d="M'+(px(after)+14).toFixed(1)+' '+Y1+' V'+Y0+'"/>'+line(W.filter(x=>x.w>after).map(x=>[px(x.w),py(x.live)]),'lg'); W.filter(x=>x.w>after).forEach(x=>{ g+=dot(px(x.w),py(x.live),'dg',3); }); }
+    F.forEach(x=>{ g+=dot(px(x.w),py(x.frozen),'dr',3); });
+    g+=tx((X0+X1)/2,Y0+27,'week after launch','middle')+tx(X0+4,Y1+6,'weekly score, %');
+    const from=after?after+1:9, span=W.filter(x=>x.w>=from), fz=F.filter(x=>x.w>=from), sum=(A,f)=>A.reduce((a,x)=>a+f(x),0);
+    const n=sum(span,x=>x.n), lates=sum(span,x=>x.lates), liveR=Math.round(sum(span,x=>x.live*x.n)), fzR=Math.round(sum(fz,x=>x.frozen*x.n)), liveC=sum(span,x=>x.caught), fzC=sum(fz,x=>x.caught);
+    const wk=from===12?'week 12':'weeks '+from+' to 12';
+    out.innerHTML=meter([[p1(W[0].live),'week 1'],[p1(W[11].live),'week 12',W[11].live<W[0].live-0.05?'red':'green'],[liveC+' of '+lates,'lates caught, '+wk]])+
+      chart(360,172,g,'Weekly score for twelve weeks after launch')+keyOf([['red','frozen model']].concat(after?[['green','after retraining']]:[]).concat([['dim','always on time (dashed)']]))+
+      '<div class="tblwrap"><table class="tbl"><tr><th>'+wk+', '+fmt(n)+' orders</th><th>right</th><th>lates caught, of '+lates+'</th></tr><tr><td>Frozen model</td><td>'+fmt(fzR)+'</td><td>'+fzC+'</td></tr>'+(after?'<tr><td>Retrained after week '+after+'</td><td>'+fmt(liveR)+'</td><td>'+liveC+'</td></tr>':'')+'</table></div>'+
+      (kind==='new'?'<div class="mini" style="margin-top:6px">orders carried by Magpie each week: '+W.map(x=>x.magpie).join(', ')+'</div>':'');
+    const fall='The frozen model scores '+p1(F[0].frozen)+' in week 1, '+p1(F[7].frozen)+' in week 8 and '+p1(F[11].frozen)+' in week 12.';
+    const gain=liveR-fzR, re=after?(after<5?' You retrained after week '+after+', before anything had changed. The new model learned the old world again, so it does no better: '+fmt(liveR)+' right against '+fmt(fzR)+' over '+wk+'.'
+      :gain>n*0.03?' Retrained after week '+after+' on the latest four weeks, the model is right on '+fmt(liveR)+' of the '+fmt(n)+' orders in '+wk+', against '+fmt(fzR)+' for the frozen one. It catches '+liveC+' late orders where the frozen model catches '+fzC+'.'
+      :' Retrained after week '+after+', the model is right on '+fmt(liveR)+' of '+fmt(n)+' orders in '+wk+', against '+fmt(fzR)+' frozen. The latest four weeks held too little of the new pattern to learn much from.'):'';
+    if(kind==='none') note.innerHTML='<div class="simnote"><b>No drift, no trouble.</b> '+fall+' The line wobbles by a point or two because 250 orders is a small sample, and it never trends down.'+(after?' Retraining changes little: '+fmt(liveR)+' right against '+fmt(fzR)+' over '+wk+'. There was nothing new to learn.':' A model in a world that stands still can be left alone. The hard part is knowing that the world is standing still, and only the weekly score can say.')+'</div>';
+    else if(kind==='new') note.innerHTML='<div class="'+(after>=5&&gain>n*0.03?'ok':'lzbad')+'"><b>'+(after>=5&&gain>n*0.03?'Caught, and taught again.':'Nobody touched the model, and it got worse.')+'</b> Magpie is slower than the three couriers in the logbook, and the model has never seen the name. It treats every Magpie order like an order from the best courier it knows. '+fall+' In week 12 it is right on '+Math.round(F[11].frozen*F[11].n)+' of '+F[11].n+' orders, where always saying &ldquo;on time&rdquo; would be right on '+Math.round(F[11].base*F[11].n)+'.'+re+(after?'':' No error appears anywhere. Only someone watching the weekly score would know.')+'</div>';
+    else note.innerHTML='<div class="'+(after>=5&&gain>n*0.03?'ok':'lzbad')+'"><b>'+(after>=5&&gain>n*0.03?'Caught, and taught again.':'The same columns, a different meaning.')+'</b> Every order still says &ldquo;Kestrel&rdquo;, but Kestrel is no longer the reliable courier the model learned about. '+fall+re+(after?'':' The inputs look exactly as they always did, so checking the incoming data would show nothing. Only the weekly score, worked out once the real arrival times are known, gives it away.')+'</div>';
+  }
+  segBind('drSg',v=>{kind=v;calc();}); $('drA').addEventListener('input',calc); calc();
+})();
+
+/* ================= 6 · THE RIGHT TOOL ================= */
+sorter({out:'rtOut',ctl:'rtCtl',note:'rtNote',seed:29,unit:'REQUEST',prompt:'what does it need?',
+ options:[{k:'r',label:'A written rule will do',desc:'someone can state the rule exactly'},{k:'m',label:'Machine learning fits',desc:'a pattern, past examples with answers, and room for some mistakes'},{k:'n',label:'Neither yet',desc:'something is missing first'}],
+ items:[
+  {s:'Add 20% tax to every order total.',ok:['r'],why:'The rule is known exactly and fits on one line. A model would only add a chance of getting it wrong.'},
+  {s:'Decide whether a photo of a returned item shows damage. Staff have judged 40,000 such photos already.',ok:['m'],why:'Nobody can write down what damage looks like in every photo, but people recognise it. With 40,000 judged examples there is a pattern to learn and labels to learn it from.'},
+  {s:'Refuse any password shorter than twelve characters.',ok:['r'],why:'Counting characters is a rule with no exceptions. It must also be right every single time, which no model can promise.'},
+  {s:'Predict which customers will cancel next month, from three years of account history.',ok:['m'],why:'Many small signs add up in ways no one can list, the past shows who did cancel, and a wrong guess only costs a friendly email.'},
+  {s:'Predict sales of a product that launches next week and is unlike anything the shop has sold.',ok:['n'],why:'There are no past examples of this product or anything like it, so there is nothing to learn from. Start with a person&rsquo;s estimate and begin recording.'},
+  {s:'Decide who should get a loan. Nobody recorded which past loans were paid back.',ok:['n'],why:'The answers are missing. Without labels a model has nothing to copy. The first job is to start recording what happened to each loan.'},
+  {s:'Send a reminder when an invoice is thirty days overdue.',ok:['r'],why:'One comparison between two dates. Anyone can read the rule, check it and change it to forty days tomorrow.'},
+  {s:'Sort 5,000 emails a day into returns, billing or delivery. Last year&rsquo;s emails were all sorted by staff.',ok:['m'],why:'Language is too varied for a list of keywords, there are plenty of labelled examples, and a misrouted email is cheap to pass on.'},
+  {s:'Guess next week&rsquo;s winning lottery numbers from ten years of past draws.',ok:['n'],why:'There is plenty of data and no pattern in it. Each draw is independent of the last, and a model cannot learn what is not there.'},
+  {s:'Estimate how many minutes each delivery will take, from two years of past trips.',ok:['m'],why:'Traffic, distance, weather and the hour combine in ways too tangled to write out, and two years of trips come with the true times attached.'}].map(i=>Object.assign(i,{s:i.s.replace(/&rsquo;/g,'\u2019'),why:i.why.replace(/&rsquo;/g,'\u2019')})),
+ done:'Ten requests sorted.',keeper:'Ask three things before reaching for a model. Is there a pattern? Are there past examples with the answers attached? Can the job live with some mistakes? If someone can simply write the rule, write the rule.'});
+</script>
+<script src="assets/anatomy-kit.js"></script>
+<!-- walk-live:start -->
+<script src="assets/walk.js" defer></script>
+<script src="data/walks/ml.js" defer></script>
+<!-- walk-live:end -->
+<!-- walk-live:start ml-drift -->
+<script src="data/walks/ml-drift.js" defer></script>
+<!-- walk-live:end ml-drift -->
+<script src="assets/version.js" defer></script>
+<script src="assets/lab.js" defer></script>
+</body></html>
