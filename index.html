@@ -77,6 +77,9 @@
   <a role="menuitem" href="atlas.html"><i>⊞</i><span><b>The three-cloud atlas</b><small>9 tabs · 13 sims</small></span></a>
   <a role="menuitem" href="design.html"><i>▦</i><span><b>Architecture diagrams</b><small>11 tabs · 13 sims</small></span></a>
   <div class="labpopsep">Under the hood</div>
+  <a role="menuitem" href="ai.html"><i>❖</i><span><b>AI lab</b><small>7 tabs · 16 sims</small></span></a>
+  <a role="menuitem" href="ml.html"><i>∴</i><span><b>Machine learning lab</b><small>7 tabs · 17 sims</small></span></a>
+  <a role="menuitem" href="dl.html"><i>≡</i><span><b>Deep learning lab</b><small>7 tabs · 17 sims</small></span></a>
   <a role="menuitem" href="gpu.html"><i>▮</i><span><b>The machine underneath</b><small>10 tabs · 15 sims</small></span></a>
   <a role="menuitem" href="train.html"><i>◬</i><span><b>Wrong, then less wrong</b><small>8 tabs · 12 sims</small></span></a>
   <a role="menuitem" href="classic.html"><i>◭</i><span><b>Before the network</b><small>8 tabs · 9 sims</small></span></a>
@@ -93,7 +96,7 @@
 <div class="dwelcome">
 <span class="badge">Interactive study command centre</span>
 <h1>Your prep,<br>at a glance.</h1>
-<p class="dsub">Twenty-nine hands-on labs with <b>435 simulations</b> you can operate and break on purpose, and the <b>304 topics</b> behind them: Kubernetes, GCP, LLMs, RAG, agents, multi-tenancy, architecture and leadership.</p>
+<p class="dsub">Thirty-two hands-on labs with <b>485 simulations</b> you can operate and break on purpose, and the <b>304 topics</b> behind them: Kubernetes, GCP, LLMs, RAG, agents, multi-tenancy, architecture and leadership.</p>
 <div class="counters">
 <div class="counter"><b id="c-studied">0</b><span>topics studied</span></div>
 <div class="counter"><b id="c-streak">0</b><span>day streak</span></div>
@@ -397,12 +400,39 @@
 </div>
 </div>
 
-<h2 class="dtitle">Under the hood: <small>6 labs, in order</small></h2>
-<p class="dnote">The layers everything above is running on. Optional depth rather than a prerequisite, take it whenever you want to know why inference is priced the way it is, and read it in order.</p>
+<h2 class="dtitle">Under the hood: <small>9 labs, in order</small></h2>
+<p class="dnote">The layers everything above is running on, starting with what AI, machine learning and deep learning are in plain words. Optional depth rather than a prerequisite, take it whenever you want to know why inference is priced the way it is, and read it in order.</p>
 <div class="labs">
   <div class="labcell">
-  <a class="lab" href="gpu.html">
+  <a class="lab" href="ai.html">
       <span class="lstep">1</span>
+      <b>AI lab</b>
+      <em class="lgist">See what counts as AI by handing four shop jobs to four kinds of worker, and watching where each one fails.</em>
+      <span class="lmeta">7 tabs · 16 simulations · one shop, four kinds of AI</span>
+    </a>
+  <button class="ltopics" data-lab="ai" type="button"><span class="ltn">Related topics</span><span class="ltc" data-labcount="ai"></span></button>
+</div>
+  <div class="labcell">
+  <a class="lab" href="ml.html">
+      <span class="lstep">2</span>
+      <b>Machine learning lab</b>
+      <em class="lgist">Turn a logbook of past orders into a late-delivery warning you can trust, before launch and after it.</em>
+      <span class="lmeta">7 tabs · 17 simulations · the craft, not the algorithms</span>
+    </a>
+  <button class="ltopics" data-lab="ml" type="button"><span class="ltn">Related topics</span><span class="ltc" data-labcount="ml"></span></button>
+</div>
+  <div class="labcell">
+  <a class="lab" href="dl.html">
+      <span class="lstep">3</span>
+      <b>Deep learning lab</b>
+      <em class="lgist">Follow a photo down a line of inspectors, and find out why depth works and what keeps a tall stack learning.</em>
+      <span class="lmeta">7 tabs · 17 simulations · pictures, sentences and blame</span>
+    </a>
+  <button class="ltopics" data-lab="dl" type="button"><span class="ltn">Related topics</span><span class="ltc" data-labcount="dl"></span></button>
+</div>
+  <div class="labcell">
+  <a class="lab" href="gpu.html">
+      <span class="lstep">4</span>
       <span class="lbrands" aria-hidden="true">
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAWS"/></svg><i>AWS</i></span>
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAzure"/></svg><i>Azure</i></span>
@@ -416,7 +446,7 @@
 </div>
   <div class="labcell">
   <a class="lab" href="train.html">
-      <span class="lstep">2</span>
+      <span class="lstep">5</span>
       <span class="lbrands" aria-hidden="true">
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAWS"/></svg><i>AWS</i></span>
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAzure"/></svg><i>Azure</i></span>
@@ -430,7 +460,7 @@
 </div>
   <div class="labcell">
   <a class="lab" href="classic.html">
-      <span class="lstep">3</span>
+      <span class="lstep">6</span>
       <span class="lbrands" aria-hidden="true">
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAWS"/></svg><i>AWS</i></span>
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAzure"/></svg><i>Azure</i></span>
@@ -444,7 +474,7 @@
 </div>
   <div class="labcell">
   <a class="lab" href="llm.html">
-      <span class="lstep">4</span>
+      <span class="lstep">7</span>
       <span class="lbrands" aria-hidden="true">
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAWS"/></svg><i>AWS</i></span>
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAzure"/></svg><i>Azure</i></span>
@@ -458,7 +488,7 @@
 </div>
   <div class="labcell">
   <a class="lab" href="serving.html">
-      <span class="lstep">5</span>
+      <span class="lstep">8</span>
       <span class="lbrands" aria-hidden="true">
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAWS"/></svg><i>AWS</i></span>
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAzure"/></svg><i>Azure</i></span>
@@ -472,7 +502,7 @@
 </div>
   <div class="labcell">
   <a class="lab" href="fleet.html">
-      <span class="lstep">6</span>
+      <span class="lstep">9</span>
       <span class="lbrands" aria-hidden="true">
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAWS"/></svg><i>AWS</i></span>
         <span class="lbrand"><svg viewBox="0 0 52 30"><use href="#mAzure"/></svg><i>Azure</i></span>

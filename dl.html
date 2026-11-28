@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep learning lab, layers that learn their own features</title>
+<link rel="stylesheet" href="assets/lab.css">
+<link rel="stylesheet" href="assets/anatomy.css">
+<link rel="stylesheet" href="assets/walk.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+  /* page-specific: the shared sorter styles from the other labs, the square grids, the filter pad and the weight bars */
+  .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .pill4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+  @media (max-width:760px){.pill4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pill{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:12.5px;line-height:1.5}
+  .pill h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+  .pill small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+  .stmt{border:1px solid var(--line2);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--panel2)}
+  .segmented.col{flex-direction:column;align-items:stretch}
+  .segmented.col .seg{text-align:left;font-size:12px;line-height:1.4;white-space:normal}
+  .segmented.col .seg small{display:block;font-family:var(--sans);font-size:11px;color:var(--dim);margin-top:2px}
+  .segmented.wrap{flex-wrap:wrap}
+  /* on a phone the wide charts keep a readable size and scroll sideways instead of shrinking */
+  @media (max-width:720px){.sim-layout>div{min-width:0}.wide{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.wide>svg{min-width:580px}.wide::after{content:'swipe the picture sideways for the rest';display:block;position:sticky;left:0;width:max-content;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim);margin-top:4px}#lineOut .wide>svg{min-width:700px}}
+  .rv{display:flex;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .rv i{font-style:normal;color:var(--dim)}
+  .sl{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:12px;padding:5px 0}
+  .sl label{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .sl input[type=range]{width:100%}
+  .sl output{font-family:var(--mono);font-size:11.5px;text-align:right}
+  @media (max-width:480px){.sl{grid-template-columns:104px 1fr 52px}}
+  .meter{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:8px 0}
+  .meter .big{font-family:var(--display);font-size:28px;letter-spacing:-.02em;line-height:1}
+  .meter .big small{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-top:4px}
+  .meter .big.good{color:var(--green)} .meter .big.bad{color:var(--red)} .meter .big.mid{color:var(--amber)}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  .tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+  .tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+  .tbl td:first-child{font-weight:600}
+  .tbl tr.cur td{background:var(--sel)}
+  .tbl td.num{font-family:var(--mono);font-size:11.5px}
+  .tblwrap{overflow-x:auto}
+  .mini{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .lbl2{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin:10px 0 5px}
+  /* square grids: photos, edge maps and pooled notes are all drawn as one svg each */
+  .grids{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:6px 0}
+  .grids figure{margin:0;max-width:100%}
+  .grids figcaption{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:4px;max-width:230px;line-height:1.4}
+  .grids svg{display:block;max-width:100%;height:auto}
+  .thumbs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  /* the nine numbers of a filter, each one a button */
+  .fpad{display:inline-grid;grid-template-columns:repeat(3,38px);gap:4px;margin:4px 0}
+  .fpad button{font-family:var(--mono);font-size:13px;height:34px;border:1px solid var(--line2);border-radius:7px;background:var(--panel2);color:var(--text);cursor:pointer}
+  .fpad button.neg{color:var(--orange);border-color:var(--orange)} .fpad button.pos{color:var(--teal);border-color:var(--teal)}
+  .arrows{display:inline-grid;grid-template-columns:repeat(3,38px);gap:4px}
+  .arrows .seg{padding:6px 0;text-align:center}
+  .sum{font-family:var(--mono);font-size:11.5px;line-height:1.7;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;background:var(--panel2);margin-top:8px;overflow-x:auto}
+  .sum b{color:var(--accent);font-weight:600}
+  /* weight bars and word chips */
+  .wb{display:grid;grid-template-columns:118px 1fr 48px;gap:8px;align-items:center;font-size:11.5px;padding:3px 0}
+  .wb span{font-family:var(--mono);color:var(--muted)} .wb em{font-style:normal;font-family:var(--mono);text-align:right}
+  .wb i{display:block;height:11px;border-radius:5px;background:var(--line);overflow:hidden}
+  .wb i b{display:block;height:100%;background:var(--teal)} .wb.cut i b{background:var(--amber)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+  .chips span{border:1px solid var(--line2);border-radius:7px;padding:4px 7px;font-size:12px;background:var(--panel2);line-height:1.3}
+  .chips span.up{border-color:var(--green);color:var(--green)} .chips span.dn{border-color:var(--red);color:var(--red)}
+  .chips span small{display:block;font-family:var(--mono);font-size:10px;color:var(--dim)}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <nav class="topnav" aria-label="Lab navigation">
+      <a class="tn" href="index.html">&larr; guide</a>
+      <a class="tn tn-accent" href="qa.html#lab=dl">&#9636; related topics</a>
+      <span class="labwrap" id="labsWrap"><button class="tn" id="labsBtn" type="button"
+        aria-expanded="false" aria-haspopup="true">&#8862; all labs</button></span>
+      <span class="tnspace"></span>
+      <a class="tn tn-quiet" href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame &#8599;</a>
+      <button class="tn tn-quiet" id="themeBtn" type="button" title="Toggle light / dark">&#127769; theme</button>
+      <button class="tn tn-quiet" id="findBtn" type="button" title="Find a section on this page">&#8981; find</button>
+    </nav>
+    <div class="eyebrow">a photo is not a table &middot; why depth &middot; blame flows backward &middot; seeing &middot; sequences &middot; making it train</div>
+    <h1>Deep learning: <span class="thin">layers that learn their own features</span></h1>
+    <p class="track" id="trackLine"></p>
+    <p class="sub">A model that learns from a table needs someone to choose the columns first: price, size, days since the last order. Nobody can write the columns for a photo or a paragraph. Deep learning is the family of models that work the columns out for themselves, by stacking simple layers and letting each one learn what the next one needs. This lab shows why stacking works, how the blame for a wrong answer travels back down the stack, what the layers built for pictures and for sentences do, and what keeps a tall stack trainable. It needs no background: every idea here has something to press.</p>
+    <div class="note" style="margin-top:14px"><b>Neighbours.</b> Where deep learning sits in the bigger picture is the <a href="ai.html">AI lab</a>. Models that learn from tables, and when they are the better choice, are the <a href="ml.html">machine learning lab</a>. The training loop itself, step size, overfitting and fine-tuning included, is <a href="train.html">watch a model learn</a>. Tokens, attention and the transformer are <a href="llm.html">one token at a time</a>, and the chips that do the sums are <a href="gpu.html">the machine underneath</a>.</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-pane="dlstart" role="tab">Start here</button>
+    <button class="tab" data-pane="dldepth" role="tab">Why depth</button>
+    <button class="tab" data-pane="dlblame" role="tab">Blame flows backward</button>
+    <button class="tab" data-pane="dlsee" role="tab">Seeing</button>
+    <button class="tab" data-pane="dlseq" role="tab">Sequences</button>
+    <button class="tab" data-pane="dltrain" role="tab">Making it train</button>
+    <button class="tab" data-pane="dlexam" role="tab">Exam angle</button>
+  </div>
+
+  <!-- ================= 1 · START HERE ================= -->
+  <section class="pane on" id="pane-dlstart">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">A photo will not fit in a table</h2>
+      <div class="plain-line"><b>In plain English:</b> a small online shop, run by a team of three, has thousands of product photos nobody has labelled and reviews nobody has read. A model that learns from a table needs columns, and a photo has none worth the name. Its columns would be single squares of colour, and the same shoe moved two squares to the right is a completely different row. Someone would have to invent better columns by hand: is there a sole, is there a strap. Deep learning skips that job. It stacks simple layers and lets each layer learn what the next one needs to know.</div>
+      <div class="plain-line" style="margin-top:8px"><b>The picture for the whole lab.</b> A line of inspectors passing notes. The first looks at the photo and notices only edges: a dark square next to a light one. The next reads those notes and spots shapes: a sole, a strap, a collar. The last reads the shape notes and names the product. Nobody tells them what to look for. When the name is wrong, the blame is passed back down the line and every inspector adjusts a little. Each inspector is a layer, their habits are the weights, and that walk back is how the whole line learns.</div>
+      <div id="lineOut" style="margin-top:12px"></div>
+      <div class="pill4">
+        <div class="pill"><h4>Why depth</h4>What one layer cannot do, what two can, and why a stack with no bend in it is no stack at all.<small>Why depth.</small></div>
+        <div class="pill"><h4>The blame</h4>A wrong answer, worked backward by hand: who gets how much blame, and why a long line can lose it.<small>Blame flows backward.</small></div>
+        <div class="pill"><h4>Layer types</h4>A small filter slid across a photo, and a running note carried along a sentence.<small>Seeing, Sequences.</small></div>
+        <div class="pill"><h4>Keeping it honest</h4>Stopping a stack from leaning on a shortcut, and making more photos out of the ones you have.<small>Making it train.</small></div>
+      </div>
+    </div>
+
+    <!-- walk:start -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: One photo down the line of inspectors</h2>
+      <div class="plain-line"><b>In plain English:</b> the shop has four thousand product photos and nobody to label them. A model that learns from a table is tried first and fails, because a photo moved two squares sideways is a different row. Hand-made columns fix that, but only for drawings this simple. This walk then sends one photo down a line of three inspectors, each reading the notes of the one before, and shows what each one writes down.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A factory line that checks parcels. The first worker only feels for corners. The second reads those notes and decides box, tube or bag. The third reads that and writes the product name. No worker sees the whole job, and nobody gave them a rule book: they learned their part by being corrected.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow one photo from the pile to an answer. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>pixel</b> one small square of a photo; these photos are 10 squares by 10, each inked or blank</span><span class="sp-w"><b>row</b> one line of a table: one example, with a value in every column</span><span class="sp-w"><b>feature</b> a measured property that helps to tell examples apart, such as how many edges a photo has</span><span class="sp-w"><b>edge</b> a place where an inked square sits next to a blank one</span><span class="sp-w"><b>layer</b> one inspector: a row of small adding machines that all read the same notes</span><span class="sp-w"><b>neural network</b> the whole line of layers, each passing its notes to the next</span><span class="sp-w"><b>weight</b> one adjustable number inside a layer; an inspector's habits are its weights</span><span class="sp-w"><b>deep</b> having many layers one after another</span><span class="sp-w"><b>labelled example</b> a photo together with the right answer for it</span><span class="sp-w"><b>GPU</b> graphics processing unit: a chip that does thousands of small sums at once</span></span></div></div>
+      <div class="walk" data-walk="dl" tabindex="0" aria-label="A step-by-step walkthrough, 9 steps: The shop's photos will not fit in a table, and nobody can write the columns by hand. Follow one photo down a line of three inspectors that work the columns out for themselves."></div>
+    </div>
+    <!-- walk:end -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: nudge the photo two squares</h2>
+      <div class="plain-line"><b>Try this:</b> the shop keeps one tidy photo of each product. A new photo arrives, and the simplest possible model compares it with each stored photo square by square and picks the best match. Nudge the new photo with the arrows and watch that model change its mind. Then compare three tallies that ignore where things sit.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Recognising a friend by laying a tracing of their photo over a new one. If they stand one step to the left, nothing lines up, although it is plainly the same person. You recognise them by features instead: the nose, the glasses, the haircut.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>choose <b>shirt</b>, then press the right arrow twice and read which product each method names.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>pixel</b> one small square of a photo; here each one is either inked or blank</span><span class="sp-w"><b>row</b> one line of a table: one example, with one value in every column</span><span class="sp-w"><b>feature</b> a measured property of the example that helps to tell things apart, such as how many edges it has</span><span class="sp-w"><b>edge</b> a place where an inked square sits next to a blank one</span><span class="sp-w"><b>upright edge</b> an edge you cross moving left to right, like the side of a bag</span><span class="sp-w"><b>flat edge</b> an edge you cross moving top to bottom, like the bottom of a sole</span><span class="sp-w"><b>tally</b> a count taken over the whole photo, so it does not depend on where things sit</span></span></div></div>
+      <div class="sim-layout"><div><div id="ngOut"></div></div><div><div id="ngCtl"></div><div id="ngNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: true, or a myth?</h2>
+      <div class="plain-line"><b>Try this:</b> ten things people say about deep learning. Decide whether each is true or a myth. Most of the myths come from the word <i>neural</i>, which makes the sums sound like a brain.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Opinions about a restaurant kitchen from people who have only eaten there. Some are right. The rest come from the menu, not the stove.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the statement, decide, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>neural network</b> layers of small adding machines, each passing its results to the next</span><span class="sp-w"><b>layer</b> one row of those adding machines, all reading the same input; one inspector in the line</span><span class="sp-w"><b>weight</b> one adjustable number inside the network; training means setting millions of them</span><span class="sp-w"><b>deep</b> having many layers, one after another, and nothing more mysterious than that</span><span class="sp-w"><b>training</b> showing the network examples and adjusting its weights to shrink its mistakes</span><span class="sp-w"><b>labelled example</b> an input together with the right answer for it, such as a photo marked <i>shoe</i></span><span class="sp-w"><b>tabular data</b> data that already sits in rows and columns, like a spreadsheet of orders</span><span class="sp-w"><b>GPU</b> graphics processing unit: a chip that does thousands of small sums at once</span><span class="sp-w"><b>pre-trained</b> already trained by someone else on a huge pile of examples, ready to adapt</span></span></div></div>
+      <div class="sim-layout"><div><div id="myOut"></div></div><div><div id="myCtl"></div><div id="myNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 2 · WHY DEPTH ================= -->
+  <section class="pane" id="pane-dldepth">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: one neuron cannot spot an edge, two layers can</h2>
+      <div class="plain-line"><b>Try this:</b> the first inspector&rsquo;s whole job is to say whether there is an edge between two squares: one dark, one light, either way round. Give that job to a single neuron and move its three dials. It can draw one straight line across the picture and no more, so the best it ever scores is three cases out of four. Then give it a first layer and try again.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Sorting four coins on a table into two groups with one straight ruler. If the two heads sit on opposite corners, no ruler position works. Slide the coins around first and one ruler is enough.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag the three sliders and try to reach 4 of 4, then press <b>try every setting for me</b>, then switch to <b>two layers</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>neuron</b> one small adding machine: it multiplies each input by a weight, adds the results and a bias, then decides</span><span class="sp-w"><b>weight</b> the dial on one input: how much that input counts, and in which direction</span><span class="sp-w"><b>bias</b> a fixed amount added to the total before the decision, which moves the line without turning it</span><span class="sp-w"><b>total</b> the sum the neuron works out before deciding; here it says yes when the total is above zero</span><span class="sp-w"><b>straight line</b> all a single neuron can draw: yes on one side, no on the other</span><span class="sp-w"><b>hidden layer</b> a layer between the input and the answer; its notes are read only by the next layer</span><span class="sp-w"><b>XOR</b> &ldquo;exclusive or&rdquo;: yes when exactly one of two things is true, which is what an edge is</span><span class="sp-w"><b>hidden neuron</b> one neuron in a hidden layer; here A and B each watch for one kind of edge</span></span></div></div>
+      <div class="sim-layout"><div><div id="xoOut"></div></div><div><div id="xoCtl"></div><div id="xoNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: take the bend out and the stack collapses</h2>
+      <div class="plain-line"><b>Try this:</b> stack up to six layers and feed one number through them. Each neuron bends its total before passing it on. Switch the bend off and every layer only multiplies and adds, and six layers of multiplying and adding are worth exactly one. Switch the bend back on and each extra layer can fold the line again.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Currency exchange. Change pounds to euros, euros to dollars, dollars to yen: three desks, but one combined rate would have done the same job. Add a desk that refuses anything under ten, and no single rate can copy the chain any more.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>set <b>layers</b> to 6 with the bend <b>off</b> and read the single line it equals, then choose <b>ramp</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>layer</b> one row of neurons, all reading the same input and passing their results on</span><span class="sp-w"><b>activation function</b> the bend a neuron applies to its total before passing it on</span><span class="sp-w"><b>bend</b> the everyday word this lab uses for the activation function</span><span class="sp-w"><b>ramp</b> the commonest bend, written ReLU: totals below zero become zero, the rest pass unchanged</span><span class="sp-w"><b>ReLU</b> rectified linear unit, the ramp: zero for anything negative, unchanged otherwise</span><span class="sp-w"><b>S-curve</b> a smooth bend, written sigmoid, that squeezes any total into the range 0 to 1</span><span class="sp-w"><b>straight piece</b> a stretch where the output is a plain line; the ramp builds shapes from many of them</span><span class="sp-w"><b>dial</b> one adjustable number: a weight or a bias</span><span class="sp-w"><b>linear</b> built only from multiplying and adding, so its picture is a straight line</span></span></div></div>
+      <div class="sim-layout"><div><div id="skOut"></div></div><div><div id="skCtl"></div><div id="skNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: four bends, one input</h2>
+      <div class="plain-line"><b>Try this:</b> feed the same total to the four bends in common use and read two numbers for each: what comes out, and the slope at that point. The slope matters more than it looks. It is how much of the blame can pass back through that neuron, which the next tab is about.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Four kinds of tap. One is off or fully on. Two open smoothly and then stop at full. One stays shut below a point and then opens as far as you turn it. The slope is how much the flow changes when you nudge the handle.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>the total</b> to 4, then to &minus;4, and watch which slopes fall to zero.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>total</b> what a neuron has added up before the bend is applied</span><span class="sp-w"><b>step</b> the oldest bend: 0 below zero, 1 above, with nothing in between</span><span class="sp-w"><b>S-curve</b> written sigmoid: squeezes any total into 0 to 1, and goes flat at both ends</span><span class="sp-w"><b>tanh</b> like the S-curve but running from &minus;1 to 1, so its output is centred on zero</span><span class="sp-w"><b>ramp</b> written ReLU: zero below zero, unchanged above</span><span class="sp-w"><b>slope</b> how much the output moves when the total moves a little; zero means no change gets through</span><span class="sp-w"><b>saturated</b> sitting on a flat part of the curve, where the slope is nearly zero and learning stalls</span></span></div></div>
+      <div class="sim-layout"><div><div id="acOut"></div></div><div><div id="acCtl"></div><div id="acNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 3 · BLAME FLOWS BACKWARD ================= -->
+  <section class="pane" id="pane-dlblame">
+    <!-- walk:start dl-blame -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: The blame comes back down the line</h2>
+      <div class="plain-line"><b>In plain English:</b> the line of inspectors said 0.7 and the right answer was 1. This walk follows what happens next on the smallest line that still has a middle: one number in, two neurons, one answer. The mistake becomes one number, the blame for it is shared out backward in proportion to how much each neuron contributed, and every weight moves a little. Then the same message is sent down a line thirty inspectors long.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A wrong restaurant bill traced backward. The total is three pounds out. The waiter who added it up is asked first, then the two cooks whose slips he added, each in proportion to how much their slip counted. Everybody corrects a little, and the next bill is closer.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow the blame from the answer back to the first weights. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>neuron</b> one small adding machine: it multiplies each input by a weight, adds the results and bends the total</span><span class="sp-w"><b>weight</b> the number on one connection: how much that input counts</span><span class="sp-w"><b>forward pass</b> running the input through the layers, first to last, to get an answer</span><span class="sp-w"><b>loss</b> one number for how wrong the answer was; here the gap multiplied by itself</span><span class="sp-w"><b>blame</b> this lab's word for the gradient: how much the loss changes if one number is nudged</span><span class="sp-w"><b>gradient</b> for one weight, how much the loss would change if that weight moved a little</span><span class="sp-w"><b>backpropagation</b> working the blame out layer by layer, from the answer back to the input</span><span class="sp-w"><b>step size</b> how far each weight moves along its blame in one round; also called the learning rate</span><span class="sp-w"><b>ramp</b> the bend used here, written ReLU: totals below zero become zero, the rest pass unchanged</span><span class="sp-w"><b>S-curve</b> an older bend, written sigmoid, whose slope is never more than a quarter</span><span class="sp-w"><b>skip connection</b> a side road that carries a layer's input around it, so blame has a direct route back</span><span class="sp-w"><b>vanishing gradient</b> the blame shrinking at every layer on the way back until the first layers get almost none</span></span></div></div>
+      <div class="walk" data-walk="dl-blame" tabindex="0" aria-label="A step-by-step walkthrough, 9 steps: The line answered 0.7 where 1 was wanted. Work out how wrong that is as one number, pass the blame back layer by layer, move every weight a little, and see what a long line does to the message."></div>
+    </div>
+    <!-- walk:end dl-blame -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: pass the blame back by hand</h2>
+      <div class="plain-line"><b>Try this:</b> the smallest line of inspectors that still has a middle: one number in, two hidden neurons, one answer. The right answer is 1 and it says 0.7. Press <b>next</b> to work through one round, sum by sum: forward, how wrong, blame at the last layer, blame at the first layer, then every dial moves a little.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A wrong restaurant bill traced backward. The total is off by three pounds. The waiter who added it up is asked first, then each of the two cooks whose slips he added, in proportion to how much each slip counted. Everybody corrects a little, not just the last person.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>next</b> five times to finish one round, then press <b>five more rounds</b> and watch the loss.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>forward pass</b> running the input through the layers, first to last, to get an answer</span><span class="sp-w"><b>error</b> the answer minus the right answer; negative means the answer was too low</span><span class="sp-w"><b>loss</b> one number for how wrong the answer was; here the error multiplied by itself</span><span class="sp-w"><b>blame</b> this lab&rsquo;s word for the gradient: how much the loss changes when one number is nudged</span><span class="sp-w"><b>gradient</b> for one dial, how much the loss would change if that dial moved a little</span><span class="sp-w"><b>backpropagation</b> working the blame out layer by layer from the answer back to the input</span><span class="sp-w"><b>backward pass</b> one run of backpropagation, from the last layer to the first</span><span class="sp-w"><b>step size</b> how far each dial moves along its blame in one round, also called the learning rate</span><span class="sp-w"><b>hidden neuron</b> a neuron in the middle, here A and B, whose notes only the next layer reads</span><span class="sp-w"><b>silent neuron</b> a ramp neuron whose total has gone below zero: it outputs 0 and passes no blame back</span></span></div></div>
+      <div class="sim-layout"><div><div id="bpOut"></div></div><div><div id="bpCtl"></div><div id="bpNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: a tall line loses the message</h2>
+      <div class="plain-line"><b>Try this:</b> blame is multiplied by a slope at every layer it passes on the way back. With the S-curve that slope is never more than a quarter, so the blame shrinks at every step. Drag the number of layers and read how much of it reaches the first inspector. Then try the two repairs that made tall stacks possible.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A message whispered down a line of people. With thirty people, each passing on a quarter of what they heard, the first person hears nothing and so learns nothing. Hand the same note around the line on paper and it arrives intact.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>layers</b> from 2 to 30 with the S-curve, then switch to <b>ramp</b>, then to <b>S-curve with side roads</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>vanishing gradient</b> the blame shrinking at every layer on the way back, until the first layers get almost none</span><span class="sp-w"><b>blame</b> the gradient: how much the loss changes when a number is nudged</span><span class="sp-w"><b>S-curve</b> written sigmoid; its slope is at most a quarter, so it shrinks blame every time</span><span class="sp-w"><b>ramp</b> written ReLU; its slope is exactly 1 wherever the neuron is active, so blame passes whole</span><span class="sp-w"><b>skip connection</b> a side road that carries a layer&rsquo;s input around it and adds it back on the far side</span><span class="sp-w"><b>side road</b> this lab&rsquo;s word for a skip connection, the idea behind residual networks</span><span class="sp-w"><b>residual network</b> a stack built with skip connections, which is how stacks grew to hundreds of layers</span><span class="sp-w"><b>exploding gradient</b> the opposite fault: blame growing at every layer until the numbers overflow</span></span></div></div>
+      <div class="sim-layout"><div><div id="vgOut"></div></div><div><div id="vgCtl"></div><div id="vgNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 4 · SEEING ================= -->
+  <section class="pane" id="pane-dlsee">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Edges, then shapes, then things</h2>
+      <div class="plain-line"><b>In plain English:</b> a layer built for pictures does not look at the whole photo at once. It slides one small window across it and asks the same question at every position: is there an edge here? The answers form a new picture, called a feature map, which the next layer reads in the same way. Below are the three stored products and what the first inspector writes down for each. The edge maps differ even where the photos overlap, and their totals do not move when the product does.</div>
+      <div id="feOut" style="margin-top:10px"></div>
+      <div class="plain-line" style="margin-top:8px"><b>The words.</b> A network made of these sliding-window layers is a <b>convolutional neural network</b>, or CNN. The small window of numbers is a <b>filter</b>, and the picture of answers is a <b>feature map</b>. In a trained network nobody draws the filters. They start as random numbers and the blame from the last tab shapes them, and the first layer nearly always ends up as edge detectors like these.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: slide a filter across the photo</h2>
+      <div class="plain-line"><b>Try this:</b> a filter is nine numbers in a three by three square. Lay it on the photo, multiply each number by the square under it, add the nine results, and write the sum in the matching square of a new picture. Then slide one square along and do it again. Step through it, then change the nine numbers and see what the new filter finds.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Running a small stencil over a page, one position at a time, and writing down how well the page matches the stencil at each stop. Where the stencil fits you write a big number, and everywhere else a small one.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>one square</b> a few times and follow the sum, then press <b>fill it all</b>, then click any of the nine filter numbers.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>convolution</b> sliding a small filter over a picture and writing one sum per position</span><span class="sp-w"><b>filter</b> the small square of numbers being slid, also called a kernel; a trained network learns them</span><span class="sp-w"><b>feature map</b> the new picture made of the sums: big numbers where the filter found its pattern</span><span class="sp-w"><b>upright edge</b> an edge you cross moving left to right, like the side of a bag</span><span class="sp-w"><b>flat edge</b> an edge you cross moving top to bottom, like the bottom of a sole</span><span class="sp-w"><b>blur</b> a filter of nine ones: each sum counts the inked squares nearby, which smears the picture</span><span class="sp-w"><b>sharpen</b> a filter that boosts a square and subtracts its four neighbours, so outlines stand out</span><span class="sp-w"><b>window</b> the three by three patch of the photo under the filter at this position</span></span></div></div>
+      <div class="sim-layout"><div><div id="cvOut"></div></div><div><div id="cvCtl"></div><div id="cvNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: pooling, and where exactly stops mattering</h2>
+      <div class="plain-line"><b>Try this:</b> an edge map still changes when the product moves a square. Pooling cuts the map into blocks and keeps one number for each. Nudge the photo and choose bigger blocks: the pooled notes before and after the nudge agree more and more, and the inspector knows less and less about where the edge was.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Reporting rainfall by village, then by county, then for the whole country. A storm that drifts one village east changes the village report completely, the county report a little and the national figure not at all. Each summary also tells you less about where to carry an umbrella.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>leave the nudge at <b>1 right</b> and click the block sizes from <b>no pooling</b> to <b>whole map</b>, reading the overlap each time.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>pooling</b> shrinking a feature map by keeping one number for each block of squares</span><span class="sp-w"><b>max pooling</b> keeping the largest number in each block: was the pattern anywhere in here?</span><span class="sp-w"><b>average pooling</b> keeping the mean of each block: how much of the pattern was in here?</span><span class="sp-w"><b>feature map</b> the picture of sums a filter leaves behind, here the upright-edge map</span><span class="sp-w"><b>edge map</b> a feature map made by an edge filter</span><span class="sp-w"><b>block</b> the square group of neighbours that pooling replaces with one number</span><span class="sp-w"><b>overlap</b> how much of the pooled notes is shared before and after the nudge; 100% means identical</span><span class="sp-w"><b>global pooling</b> one block the size of the whole map, so position disappears completely</span></span></div></div>
+      <div class="sim-layout"><div><div id="plOut"></div></div><div><div id="plCtl"></div><div id="plNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: count the dials</h2>
+      <div class="plain-line"><b>Try this:</b> there are two ways to wire the first layer to a photo. Connect every square to every neuron, and each neuron needs a dial for every square. Or give each neuron one small filter and reuse it at every position. Drag the photo size and count the dials each way.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Teaching guards to spot a face. One way gives every guard a separate rule for every seat in the stadium. The other teaches each guard what a face looks like once and has them walk the rows.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>photo side</b> from 8 up to 256 and watch one count explode while the other does not move.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>dial</b> one adjustable number the training has to set; the formal word is parameter</span><span class="sp-w"><b>parameter</b> a weight or a bias: one learned number inside a network</span><span class="sp-w"><b>fully connected layer</b> a layer where every neuron reads every input, with a separate weight for each</span><span class="sp-w"><b>convolutional layer</b> a layer of small filters, each slid across the whole picture</span><span class="sp-w"><b>filter</b> a three by three square of weights that is reused at every position</span><span class="sp-w"><b>weight sharing</b> using the same filter weights at every position, which is why the count stays small</span><span class="sp-w"><b>channel</b> one layer of colour: a grey photo has one, a colour photo has three, red, green and blue</span></span></div></div>
+      <div class="sim-layout"><div><div id="pmOut"></div></div><div><div id="pmCtl"></div><div id="pmNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 5 · SEQUENCES ================= -->
+  <section class="pane" id="pane-dlseq">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: read a review one word at a time</h2>
+      <div class="plain-line"><b>Try this:</b> a review is a sequence: the order matters and the length varies. The first layer built for sequences read one word at a time and kept a single running note. Each new note is the old one, multiplied by a carry, plus the new word, squashed. Drag the carry and see what the note still remembers by the last word.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Listening to a long voicemail while holding one sticky note. After each sentence you rewrite the note from what was on it and what you just heard. Write lightly and the start of the call is gone by the end. Press too hard and the first thing you wrote can never be changed.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick <b>the complaint comes first</b>, drag <b>carry</b> from 0.5 up to 1.5 and then to 2, and watch the verdict. Then switch to <b>look back at every word</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>sequence</b> data where order matters and length varies: words in a review, sales by day</span><span class="sp-w"><b>recurrent network</b> a layer that reads a sequence one item at a time and carries a running note forward</span><span class="sp-w"><b>RNN</b> recurrent neural network, the same thing in three letters</span><span class="sp-w"><b>running note</b> the numbers the layer carries from one word to the next, formally the hidden state</span><span class="sp-w"><b>hidden state</b> the formal name for the running note</span><span class="sp-w"><b>carry</b> how much of the old note survives into the new one; a weight the network learns</span><span class="sp-w"><b>tanh</b> the squash used here: it keeps the note between &minus;1 and 1</span><span class="sp-w"><b>LSTM</b> long short-term memory: a recurrent layer with small gates that learn what to keep and what to overwrite</span><span class="sp-w"><b>attention</b> reading the answer off every word directly, each with its own weight, with no note to carry</span><span class="sp-w"><b>transformer</b> a network built from attention layers; it is what large language models are made of</span></span></div></div>
+      <div class="sim-layout"><div><div id="rnOut"></div></div><div><div id="rnCtl"></div><div id="rnNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Three ways to read in order</h2>
+      <div class="plain-line"><b>In plain English:</b> the running note has to survive every step between a word and the end of the review, which is the vanishing blame from the last tab laid out sideways along a sentence. Two repairs followed. Gated layers put small valves on the note. Attention drops the note and lets every word be read directly, however far back it sits. Attention won, because it also lets a chip work on all the words at once.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>Layer</th><th>How it reads</th><th>What goes wrong</th><th>Still used for</th></tr>
+        <tr><td>Plain recurrent</td><td>One word at a time, one running note</td><td>Forgets early words, or gets stuck on them</td><td>Teaching the idea; very small devices</td></tr>
+        <tr><td>Gated recurrent (LSTM)</td><td>One word at a time, with valves that learn what to keep</td><td>Still one word after another, so slow on long text</td><td>Sensor readings, short series, small models</td></tr>
+        <tr><td>Attention (transformer)</td><td>Every word looks at every other word directly</td><td>The work grows with the square of the length</td><td>Nearly all language models, and many vision models</td></tr>
+      </table></div>
+      <div class="plain-line" style="margin-top:10px"><b>Where the rest lives.</b> How text is cut into tokens, how each token becomes a list of numbers, and how attention decides where to look are all worked through in <a href="llm.html">one token at a time</a>. This tab only shows why the older design ran out of road.</div>
+    </div>
+  </section>
+
+  <!-- ================= 6 · MAKING IT TRAIN ================= -->
+  <section class="pane" id="pane-dltrain">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: dropout, and the shortcut it breaks</h2>
+      <div class="plain-line"><b>Try this:</b> seven notes reach the last inspector. Six are honest but noisy. The seventh is a shortcut: every shoe in the shop&rsquo;s own photos was shot on the same grey table, so <i>grey table</i> predicts <i>shoe</i> perfectly in training and means nothing in a customer&rsquo;s photo. Dropout blanks a random share of the notes on every training round. Drag it and see where the weight goes.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A quiz team that always lets one member answer. They win every practice round. On the night that member is ill, and nobody else has practised. A coach who benches a random player each practice ends up with a team where everyone can answer.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the score on new photos at 0%, then drag <b>dropout</b> to 50%, then to 80%.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>dropout</b> switching off a random share of a layer&rsquo;s notes on each training round, and none when the model is used</span><span class="sp-w"><b>shortcut</b> a clue that predicts the answer in the training photos for a reason that will not hold elsewhere</span><span class="sp-w"><b>overfitting</b> doing well on the training examples and worse on new ones, because the wrong thing was learned</span><span class="sp-w"><b>weight</b> how much the last inspector counts one note; the bars show their sizes</span><span class="sp-w"><b>training photos</b> the 120 studio photos the weights are set from</span><span class="sp-w"><b>new photos</b> 400 customer photos the model never saw, where the grey table is as likely as not</span><span class="sp-w"><b>regularisation</b> any measure that makes a model less able to memorise; dropout is one</span><span class="sp-w"><b>round</b> one photo shown, one small adjustment made</span></span></div></div>
+      <div class="sim-layout"><div><div id="drOut"></div></div><div><div id="drCtl"></div><div id="drNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: make more photos out of the ones you have</h2>
+      <div class="plain-line"><b>Try this:</b> the shop has one tidy photo of each product, and customers send photos that are off centre and sometimes mirrored. Labelled photos are expensive and copies are free. Add shifted and mirrored copies of each stored photo and count how many of 150 customer photos are now named correctly.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Learning to recognise a friend from one passport photo. Print copies that are tilted, cropped and flipped, and study those too. You have learned nothing new about your friend, only that they are still the same person when the photo is not perfect.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>switch on <b>shifted copies</b> and read the score, then try <b>mirrored copies</b> on its own.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>augmentation</b> making extra training examples by altering the ones you have in ways that keep the label true</span><span class="sp-w"><b>shifted copy</b> the same photo moved one square in any of eight directions</span><span class="sp-w"><b>mirrored copy</b> the same photo flipped left to right</span><span class="sp-w"><b>stored photo</b> a photo the model keeps with its label and compares new photos against</span><span class="sp-w"><b>customer photo</b> one of 150 test photos: every product, nudged up to two squares, facing either way</span><span class="sp-w"><b>label</b> the right answer attached to an example, here the product name</span></span></div></div>
+      <div class="sim-layout"><div><div id="agOut"></div></div><div><div id="agCtl"></div><div id="agNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: which kind of network for which job?</h2>
+      <div class="plain-line"><b>Try this:</b> ten jobs from the shop. For each, pick the kind of model that suits the data. The shape of the data decides the layer: a grid of squares, an ordered run of words, or plain columns. One answer is that the job needs no deep learning at all.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Choosing a vehicle by what has to be moved. A van for boxes, a tanker for liquid, a bicycle for a letter. Nobody hires a tanker for a letter because tankers are impressive.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the job, pick the model, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>fully connected network</b> the plain stack: every neuron reads every input, with no assumption about shape</span><span class="sp-w"><b>convolutional network</b> layers of small filters slid across a grid, built for pictures, written CNN</span><span class="sp-w"><b>sequence model</b> recurrent or attention layers that read items in order, built for text and time series</span><span class="sp-w"><b>transformer</b> the attention-based sequence model that large language models are made of</span><span class="sp-w"><b>tabular data</b> data already in rows and columns with meaningful column names</span><span class="sp-w"><b>gradient-boosted trees</b> many small decision trees built one after another, the usual winner on tables</span><span class="sp-w"><b>pre-trained model</b> a network already trained on a huge general pile, which you adapt with a little of your own data</span><span class="sp-w"><b>time series</b> one number measured again and again in order, such as sales per day</span></span></div></div>
+      <div class="sim-layout"><div><div id="arOut"></div></div><div><div id="arCtl"></div><div id="arNote" class="cidr-out" style="margin-top:12px"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">What a deep model costs, and what else keeps it trainable</h2>
+      <div class="plain-line"><b>In plain English:</b> depth is not free. A deep model wants far more labelled examples than a table model, hours on a graphics chip instead of seconds on a laptop, and it cannot easily say why it answered as it did. For most shops the sensible route is to start from a pre-trained network and adapt it, which <a href="train.html">watch a model learn</a> covers under fine-tuning. The chips are in <a href="gpu.html">the machine underneath</a>.</div>
+      <div class="tblwrap"><table class="tbl">
+        <tr><th>Habit</th><th>What it does</th><th>The fault it prevents</th></tr>
+        <tr><td>Ramp as the bend</td><td>Slope of exactly 1 wherever a neuron is active</td><td>Blame shrinking to nothing in a tall stack</td></tr>
+        <tr><td>Skip connections</td><td>A side road around each layer for the signal and the blame</td><td>The same, in stacks of a hundred layers and more</td></tr>
+        <tr><td>Careful starting weights</td><td>Random, but sized so signals neither swell nor fade layer to layer</td><td>A stack that is dead or overflowing before round one</td></tr>
+        <tr><td>Normalisation layers</td><td>Rescale each layer&rsquo;s notes to a steady range during training</td><td>Later layers chasing inputs that keep shifting</td></tr>
+        <tr><td>Dropout</td><td>Blank a random share of notes each round</td><td>Leaning on one shortcut note</td></tr>
+        <tr><td>Augmentation</td><td>Shifted, mirrored, cropped and recoloured copies</td><td>Learning where the product sat instead of what it is</td></tr>
+      </table></div>
+      <div class="plain-line" style="margin-top:10px"><b>Words in the table.</b> <b>Normalisation layer</b>: a layer with no opinion of its own that rescales the notes passing through it, the best known being batch normalisation. <b>Starting weights</b>: the random numbers a network holds before training, also called its initialisation. <b>Fine-tuning</b>: continuing the training of a pre-trained network on your own, smaller set of examples.</div>
+    </div>
+  </section>
+
+  <!-- ================= 7 · EXAM ANGLE ================= -->
+  <section class="pane" id="pane-dlexam">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the scenario drill</h2>
+      <div class="plain-line"><b>Try this:</b> the questions below, shuffled, with the wrong answers taken from other questions on this page so they are plausible by construction.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards: a question on one side, the answer on the other, and the wrong choices borrowed from neighbouring cards. The list underneath is the revision guide. Read it after the drill, not before, or you only recognise the answers instead of producing them.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer to the first scenario, then press <b>next scenario</b>, before reading the list below.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a short situation, the way a colleague or a panel would put it</span><span class="sp-w"><b>distractor</b> a wrong answer that is plausible because it is the right answer to a different question</span></span></div></div>
+      <div id="drillHost"></div>
+    </div>
+    <div class="card">
+      <h2 class="sec">When someone asks&hellip; the short answer</h2>
+      <div class="plain-line"><b>In plain English:</b> each line is a question as a colleague, a client or a panel would put it, then the answer that shows you understand it.</div>
+      <div class="exam-line"><b>&ldquo;What is deep learning, in one sentence?&rdquo;</b> &rarr; Machine learning with many layers stacked up, where each layer learns the features the next one needs instead of a person designing them. That is why it suits photos, sound and text, where nobody can write the columns by hand.</div>
+      <div class="exam-line"><b>&ldquo;Why does a network need activation functions?&rdquo;</b> &rarr; Without a bend between them, any number of layers collapses into one straight-line sum. The activation is what lets each extra layer add something; the usual choice is the ramp, ReLU.</div>
+      <div class="exam-line"><b>&ldquo;Why can a single neuron not learn XOR?&rdquo;</b> &rarr; One neuron draws one straight line, and XOR&rsquo;s two yes cases sit on opposite corners. A hidden layer first redraws the inputs so that a single line can separate them.</div>
+      <div class="exam-line"><b>&ldquo;What is backpropagation?&rdquo;</b> &rarr; The method for working out every weight&rsquo;s share of the blame for one wrong answer. It starts from the loss and applies the chain rule layer by layer, back to the input, reusing each layer&rsquo;s result for the one before.</div>
+      <div class="exam-line"><b>&ldquo;What is the vanishing gradient problem?&rdquo;</b> &rarr; Blame is multiplied by a slope at every layer on the way back, and with S-shaped activations that slope is small. After many layers the early ones receive almost none and stop learning.</div>
+      <div class="exam-line"><b>&ldquo;How did networks get past a few layers deep?&rdquo;</b> &rarr; Three repairs together: the ramp activation, whose slope is 1 where it is active; skip connections that give the blame a direct road; and normalisation layers with careful starting weights.</div>
+      <div class="exam-line"><b>&ldquo;Why use convolution for images?&rdquo;</b> &rarr; One small filter is reused at every position, so the layer needs a handful of weights instead of one per pixel per neuron. It also finds a pattern wherever it sits, which a fully connected layer has to relearn for each spot.</div>
+      <div class="exam-line"><b>&ldquo;What does pooling do?&rdquo;</b> &rarr; It shrinks a feature map by keeping one number per block, usually the largest. The layers after it have less to process and small shifts matter less, at the price of knowing less precisely where things are.</div>
+      <div class="exam-line"><b>&ldquo;What do the layers of a vision network learn?&rdquo;</b> &rarr; Early layers respond to edges and colour changes, middle layers to textures and parts, late layers to whole objects. Nobody programs that order; it appears because each layer builds on the one below.</div>
+      <div class="exam-line"><b>&ldquo;Why did transformers replace recurrent networks?&rdquo;</b> &rarr; A recurrent layer carries one running note word by word, so early words fade and nothing can run side by side. Attention reads every word directly, so distance stops mattering and a chip can process the whole sequence at once.</div>
+      <div class="exam-line"><b>&ldquo;What is dropout?&rdquo;</b> &rarr; Switching off a random share of a layer&rsquo;s outputs on every training round, and none at prediction time. No single note can be relied on, so the network spreads its weight and copes better with new data.</div>
+      <div class="exam-line"><b>&ldquo;What is data augmentation?&rdquo;</b> &rarr; Making extra training examples by altering the ones you have in ways that keep the label true: shifts, flips, crops, changes of brightness. It teaches the model which differences do not matter.</div>
+      <div class="exam-line"><b>&ldquo;We only have 500 labelled photos. Is deep learning out?&rdquo;</b> &rarr; No: start from a pre-trained network and fine-tune it. Its early layers already know edges and textures, so your 500 photos only have to teach the last layers your products.</div>
+      <div class="exam-line"><b>&ldquo;The data is a table of customers. Deep learning?&rdquo;</b> &rarr; Usually not. Gradient-boosted trees match or beat deep networks on tables, train in seconds and are easier to explain. Deep learning earns its cost on photos, sound and text.</div>
+      <div class="exam-line"><b>&ldquo;Training loss is perfect and real-world results are poor. What happened?&rdquo;</b> &rarr; The model overfitted, often by leaning on a shortcut that only exists in the training data. Hold back a test set that looks like real use, then add dropout, augmentation or more varied examples.</div>
+      <div class="exam-line"><b>&ldquo;What is a dead ReLU?&rdquo;</b> &rarr; A ramp neuron whose total has gone below zero for every input. It outputs zero, its slope is zero, so no blame reaches it and it never recovers; too large a step size is the usual cause.</div>
+      <div class="plain-line" style="margin-top:10px"><b>Words in these lines.</b> <b>Feature</b>: a measured property that helps to tell examples apart. <b>Activation function</b>: the bend a neuron applies to its total. <b>ReLU</b>: the ramp, zero below zero and unchanged above. <b>XOR</b>: yes when exactly one of two things is true. <b>Loss</b>: one number for how wrong an answer was. <b>Chain rule</b>: the school rule for the slope of one sum fed into another, which is all backpropagation applies. <b>Gradient</b>: a weight&rsquo;s share of the blame. <b>Skip connection</b>: a side road around a layer. <b>Normalisation layer</b>: a layer that rescales the notes passing through it. <b>Filter</b>: the small square of weights a convolution slides. <b>Feature map</b>: the picture of sums a filter leaves. <b>Attention</b>: reading every word directly, each with its own weight. <b>Fine-tune</b>: continue training a pre-trained network on your own examples. <b>Gradient-boosted trees</b>: many small decision trees built one after another. <b>Overfitting</b>: good on the training examples, worse on new ones. <b>Step size</b>: how far each weight moves per round, also called the learning rate.</div>
+    </div>
+  </section>
+
+  <footer class="lab-foot">
+    Built by <a href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame</a>
+    &middot; <a href="index.html">learning guide</a> &middot; <a href="cheatsheet.html">cheatsheet</a> &middot; <a href="ai.html">AI lab</a> &middot; <a href="ml.html">machine learning lab</a> &middot; <a href="train.html">watch a model learn</a> &middot; <a href="llm.html">one token at a time</a>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('pane-'+t.dataset.pane).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+const $=id=>document.getElementById(id);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const calm=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+const shuffle=(arr,rnd)=>{const b=arr.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+
+/* dl-core:start  (pure sums, no page access: every number on this page comes from here) */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const gauss=r=>{let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+/* three product drawings, 6 by 6, placed on a 10 by 10 photo */
+const ART={
+ shoe:['......','...##.','...##.','..###.','######','######'],
+ shirt:['##..##','######','######','.####.','.####.','.####.'],
+ bag:['.####.','.#..#.','######','######','######','######']};
+const PRODS=['shoe','shirt','bag'], N=10;
+function photo(name,dx,dy,flip){ const g=Array.from({length:N},()=>Array(N).fill(0)); ART[name].forEach((row,r)=>{ for(let c=0;c<6;c++){ const cc=flip?5-c:c; if(row[cc]==='#'){ const y=2+r+dy,x=2+c+dx; if(y>=0&&y<N&&x>=0&&x<N) g[y][x]=1; } } }); return g; }
+const FILT={v:[[-1,0,1],[-1,0,1],[-1,0,1]],h:[[-1,-1,-1],[0,0,0],[1,1,1]],blur:[[1,1,1],[1,1,1],[1,1,1]],sharp:[[0,-1,0],[-1,5,-1],[0,-1,0]]};
+function conv(g,k){ const n=g.length-2,o=[]; for(let y=0;y<n;y++){ o.push([]); for(let x=0;x<n;x++){ let s=0; for(let i=0;i<3;i++)for(let j=0;j<3;j++) s+=g[y+i][x+j]*k[i][j]; o[y].push(s); } } return o; }
+const sumAbs=m=>m.reduce((a,r)=>a+r.reduce((b,v)=>b+Math.abs(v),0),0);
+const ink=g=>g.reduce((a,r)=>a+r.reduce((b,v)=>b+v,0),0);
+const pad=g=>{const n=g.length,o=Array.from({length:n+2},()=>Array(n+2).fill(0));for(let y=0;y<n;y++)for(let x=0;x<n;x++)o[y+1][x+1]=g[y][x];return o;};
+const edgeMap=(g,k)=>conv(pad(pad(g)),k).map(r=>r.map(Math.abs));   /* 12 by 12: a blank margin first, so nothing falls off the frame */
+const feats=g=>[ink(g),sumAbs(edgeMap(g,FILT.v)),sumAbs(edgeMap(g,FILT.h))];
+const agree=(a,b)=>{let s=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++) if(a[y][x]===b[y][x]) s++;return s;};
+/* which stored photo agrees on most squares; ties go to the first */
+const nearest=(g,store)=>{ let best=-1,bp=null; store.forEach(s=>{ const a=agree(g,s.g); if(a>best){best=a;bp=s.p;} }); return bp; };
+const featGuess=g=>{ const f=feats(g); let best=1e9,bp=null; PRODS.forEach(p=>{ const q=feats(photo(p,0,0)); const d=Math.abs(f[0]-q[0])+Math.abs(f[1]-q[1])+Math.abs(f[2]-q[2]); if(d<best){best=d;bp=p;} }); return bp; };
+function nudgeScore(){ const store=PRODS.map(p=>({p,g:photo(p,0,0)})); let px=0,ft=0,n=0; PRODS.forEach(p=>{ for(let dx=-2;dx<=2;dx++) for(let dy=-2;dy<=2;dy++){ const g=photo(p,dx,dy); n++; if(nearest(g,store)===p) px++; if(featGuess(g)===p) ft++; } }); return {px,ft,n}; }
+
+/* one neuron against two: is there an edge between these two squares? */
+const step01=z=>z>0?1:0;
+const XCASES=[[0,0,0],[0,1,1],[1,0,1],[1,1,0]];
+const oneScore=(w1,w2,b)=>XCASES.filter(c=>step01(w1*c[0]+w2*c[1]+b)===c[2]).length;
+function bruteOne(){ let best=0,n=0; for(let a=-3;a<=3;a+=0.25) for(let b=-3;b<=3;b+=0.25) for(let c=-3;c<=3;c+=0.25){ n++; best=Math.max(best,oneScore(a,b,c)); } return {best,n}; }
+const hidEdge=c=>[step01(c[0]-c[1]-0.5),step01(c[1]-c[0]-0.5)];
+const twoScore=(v1,v2,c)=>XCASES.filter(k=>{ const h=hidEdge(k); return step01(v1*h[0]+v2*h[1]+c)===k[2]; }).length;
+
+/* a stack of layers with one number in and one number out */
+const ACT={none:z=>z, ramp:z=>Math.max(0,z), s:z=>1/(1+Math.exp(-z)), tanh:z=>Math.tanh(z), step:z=>z>0?1:0};
+const SLOPE={none:z=>1, ramp:z=>z>0?1:0, s:z=>{const a=1/(1+Math.exp(-z));return a*(1-a);}, tanh:z=>1-Math.tanh(z)*Math.tanh(z), step:z=>0};
+function stackNet(depth,seed){ const r=mulberry32(seed), W=3, Ls=[]; let nin=1; for(let l=0;l<depth;l++){ const M=[],b=[]; for(let i=0;i<W;i++){ M.push([]); for(let j=0;j<nin;j++) M[i].push(gauss(r)*(l?0.9:1.2)); b.push(gauss(r)*0.7); } Ls.push({M,b}); nin=W; } const v=[]; for(let j=0;j<W;j++) v.push(gauss(r)); return {Ls,v,c:gauss(r)*0.3,dials:depth===0?0:(3+3)+(depth-1)*(9+3)+3+1}; }
+function stackRun(n,x,act){ let a=[x]; n.Ls.forEach(L=>{ a=L.M.map((row,i)=>ACT[act](row.reduce((s,w,j)=>s+w*a[j],L.b[i]))); }); return n.v.reduce((s,w,j)=>s+w*a[j],n.c); }
+const stackLine=n=>{ const b=stackRun(n,0,'none'); return {a:stackRun(n,1,'none')-b,b}; };
+/* count the straight pieces between -3 and 3: a new piece starts where the slope changes and then holds */
+function stackPieces(n,act){ const K=6000, ys=[]; for(let i=0;i<=K;i++) ys.push(stackRun(n,-3+6*i/K,act)); let pieces=0, last=null, run=0, curved=0; for(let i=0;i<K;i++){ const s=(ys[i+1]-ys[i])*K/6; if(last!==null&&Math.abs(s-last)<1e-6){ run++; if(run===3) pieces++; } else { if(last!==null&&run<3) curved++; run=0; last=s; } } return curved>K/20?0:pieces; }
+
+/* blame by hand: one number in, two hidden neurons, one answer */
+const BP0={wA:0.5,wB:0.25,vA:0.6,vB:0.2}, BPX=2, BPT=1;
+function bpPass(p){ const zA=p.wA*BPX, zB=p.wB*BPX, hA=Math.max(0,zA), hB=Math.max(0,zB), y=p.vA*hA+p.vB*hB, err=y-BPT, loss=err*err, dy=2*err;
+  const gvA=dy*hA, gvB=dy*hB, dA=dy*p.vA*(zA>0?1:0), dB=dy*p.vB*(zB>0?1:0), gwA=dA*BPX, gwB=dB*BPX; return {hA,hB,y,err,loss,dy,gvA,gvB,dA,dB,gwA,gwB}; }
+const bpStep=(p,lr)=>{ const f=bpPass(p); return {wA:p.wA-lr*f.gwA,wB:p.wB-lr*f.gwB,vA:p.vA-lr*f.gvA,vB:p.vB-lr*f.gvB}; };
+
+/* how much blame survives the trip down a tall line: 16 neurons a layer, real backward sums */
+function vanish(D,act,skip,seed){ const W=16, r=mulberry32(seed), f=ACT[act], sd=act==='s'?Math.sqrt(1/W):Math.sqrt(2/W);
+  const Ws=[]; for(let l=0;l<D;l++){ const M=[]; for(let i=0;i<W;i++){ M.push([]); for(let j=0;j<W;j++) M[i].push(gauss(r)*sd); } Ws.push(M); }
+  let a=[]; for(let i=0;i<W;i++) a.push(gauss(r)); const Zs=[];
+  for(let l=0;l<D;l++){ const z=Ws[l].map(row=>row.reduce((s,w,j)=>s+w*a[j],0)); Zs.push(z); const fz=z.map(f); a=skip?a.map((v,i)=>v+fz[i]):fz; }
+  let g=Array(W).fill(1); const nrm=v=>Math.sqrt(v.reduce((s,x)=>s+x*x,0)), norms=[]; norms[D]=nrm(g);
+  for(let l=D-1;l>=0;l--){ const d=g.map((gi,i)=>gi*SLOPE[act](Zs[l][i])), back=Array(W).fill(0); for(let i=0;i<W;i++) for(let j=0;j<W;j++) back[j]+=Ws[l][i][j]*d[i]; g=skip?g.map((gi,j)=>gi+back[j]):back; norms[l]=nrm(g); }
+  return norms.map(n=>n/norms[D]); }
+
+/* pooling: keep one number per block */
+const poolK=(g,k,mode)=>{ const n=g.length/k|0,o=[]; for(let y=0;y<n;y++){ o.push([]); for(let x=0;x<n;x++){ const v=[]; for(let j=0;j<k;j++) for(let i=0;i<k;i++) v.push(g[k*y+j][k*x+i]); o[y].push(mode==='max'?Math.max.apply(null,v):v.reduce((a,b)=>a+b,0)/v.length); } } return o; };
+const overlap=(a,b)=>{ let lo=0,hi=0; for(let y=0;y<a.length;y++) for(let x=0;x<a.length;x++){ lo+=Math.min(a[y][x],b[y][x]); hi+=Math.max(a[y][x],b[y][x]); } return hi?lo/hi:1; };
+/* dials: every square wired to every neuron, against one small filter slid everywhere */
+const fcDials=(side,ch,units)=>side*side*ch*units+units;
+const convDials=(k,ch,filters)=>k*k*ch*filters+filters;
+
+/* reading in order: one running note, squashed at every word */
+const WORDSCORE={love:1,great:1,perfect:1,good:1,broke:-1,terrible:-1,refund:-1,late:-1};
+const REVIEWS=[
+ {k:'early',name:'the complaint comes first',truth:-1,s:'terrible shoes the box was tidy and the parcel came on a tuesday in the morning'},
+ {k:'late',name:'the complaint comes last',truth:-1,s:'the parcel came on a tuesday in the morning and the strap broke'},
+ {k:'turn',name:'good, then it goes wrong',truth:-1,s:'great at first then after a week of walking the sole broke and i want a refund'},
+ {k:'happy',name:'a happy customer',truth:1,s:'the courier was on time and the bag is perfect'}];
+const RU=1.5;
+const noteRun=(words,w,skipAt)=>{ let h=0; const hs=[]; words.forEach((wd,i)=>{ const x=i===skipAt?0:(WORDSCORE[wd]||0); h=Math.tanh(w*h+RU*x); hs.push(h); }); return hs; };
+const noteEffect=(words,w)=>{ const full=noteRun(words,w,-1), last=full[full.length-1]; return words.map((wd,i)=>WORDSCORE[wd]?last-noteRun(words,w,i)[words.length-1]:0); };
+const lookBack=words=>{ const e=words.map(wd=>Math.exp(4*Math.abs(WORDSCORE[wd]||0))), Z=e.reduce((a,b)=>a+b,0); return {w:e.map(v=>v/Z),v:words.reduce((a,wd,i)=>a+(WORDSCORE[wd]||0)*e[i]/Z,0)}; };
+const verdict=v=>v>0.2?1:v<-0.2?-1:0;
+
+/* dropout: six honest notes and one shortcut reach the last inspector */
+function dropData(seed,n,studio){ const r=mulberry32(seed), X=[],Y=[]; for(let i=0;i<n;i++){ const y=r()<0.5?1:-1, x=[]; for(let j=0;j<6;j++) x.push(0.5*y+gauss(r)*0.6); x.push(studio?y:(r()<0.5?1:-1)); X.push(x); Y.push(y); } return {X,Y}; }
+function dropTrain(p){ const tr=dropData(11,120,true), te=dropData(29,400,false), r=mulberry32(5); let w=Array(7).fill(0), b=0;
+  for(let e=0;e<20;e++) for(let i=0;i<tr.X.length;i++){ const x=tr.X[i].map(v=>(r()<p?0:v/(1-p))), y=tr.Y[i], z=x.reduce((s,v,j)=>s+v*w[j],b), g=-y/(1+Math.exp(y*z)); for(let j=0;j<7;j++) w[j]-=0.05*g*x[j]; b-=0.05*g; }
+  const hit=d=>d.X.filter((x,i)=>(x.reduce((s,v,j)=>s+v*w[j],b)>=0?1:-1)===d.Y[i]).length, tot=w.reduce((s,v)=>s+Math.abs(v),0);
+  return {w,share:Math.abs(w[6])/tot,tr:hit(tr),ntr:120,te:hit(te),nte:400}; }
+
+/* more photos from the ones you have: shifted and mirrored copies */
+function augStore(shift,flip){ const s=[]; PRODS.forEach(p=>{ for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ if(!shift&&(dx||dy)) continue; (flip?[false,true]:[false]).forEach(f=>s.push({p,g:photo(p,dx,dy,f)})); } }); return s; }
+function augScore(shift,flip){ const store=augStore(shift,flip); let ok=0,n=0; PRODS.forEach(p=>{ for(let dx=-2;dx<=2;dx++) for(let dy=-2;dy<=2;dy++) [false,true].forEach(f=>{ n++; if(nearest(photo(p,dx,dy,f),store)===p) ok++; }); }); return {ok,n,stored:store.length}; }
+/* dl-core:end */
+
+/* ================= DIAGRAMS ================= */
+const MONO="font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace", SANS="font:500 12px Inter,Helvetica,Arial,sans-serif";
+const D=(vb,label,body,cap)=>`<div class="diagram"><svg viewBox="${vb}" role="img" aria-label="${label}">${body}</svg><div class="diagcap"><b>How to read it:</b> ${cap}</div></div>`;
+const box=(x,y,w,hh,stroke,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="8" style="fill:${fill||'var(--panel2)'};stroke:${stroke}"/>`;
+const t=(x,y,s,style,anchor)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" style="${style};fill:var(--text)">${s}</text>`;
+const tm=(x,y,s,fill,anchor)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" style="${MONO};fill:${fill||'var(--muted)'}">${s}</text>`;
+
+/* ---------- a reusable sorter: one item at a time, pick an option, read why ---------- */
+function sorter(cfg){
+  const out=$(cfg.out), ctl=$(cfg.ctl), note=$(cfg.note); if(!out) return;
+  const rnd=mulberry32(cfg.seed||11); const Q=shuffle(cfg.items,rnd);
+  let cur=0,score=0,hist=[];
+  const labelOf=(it,k)=>((it.opts||cfg.options).find(o=>o.k===k)||{label:k}).label;
+  function render(){
+    if(cur>=Q.length){
+      out.innerHTML='<div class="ok"><b>'+score+' of '+Q.length+' on the first try.</b> '+cfg.done+'</div><div style="margin-top:10px">'+Q.map((q,i)=>'<div class="rv"><span style="color:'+(hist[i]?'var(--green)':'var(--red)')+'">'+(hist[i]?'&#10003;':'&#10007;')+'</span><span>'+esc(q.s)+' <i>'+esc(q.ok.map(k=>labelOf(q,k)).join(' or '))+'</i></span></div>').join('')+'</div>';
+      ctl.innerHTML='<button class="seg" id="'+cfg.out+'Again" style="width:100%;font-size:12px">&#9654; shuffle and go again</button>';
+      $(cfg.out+'Again').onclick=()=>{cur=0;score=0;hist=[];note.innerHTML='';render();};
+      note.innerHTML='<div class="simnote"><b>The keeper.</b> '+cfg.keeper+'</div>'; return;
+    }
+    const it=Q[cur], opts=it.opts||cfg.options;
+    out.innerHTML='<div class="k" style="font-size:10.5px;color:var(--dim);margin-bottom:6px">'+(cfg.unit||'ITEM')+' '+(cur+1)+' OF '+Q.length+'</div><div class="stmt">'+esc(it.s)+'</div><div class="k" style="font-size:11px;color:var(--muted);margin-top:8px">right so far: '+score+' of '+cur+'</div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">'+cfg.prompt+'</div><div class="segmented col">'+opts.map(o=>'<button class="seg" data-k="'+o.k+'">'+esc(o.label)+(o.desc?'<small>'+esc(o.desc)+'</small>':'')+'</button>').join('')+'</div>';
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ const ok=it.ok.includes(b.dataset.k); if(ok) score++; hist.push(ok);
+      const names=it.ok.map(k=>labelOf(it,k)).join(' or ');
+      note.innerHTML=(ok?'<div class="ok"><b>Yes: '+esc(names)+'.</b> ':'<div class="lzbad"><b>Not that. It is '+esc(names)+'.</b> ')+esc(it.why)+'</div>'; cur++; render(); });
+  }
+  render();
+}
+
+/* ---------- small helpers shared by the simulations ---------- */
+const num=(v,d)=>{ let r=+(+v).toFixed(d==null?2:d); if(r===0) r=0; return String(r).replace('-','−'); };
+const pct=v=>Math.round(v*100)+'%';
+const segs=(id,opts,cur,cls)=>'<div class="segmented '+(cls||'wrap')+'" id="'+id+'">'+opts.map(o=>'<button class="seg'+(String(o[0])===String(cur)?' on':'')+'" type="button" data-k="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
+const onSeg=(id,fn)=>$$('#'+id+' .seg').forEach(b=>b.onclick=()=>{ $$('#'+id+' .seg').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset.k); });
+const slide=(id,label,min,max,step,val)=>'<div class="sl"><label for="'+id+'">'+label+'</label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"><output id="'+id+'O"></output></div>';
+const btn=(id,label,title)=>'<button class="seg" type="button" id="'+id+'"'+(title?' title="'+title+'" aria-label="'+title+'"':'')+'>'+label+'</button>';
+const lbl=s=>'<div class="lbl" style="margin:10px 0 6px">'+s+'</div>';
+const fig=(svg,cap)=>'<figure>'+svg+'<figcaption>'+cap+'</figcaption></figure>';
+const meter=items=>'<div class="meter">'+items.map(m=>'<div class="big '+(m[2]||'')+'">'+m[0]+'<small>'+m[1]+'</small></div>').join('')+'</div>';
+const said=(b,title,text)=>'<div class="'+(b?'ok':'simnote')+'"><b>'+title+'</b> '+text+'</div>';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+/* a grid of squares as one svg: a photo (inked or blank) or a map of sums (heat) */
+function grid(m,o){ o=o||{}; const R=m.length, C=m[0].length, c=o.c||16; let mx=o.max||0; if(!mx){ mx=1; m.forEach(r=>r.forEach(v=>{ if(Math.abs(v)>mx) mx=Math.abs(v); })); }
+  let s=''; const cell=(x,y,style)=>'<rect x="'+(x*c+.5)+'" y="'+(y*c+.5)+'" width="'+(c-1)+'" height="'+(c-1)+'" rx="'+(c>8?2:1)+'" style="'+style+'"/>';
+  for(let y=0;y<R;y++) for(let x=0;x<C;x++){ const v=m[y][x]; s+=cell(x,y,'fill:var(--panel2);stroke:var(--line2);stroke-width:.6');
+    if(o.upto!=null&&(y*C+x)>=o.upto) continue;
+    if(o.heat){ if(v) s+=cell(x,y,'fill:'+(v<0?'var(--orange)':'var(--teal)')+';fill-opacity:'+((o.nums?0.12:0.18)+(o.nums?0.5:0.82)*Math.abs(v)/mx).toFixed(2)); }
+    else if(v) s+=cell(x,y,'fill:var(--text);fill-opacity:.8');
+    if(o.nums) s+='<text x="'+(x*c+c/2)+'" y="'+(y*c+c/2+(o.fs||10)*0.36)+'" text-anchor="middle" style="font:'+(o.fs||10)+'px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--text)">'+num(v,o.dp||0)+'</text>'; }
+  if(o.win) s+='<rect x="'+(o.win[0]*c+1)+'" y="'+(o.win[1]*c+1)+'" width="'+(3*c-2)+'" height="'+(3*c-2)+'" rx="3" style="fill:none;stroke:var(--amber);stroke-width:2.5"/>';
+  if(o.mark) s+='<rect x="'+(o.mark[0]*c+1)+'" y="'+(o.mark[1]*c+1)+'" width="'+(c-2)+'" height="'+(c-2)+'" rx="3" style="fill:none;stroke:var(--amber);stroke-width:2.5"/>';
+  return '<svg viewBox="0 0 '+(C*c)+' '+(R*c)+'" width="'+(o.px||C*c)+'" role="img" aria-label="'+esc(o.label||'a grid of squares')+'">'+s+'</svg>'; }
+const head=(x,y,dir,col)=>{ const d=dir==='r'?[[-8,-5],[0,0],[-8,5]]:dir==='l'?[[8,-5],[0,0],[8,5]]:dir==='u'?[[-5,8],[0,0],[5,8]]:[[-5,-8],[0,0],[5,-8]]; return '<polygon points="'+d.map(p=>(x+p[0])+','+(y+p[1])).join(' ')+'" style="fill:'+col+'"/>'; };
+const seg1=(x1,y1,x2,y2,col,w,dash)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" style="stroke:'+col+';stroke-width:'+(w||1.5)+(dash?';stroke-dasharray:'+dash:'')+'"/>';
+
+/* ================= START HERE ================= */
+/* the line of inspectors, drawn once */
+(function(){ const el=$('lineOut'); if(!el) return;
+  const g=photo('shoe',0,0); let ph=''; for(let y=0;y<N;y++) for(let x=0;x<N;x++) ph+='<rect x="'+(18+x*7.4)+'" y="'+(50+y*7.4)+'" width="6.8" height="6.8" rx="1" style="fill:'+(g[y][x]?'var(--text)':'var(--panel)')+';stroke:var(--line2);stroke-width:.4"/>';
+  const ins=(x,n,does,writes,col)=>box(x,46,150,82,'var(--'+col+')')+t(x+75,68,'Inspector '+n,SANS)+tm(x+75,89,does)+tm(x+75,108,writes,'var(--'+col+')');
+  const fw=(x1,x2,lab)=>seg1(x1,87,x2-2,87,'var(--muted)',1.6)+head(x2,87,'r','var(--muted)')+(lab?tm((x1+x2)/2,36,lab):'');
+  const body=ph+tm(55,36,'one photo')+fw(96,122)+ins(124,1,'looks at the photo','notices edges','teal')+fw(278,318,'edge notes')+ins(320,2,'reads edge notes','spots shapes','blue')+fw(474,514,'shape notes')+ins(516,3,'reads shape notes','names the product','violet')+fw(670,700)+
+    box(702,62,78,50,'var(--green)')+t(741,84,'shoe',SANS)+tm(741,101,'0.7 sure','var(--green)')+
+    seg1(741,116,741,160,'var(--orange)',1.6,'5 4')+seg1(741,160,199,160,'var(--orange)',1.6,'5 4')+[199,395,591].map(x=>seg1(x,160,x,134,'var(--orange)',1.6,'5 4')+head(x,130,'u','var(--orange)')).join('')+
+    tm(470,180,'the right answer was 1, not 0.7: the blame is passed back and every inspector adjusts a little','var(--orange)');
+  el.innerHTML=D('0 0 798 192','A photo passes three inspectors in a line; each reads the notes of the one before, and the blame for a wrong answer travels back along the same line',body,'follow the grey arrows left to right: each inspector reads only the notes of the one before. The dashed orange line is the trip back. The number 0.7 is how sure the line is, where 1 would be certain, and the gap is what gets shared out as blame.').replace('<svg','<div class="wide"><svg').replace('</svg>','</svg></div>');
+})();
+
+/* nudge the photo: square-by-square matching against three tallies */
+(function(){ const out=$('ngOut'), ctl=$('ngCtl'), note=$('ngNote'); if(!out) return;
+  const S={p:'shoe',dx:0,dy:0,all:false}, store=PRODS.map(p=>({p,g:photo(p,0,0)}));
+  ctl.innerHTML=lbl('the product in the new photo')+segs('ngP',PRODS.map(p=>[p,p]),S.p)+lbl('nudge it, up to two squares each way')+
+    '<div class="arrows"><span></span>'+btn('ngU','&uarr;','nudge up')+'<span></span>'+btn('ngL','&larr;','nudge left')+btn('ngC','&#9679;','back to the centre')+btn('ngR','&rarr;','nudge right')+'<span></span>'+btn('ngD','&darr;','nudge down')+'<span></span></div>'+
+    '<div style="margin-top:14px">'+btn('ngAll','&#9654; score all 75 nudged photos')+'</div>';
+  const where=()=>{ const a=[]; if(S.dx) a.push(plural(Math.abs(S.dx),'square')+(S.dx>0?' right':' left')); if(S.dy) a.push(plural(Math.abs(S.dy),'square')+(S.dy>0?' down':' up')); return a.length?'nudged '+a.join(' and '):'in the centre'; };
+  function draw(){ const g=photo(S.p,S.dx,S.dy), ag=store.map(s=>agree(g,s.g)), px=nearest(g,store), ft=featGuess(g), f=feats(g);
+    const row=(name,says)=>'<tr><td>'+name+'</td><td>a '+says+'</td><td style="color:var(--'+(says===S.p?'green':'red')+')">'+(says===S.p?'&#10003; right':'&#10007; wrong, it is a '+S.p)+'</td></tr>';
+    out.innerHTML='<div class="grids">'+fig(grid(g,{c:17,label:'the new photo, a '+S.p+' '+where()}),'<b>the new photo</b>: a '+S.p+', '+where())+
+      store.map((s,i)=>fig(grid(s.g,{c:10,label:'the stored photo of the '+s.p}),'stored '+s.p+': agrees on <b>'+ag[i]+'</b> of 100 squares'+(s.p===px?' &larr; best match':''))).join('')+'</div>'+
+      '<div class="tblwrap"><table class="tbl"><tr><th>Method</th><th>It says</th><th>Right?</th></tr>'+row('Match square by square',px)+row('Compare three tallies',ft)+'</table></div>'+
+      '<div class="tblwrap"><table class="tbl"><tr><th>The three tallies</th><th>ink</th><th>upright edges</th><th>flat edges</th></tr><tr class="cur"><td>the new photo</td>'+f.map(v=>'<td class="num">'+v+'</td>').join('')+'</tr>'+
+      store.map(s=>'<tr><td>stored '+s.p+'</td>'+feats(s.g).map(v=>'<td class="num">'+v+'</td>').join('')+'</tr>').join('')+'</table></div>';
+    let h='';
+    if(S.all){ const r=nudgeScore(); h+=meter([[r.px+' of '+r.n,'square by square',r.px<r.n*0.8?'bad':'good'],[r.ft+' of '+r.n,'three tallies',r.ft===r.n?'good':'mid']])+said(false,'Every nudge, every product.','Each of the three products was nudged to all 25 positions within two squares. Matching square by square named '+r.px+' of the '+r.n+' correctly. The three tallies named '+r.ft+'.'); }
+    const wrong=PRODS.indexOf(px), right=PRODS.indexOf(S.p);
+    if(px!==S.p) h+=said(false,'Same '+S.p+', different row.','Square by square, this photo agrees with the stored '+px+' on '+ag[wrong]+' squares and with the stored '+S.p+' on only '+ag[right]+', so the model calls it a '+px+'. The tallies have not moved at all: '+f.join(', ')+'. That is what a good feature does.');
+    else if(S.dx||S.dy) h+=said(true,'This nudge it survives.','The '+S.p+' still agrees with its own stored photo on most squares, '+ag[right]+' of 100. Keep nudging, or try another product: the tallies stay at '+f.join(', ')+' wherever the '+S.p+' sits.');
+    else h+=said(true,'In the centre everything lines up.','The new photo is the stored photo, so it agrees on 100 of 100 squares. Real photos are never this tidy. Press an arrow.');
+    note.innerHTML=h; }
+  onSeg('ngP',k=>{ S.p=k; draw(); });
+  const mv=(dx,dy)=>()=>{ S.dx=Math.max(-2,Math.min(2,S.dx+dx)); S.dy=Math.max(-2,Math.min(2,S.dy+dy)); draw(); };
+  $('ngU').onclick=mv(0,-1); $('ngD').onclick=mv(0,1); $('ngL').onclick=mv(-1,0); $('ngR').onclick=mv(1,0); $('ngC').onclick=()=>{ S.dx=0; S.dy=0; draw(); };
+  $('ngAll').onclick=()=>{ S.all=true; draw(); };
+  draw();
+})();
+
+sorter({out:'myOut',ctl:'myCtl',note:'myNote',seed:23,unit:'STATEMENT',prompt:'true, or a myth?',
+ options:[{k:'t',label:'True'},{k:'m',label:'A myth'}],
+ items:[
+  {s:'A neural network works the way a brain does.',ok:['m'],why:'It borrowed the name and little else. A network is layers of small sums: multiply, add, bend, pass on. Nothing in it grows, sleeps or understands.'},
+  {s:'Deep means many layers, one after another, and nothing more.',ok:['t'],why:'That is the whole meaning. A network with two or three layers is shallow, one with dozens or hundreds is deep.'},
+  {s:'With enough layers, a network no longer needs much data.',ok:['m'],why:'It is the other way round. More layers mean more weights to set, and more weights need more examples before they settle on anything useful.'},
+  {s:'Nobody tells the first layer of a vision network to look for edges.',ok:['t'],why:'It starts with random weights. Corrected answers shape them, and edge detectors appear because edges are useful for almost every picture.'},
+  {s:'Deep learning is the best choice for any data, including a spreadsheet of orders.',ok:['m'],why:'On tabular data the columns are already good features. Simpler models, usually built from decision trees, match or beat deep networks there and train in seconds.'},
+  {s:'A stack of layers with no bend between them is no better than one layer.',ok:['t'],why:'Multiplying and adding, then multiplying and adding again, is still only multiplying and adding. The Why depth tab lets you watch six layers collapse into one line.'},
+  {s:'A deeper network is always more accurate.',ok:['m'],why:'Deeper is harder to train. For years, adding layers made results worse, because the blame faded before it reached the first layers. It took new tricks to fix.'},
+  {s:'You can start from a network someone else trained and adapt it with a few hundred of your own photos.',ok:['t'],why:'That is a pre-trained network. Its early layers already know edges and textures, so only the last layers have to learn your products.'},
+  {s:'A trained network can tell you why it gave an answer.',ok:['m'],why:'Its reasons are millions of weights, not sentences. Tools can highlight which squares mattered, but that is a hint, not an explanation.'},
+  {s:'Training is mostly one small sum repeated billions of times, which is why it runs on a GPU.',ok:['t'],why:'Each step is multiply and add. A graphics chip does thousands of those at once, which turns weeks into hours.'}],
+ done:'Ten statements sorted.',keeper:'A deep network is many layers of small sums whose weights are set by labelled examples. It is not a brain, it is not always the right tool, and it cannot explain itself. What it can do is learn features nobody knows how to write down.'});
+
+/* ================= WHY DEPTH ================= */
+/* one neuron against two layers on the edge question */
+(function(){ const out=$('xoOut'), ctl=$('xoCtl'), note=$('xoNote'); if(!out) return;
+  const S={mode:'one',a:1,b:1,c:-0.5,v1:0,v2:0,v3:0,brute:null};
+  function half(a,b,c,lo,hi){ const P=[[lo,lo],[hi,lo],[hi,hi],[lo,hi]], o=[], f=p=>a*p[0]+b*p[1]+c;
+    for(let i=0;i<4;i++){ const p=P[i], q=P[(i+1)%4], fp=f(p), fq=f(q); if(fp>0) o.push(p); if((fp>0)!==(fq>0)){ const k=fp/(fp-fq); o.push([p[0]+k*(q[0]-p[0]),p[1]+k*(q[1]-p[1])]); } } return o; }
+  function controls(){ const one=S.mode==='one';
+    ctl.innerHTML=lbl('who gets the job')+segs('xoM',[['one','one neuron'],['two','two layers']],S.mode)+
+      slide('xoA',one?'weight, left square':'weight on note A',-3,3,0.25,one?S.a:S.v1)+slide('xoB',one?'weight, right square':'weight on note B',-3,3,0.25,one?S.b:S.v2)+slide('xoC','bias',-3,3,0.25,one?S.c:S.v3)+
+      '<div style="margin-top:10px">'+(one?btn('xoBrute','&#9654; try every setting for me'):btn('xoShow','&#9654; show me one that works'))+'</div>';
+    onSeg('xoM',k=>{ S.mode=k; controls(); draw(); });
+    const set=(id,key)=>{ $(id).oninput=()=>{ S[key]=+$(id).value; draw(); }; };
+    set('xoA',one?'a':'v1'); set('xoB',one?'b':'v2'); set('xoC',one?'c':'v3');
+    if(one) $('xoBrute').onclick=()=>{ S.brute=bruteOne(); draw(); };
+    else $('xoShow').onclick=()=>{ S.v1=1; S.v2=1; S.v3=-0.5; controls(); draw(); }; }
+  function draw(){ const one=S.mode==='one', a=one?S.a:S.v1, b=one?S.b:S.v2, c=one?S.c:S.v3;
+    $('xoAO').textContent=num(a); $('xoBO').textContent=num(b); $('xoCO').textContent=num(c);
+    const rows=XCASES.map(k=>{ const h=hidEdge(k), x=one?k[0]:h[0], y=one?k[1]:h[1], tot=a*x+b*y+c, says=step01(tot); return {k,h,x,y,tot,says,ok:says===k[2]}; });
+    const score=rows.filter(r=>r.ok).length, lo=-0.45, hi=1.45, sx=v=>46+(v-lo)/(hi-lo)*240, sy=v=>262-(v-lo)/(hi-lo)*240;
+    const poly=half(a,b,c,lo,hi); let s='<rect x="46" y="22" width="240" height="240" rx="6" style="fill:var(--panel2);stroke:var(--line2)"/>';
+    if(poly.length>2) s+='<polygon points="'+poly.map(p=>sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join(' ')+'" style="fill:var(--teal);fill-opacity:.16;stroke:var(--teal);stroke-width:1.6"/>';
+    [0,1].forEach(v=>{ s+=tm(sx(v),278,v?(one?'1 dark':'1'):(one?'0 light':'0'))+tm(40,sy(v)+4,String(v),null,'end'); });
+    s+=tm(166,296,one?'left square':'note from hidden neuron A','var(--text)')+'<text x="14" y="142" text-anchor="middle" transform="rotate(-90 14 142)" style="'+MONO+';fill:var(--text)">'+(one?'right square':'note from hidden neuron B')+'</text>';
+    const seen={}; rows.forEach(r=>{ const key=r.x+','+r.y, n=seen[key]=(seen[key]||0)+1, cx=sx(r.x)+(n>1?16:0), cy=sy(r.y)-(n>1?16:0);
+      s+='<circle cx="'+cx+'" cy="'+cy+'" r="10" style="fill:'+(r.k[2]?'var(--teal)':'var(--panel)')+';stroke:var(--text);stroke-width:1.6"/><text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" style="font:700 11px ui-monospace,Menlo,monospace;fill:'+(r.ok?'var(--green)':'var(--red)')+'">'+(r.ok?'&#10003;':'&#10007;')+'</text>'; });
+    out.innerHTML=meter([[score+' of 4','cases right',score===4?'good':score===3?'mid':'bad']])+'<div class="mini">'+(poly.length>2?'shaded side: the neuron says yes':'nothing shaded: it says no everywhere')+' &middot; filled dot: the right answer is yes &middot; hollow dot: the right answer is no</div><div class="grids">'+fig('<svg viewBox="0 16 300 286" width="340" role="img" aria-label="The four cases as dots, with the side of the line where the neuron says yes shaded">'+s+'</svg>',one?'four dots, one per case. One straight line has to put both filled dots on the shaded side and both hollow dots outside it.':'the same four cases, placed by what hidden neurons A and B wrote. The two hollow cases now share one corner.')+'</div>'+
+      '<div class="tblwrap"><table class="tbl"><tr><th>left</th><th>right</th>'+(one?'':'<th>A</th><th>B</th>')+'<th>total</th><th>says</th><th>should say</th><th></th></tr>'+rows.map(r=>'<tr><td class="num">'+r.k[0]+'</td><td class="num">'+r.k[1]+'</td>'+(one?'':'<td class="num">'+r.h[0]+'</td><td class="num">'+r.h[1]+'</td>')+'<td class="num">'+num(r.tot)+'</td><td>'+(r.says?'edge':'no edge')+'</td><td>'+(r.k[2]?'edge':'no edge')+'</td><td style="color:var(--'+(r.ok?'green':'red')+')">'+(r.ok?'&#10003;':'&#10007;')+'</td></tr>').join('')+'</table></div>';
+    let h='';
+    if(one){ if(S.brute) h+=said(false,'Every setting tried.','All '+fmt(S.brute.n)+' combinations of the three dials, in steps of 0.25, were scored. The best any of them managed was '+S.brute.best+' of 4. This is not bad luck with the sliders: no straight line separates the two corners that should say edge from the two that should not.');
+      h+=said(score===4,score+' of 4.',score===3?'Three is the ceiling for one neuron. Whichever case you fix, another one flips. Press <b>try every setting for me</b>, then switch to <b>two layers</b>.':'One neuron draws one straight line, and the edge question needs yes at two opposite corners. Move the dials to reach 3, then try for 4.'); }
+    else h+=said(score===4,score+' of 4.',(score===4?'Solved, with the same kind of neuron that could not do it alone. ':'')+'Hidden neuron A says 1 only for dark then light, and B only for light then dark. In their notes both no-edge cases land on the same corner, 0 and 0, so one straight line now separates them from the rest.'+(score===4?' That is what a first layer is for: it redraws the problem so the next layer finds it easy.':' Set both weights above zero and the bias a little below, or press <b>show me one that works</b>.'));
+    note.innerHTML=h; }
+  controls(); draw();
+})();
+
+/* a stack with and without the bend */
+(function(){ const out=$('skOut'), ctl=$('skCtl'), note=$('skNote'); if(!out) return;
+  const SEEDS=[4,7,2,6,1], S={d:2,act:'none',si:0};
+  const folds=n=>{ const K=6000, f=[]; let last=null, g=null, py=stackRun(n,-3,'ramp'); for(let i=0;i<K;i++){ const y=stackRun(n,-3+6*(i+1)/K,'ramp'), sl=(y-py)*K/6; py=y; if(last!==null&&Math.abs(sl-last)>1e-6){ const x=-3+6*i/K; if(g&&i-g.i<=2){ g.i=i; g.b=x; } else { g={i:i,a:x,b:x}; f.push(g); } } last=sl; } return f.map(q=>(q.a+q.b)/2+3/K); };
+  ctl.innerHTML=slide('skD','layers',1,6,1,S.d)+lbl('the bend between layers')+segs('skA',[['none','off'],['ramp','ramp'],['s','S-curve']],S.act)+'<div>'+btn('skNew','&#8635; new weights')+'</div>';
+  function draw(){ $('skDO').textContent=S.d; const n=stackNet(S.d,SEEDS[S.si]), K=240, ys=[]; for(let i=0;i<=K;i++) ys.push(stackRun(n,-3+6*i/K,S.act));
+    let lo=Math.min.apply(null,ys), hi=Math.max.apply(null,ys); if(hi-lo<0.5){ const m=(hi+lo)/2; lo=m-0.25; hi=m+0.25; } const padY=(hi-lo)*0.08; lo-=padY; hi+=padY;
+    const sx=i=>50+i/K*560, sy=v=>232-(v-lo)/(hi-lo)*210;
+    let s='<rect x="50" y="22" width="560" height="210" rx="6" style="fill:var(--panel2);stroke:var(--line2)"/>'+(lo<0&&hi>0?seg1(50,sy(0),610,sy(0),'var(--line2)',1,'3 4'):'')+seg1(330,22,330,232,'var(--line2)',1,'3 4')+
+      '<polyline points="'+ys.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')+'" style="fill:none;stroke:var(--teal);stroke-width:2.4;stroke-linejoin:round"/>'+
+      tm(50,248,'−3')+tm(330,248,'0')+tm(610,248,'3')+tm(330,262,'the number fed in','var(--text)')+tm(44,30,num(hi,1),null,'end')+tm(44,232,num(lo,1),null,'end')+tm(330,14,'what comes out of the last layer','var(--text)');
+    const fd=S.act==='ramp'?folds(n):[], pieces=S.act==='s'?0:fd.length+1, ln=stackLine(n);
+    fd.forEach(x=>{ s+='<circle cx="'+(50+(x+3)/6*560).toFixed(1)+'" cy="'+sy(stackRun(n,x,'ramp')).toFixed(1)+'" r="3.2" style="fill:var(--amber);stroke:var(--panel2);stroke-width:1"/>'; });
+    out.innerHTML=meter([[S.d,plural(S.d,'layer').replace(/^\d+ /,''),''],[n.dials,'dials',''],[S.act==='s'?'none':pieces,S.act==='s'?'straight pieces: one smooth curve':'straight '+(pieces===1?'piece':'pieces'),S.act==='none'?'bad':'good']])+
+      '<div class="wide"><svg viewBox="0 0 640 268" role="img" aria-label="The output of the stack plotted against the number fed in" style="width:100%;height:auto;display:block">'+s+'</svg></div>'+
+      (S.act==='none'?'<div class="sum">all '+plural(S.d,'layer')+' together equal one line: <b>out = '+num(ln.a)+' &times; in '+(ln.b<0?'−':'+')+' '+num(Math.abs(ln.b))+'</b></div>':'');
+    note.innerHTML=S.act==='none'?said(false,plural(S.d,'layer')+', '+n.dials+' dials, one straight line.','With the bend off, every layer only multiplies and adds, so the whole stack equals a single line with two numbers in it: '+num(ln.a)+' and '+num(ln.b)+'. '+(S.d>1?'The other '+(n.dials-2)+' dials bought nothing. ':'')+'Press <b>new weights</b>: the line tilts, and it never bends.')
+      :S.act==='ramp'?said(true,pieces+' straight '+(pieces===1?'piece':'pieces')+' from '+plural(S.d,'layer')+'.','Each ramp neuron can put one fold in the line, and each new layer folds what the layer before already folded. One layer of three neurons can make at most 4 pieces. '+(pieces>4?'This stack makes '+pieces+', which no single layer of this width could.':'These weights use '+pieces+'; add layers or press <b>new weights</b> to see more.')+' Each orange dot marks one fold, and some sit too close together to tell apart. Random weights do not always use all the room they have.')
+      :said(true,'A smooth curve.','The S-curve bends everywhere instead of folding at points, so there are no straight pieces to count. The effect is the same: with a bend in place the stack is no longer one line, and more layers can make more complicated shapes.'); }
+  $('skD').oninput=()=>{ S.d=+$('skD').value; draw(); }; onSeg('skA',k=>{ S.act=k; draw(); }); $('skNew').onclick=()=>{ S.si=(S.si+1)%SEEDS.length; draw(); };
+  draw();
+})();
+
+/* four bends side by side */
+(function(){ const out=$('acOut'), ctl=$('acCtl'), note=$('acNote'); if(!out) return;
+  const S={z:1}, B=[['step','step',0,1],['s','S-curve (sigmoid)',0,1],['tanh','tanh',-1,1],['ramp','ramp (ReLU)',0,4]];
+  ctl.innerHTML=slide('acZ','the total',-4,4,0.1,S.z);
+  function draw(){ $('acZO').textContent=num(S.z,1);
+    const figs=B.map(b=>{ const f=ACT[b[0]], sl=SLOPE[b[0]](S.z), y=f(S.z), lo=b[2], hi=b[3], sx=v=>14+(v+4)/8*172, sy=v=>104-(v-lo)/(hi-lo)*84; let pts=[]; for(let i=0;i<=160;i++){ const x=-4+8*i/160; pts.push(sx(x).toFixed(1)+','+sy(f(x)).toFixed(1)); }
+      const dx=0.9, x1=S.z-dx, x2=S.z+dx, cl=v=>Math.max(lo-(hi-lo)*0.12,Math.min(hi+(hi-lo)*0.12,v));
+      const s='<rect x="14" y="14" width="172" height="96" rx="5" style="fill:var(--panel2);stroke:var(--line2)"/>'+seg1(sx(0),14,sx(0),110,'var(--line2)',1,'3 4')+(lo<0?seg1(14,sy(0),186,sy(0),'var(--line2)',1,'3 4'):'')+
+        '<polyline points="'+pts.join(' ')+'" style="fill:none;stroke:var(--teal);stroke-width:2.2"/>'+seg1(sx(x1),sy(cl(y-sl*dx)),sx(x2),sy(cl(y+sl*dx)),'var(--amber)',2)+'<circle cx="'+sx(S.z)+'" cy="'+sy(y)+'" r="4.5" style="fill:var(--amber);stroke:var(--panel);stroke-width:1.2"/>'+tm(14,124,'−4',null,'start')+tm(186,124,'4',null,'end');
+      return fig('<svg viewBox="0 0 200 128" width="200" role="img" aria-label="The '+b[1]+' curve with the current total marked">'+s+'</svg>','<b>'+b[1]+'</b>: out '+num(y)+', slope '+num(sl)); }).join('');
+    out.innerHTML='<div class="grids">'+figs+'</div><div class="tblwrap"><table class="tbl"><tr><th>Bend</th><th>out</th><th>slope here</th><th>so blame passing back is</th></tr>'+B.map(b=>{ const sl=SLOPE[b[0]](S.z); return '<tr><td>'+b[1]+'</td><td class="num">'+num(ACT[b[0]](S.z),3)+'</td><td class="num">'+num(sl,3)+'</td><td>'+(sl===0?'blocked':sl>=0.999?'passed whole':sl<0.05?'nearly all lost':'cut to '+pct(sl))+'</td></tr>'; }).join('')+'</table></div>';
+    const ss=SLOPE.s(S.z), big=Math.abs(S.z)>=3;
+    note.innerHTML=said(!big&&S.z>0,'At a total of '+num(S.z,1)+'.',(big?'Both smooth bends are saturated: the S-curve passes back only '+pct(ss)+' of the blame here and tanh '+pct(SLOPE.tanh(S.z))+'. A neuron parked out here barely learns. ':'The S-curve never passes back more than a quarter of the blame, and that best case is at a total of exactly 0. Here it passes '+pct(ss)+'. ')+(S.z>0?'The ramp passes all of it, however large the total. That one property is why it became the usual choice.':'Below zero the ramp passes none: the neuron is silent for this input, and learns nothing from it.')+' The step has no slope anywhere, which is why nothing built from steps can be trained this way.'); }
+  $('acZ').oninput=()=>{ S.z=+$('acZ').value; draw(); };
+  draw();
+})();
+
+/* ================= BLAME FLOWS BACKWARD ================= */
+/* one round of blame, sum by sum */
+(function(){ const out=$('bpOut'), ctl=$('bpCtl'), note=$('bpNote'); if(!out) return;
+  const PH=['ready','forward','how wrong','blame at the last layer','blame at the first layer','adjust'];
+  let S;
+  const reset=lr=>{ S={p:Object.assign({},BP0),q:null,lr:lr,ph:0,round:0,log:[]}; };
+  reset(0.1);
+  ctl.innerHTML=lbl('step size (changing it starts again)')+segs('bpLr',[[0.05,'0.05'],[0.1,'0.1'],[0.3,'0.3'],[0.5,'0.5']],0.1)+'<div class="segmented wrap">'+btn('bpNext','&#9654; next')+btn('bpFive','five more rounds')+btn('bpReset','&#8635; restart')+'</div><div id="bpLog"></div>';
+  const finish=()=>{ S.q=bpStep(S.p,S.lr); S.ph=5; const f=bpPass(S.q); S.log.push({r:S.round+1,y:f.y,loss:f.loss}); };
+  const begin=()=>{ S.p=S.q; S.q=null; S.round++; S.ph=1; };
+  function next(){ if(S.ph===5) begin(); else if(S.ph===4) finish(); else { S.ph++; if(S.ph===1&&!S.log.length){ const f=bpPass(S.p); S.log.push({r:0,y:f.y,loss:f.loss}); } } }
+  function draw(){ const p=S.p, f=bpPass(p), ph=S.ph, q=S.q, d3=v=>num(v,3);
+    const P={i:[62,130],A:[236,56],B:[236,204],o:[410,130],w:[524,130]};
+    const node=(k,title,val,col,sub)=>'<circle cx="'+P[k][0]+'" cy="'+P[k][1]+'" r="29" style="fill:var(--panel2);stroke:var(--'+col+');stroke-width:1.8"/>'+t(P[k][0],P[k][1]-(val==null?-4:4),title,SANS)+(val==null?'':tm(P[k][0],P[k][1]+13,val,'var(--text)'))+(sub?tm(P[k][0],P[k][1]+(k==='B'?48:-38),sub,'var(--orange)'):'');
+    const wire=(a,b,key,grad,gradOn)=>{ const x1=P[a][0]+29, y1=P[a][1], x2=P[b][0]-29, y2=P[b][1], mx=(x1+x2)/2, my=(y1+y2)/2, up=P[a][1]+P[b][1]<260, off=up?-9:17;
+      return seg1(x1,y1,x2,y2,'var(--wire)',1.6)+'<text x="'+mx+'" y="'+(my+off)+'" text-anchor="middle" style="'+MONO+';fill:'+(ph===5?'var(--green)':'var(--text)')+'">&times; '+d3(ph===5?q[key]:p[key])+(ph===5?' (was '+d3(p[key])+')':'')+'</text>'+(gradOn&&ph<5?tm(mx,my+off+(up?-13:13),'blame '+d3(grad),'var(--orange)'):''); };
+    const silentA=f.hA===0, silentB=f.hB===0;
+    const svg=wire('i','A','wA',f.gwA,ph>=4)+wire('i','B','wB',f.gwB,ph>=4)+wire('A','o','vA',f.gvA,ph>=3)+wire('B','o','vB',f.gvB,ph>=3)+seg1(P.o[0]+29,130,P.w[0]-29,130,'var(--wire)',1.4,'4 4')+
+      node('i','in','2','violet')+node('A','A',ph>=1?d3(f.hA):null,silentA&&ph>=1?'red':'teal',ph>=4&&ph<5?'blame '+d3(f.dA):'')+node('B','B',ph>=1?d3(f.hB):null,silentB&&ph>=1?'red':'blue',ph>=4&&ph<5?'blame '+d3(f.dB):'')+
+      node('o','answer',ph>=1?d3(ph===5?bpPass(q).y:f.y):null,'violet',ph>=3&&ph<5?'blame '+d3(f.dy):'')+node('w','wanted','1','green')+(ph>=2&&ph<5?tm(467,112,'error '+d3(f.err),'var(--orange)'):'');
+    const lines=ph===0?['Round '+(S.round+1)+'. The four dials are on the wires. Press <b>next</b> to send the 2 through.']
+      :ph===1?['A: 2 &times; '+d3(p.wA)+' = <b>'+d3(p.wA*BPX)+'</b>'+(silentA?', below zero, so the ramp passes on <b>0</b>':''),'B: 2 &times; '+d3(p.wB)+' = <b>'+d3(p.wB*BPX)+'</b>'+(silentB?', below zero, so the ramp passes on <b>0</b>':''),'answer: '+d3(p.vA)+' &times; '+d3(f.hA)+' + '+d3(p.vB)+' &times; '+d3(f.hB)+' = <b>'+d3(f.y)+'</b>']
+      :ph===2?['error: '+d3(f.y)+' − 1 = <b>'+d3(f.err)+'</b>','loss: '+d3(f.err)+' &times; '+d3(f.err)+' = <b>'+num(f.loss,5)+'</b>']
+      :ph===3?['blame on the answer: 2 &times; '+d3(f.err)+' = <b>'+d3(f.dy)+'</b>','blame on the dial from A: '+d3(f.dy)+' &times; '+d3(f.hA)+' = <b>'+d3(f.gvA)+'</b>','blame on the dial from B: '+d3(f.dy)+' &times; '+d3(f.hB)+' = <b>'+d3(f.gvB)+'</b>']
+      :ph===4?['blame on A: '+d3(f.dy)+' &times; '+d3(p.vA)+(silentA?' &times; slope 0':'')+' = <b>'+d3(f.dA)+'</b>','blame on B: '+d3(f.dy)+' &times; '+d3(p.vB)+(silentB?' &times; slope 0':'')+' = <b>'+d3(f.dB)+'</b>','blame on the dial into A: '+d3(f.dA)+' &times; 2 = <b>'+d3(f.gwA)+'</b>','blame on the dial into B: '+d3(f.dB)+' &times; 2 = <b>'+d3(f.gwB)+'</b>']
+      :[['vA','gvA','from A'],['vB','gvB','from B'],['wA','gwA','into A'],['wB','gwB','into B']].map(r=>'dial '+r[2]+': '+d3(p[r[0]])+' − '+S.lr+' &times; '+d3(f[r[1]])+' = <b>'+d3(q[r[0]])+'</b>').concat(['new answer: <b>'+d3(bpPass(q).y)+'</b>, new loss <b>'+num(bpPass(q).loss,5)+'</b>']);
+    out.innerHTML='<div class="lbl2">round '+(S.round+1)+' &middot; '+(ph?'step '+ph+' of 5: ':'')+PH[ph]+'</div><div class="wide"><svg viewBox="0 0 580 262" role="img" aria-label="One input, two hidden neurons A and B, one answer and the wanted answer, with the weight on every wire" style="width:100%;height:auto;display:block">'+svg+'</svg></div><div class="sum">'+lines.join('<br>')+'</div>';
+    $('bpNext').innerHTML=ph===5?'&#9654; next round':'&#9654; next';
+    const lg=S.log.slice(-7);
+    $('bpLog').innerHTML=lg.length?'<div class="tblwrap"><table class="tbl"><tr><th>after round</th><th>answer</th><th>loss</th></tr>'+lg.map((r,i)=>'<tr'+(i===lg.length-1?' class="cur"':'')+'><td class="num">'+r.r+'</td><td class="num">'+num(r.y,5)+'</td><td class="num">'+num(r.loss,5)+'</td></tr>').join('')+'</table></div>':'';
+    const now=ph===5?bpPass(q):f, dead=now.hA===0&&now.hB===0, last=S.log[S.log.length-1], prev=S.log[S.log.length-2];
+    let h;
+    if(dead&&ph>=1) h='<div class="lzbad"><b>Both hidden neurons have gone silent.</b> The step was too big: the dials swung so far that both totals are below zero. A ramp neuron below zero passes on 0 and has a slope of 0, so no blame reaches the dials behind it. The answer is 0 and will stay 0 however many rounds you run. Press <b>restart</b> and choose a smaller step size.</div>';
+    else if(ph===0) h=said(false,'Nothing has moved yet.','The input is 2 and the right answer is 1. Read the four dials on the wires, then press <b>next</b>.');
+    else if(ph===1) h=said(false,'Forward.','Each hidden neuron multiplies the input by its dial. The answer neuron multiplies each note by its own dial and adds them. It says '+d3(f.y)+'.');
+    else if(ph===2) h=said(false,'How wrong.','The error is the answer minus what was wanted. Multiplying it by itself gives the loss: one number that is never negative and punishes big misses hardest.');
+    else if(ph===3) h=said(false,'Blame at the last layer.','A blame of '+d3(f.dy)+' on the answer means: raise the answer a little and the loss falls. Each dial into the answer gets that blame times the note on its wire, so the dial from A, which carried the larger note, gets more.');
+    else if(ph===4) h=said(false,'Blame at the first layer.','Each hidden neuron gets the answer&rsquo;s blame times the dial on its wire: whoever was counted more is blamed more. Its own dial then gets that times the input. Nothing new was needed, only the numbers from the step before.');
+    else h=said(last.loss<prev.loss,'Every dial moved by '+S.lr+' of its blame.','The answer went from '+num(prev.y,3)+' to '+num(last.y,3)+' and the loss from '+num(prev.loss,5)+' to '+num(last.loss,5)+'. '+(last.loss<prev.loss?(last.loss<0.0001?'It has all but arrived. A real network does this with millions of dials and thousands of examples.':'Closer. Press <b>next round</b> or <b>five more rounds</b>.'):'The loss went up: the step carried the dials past the best setting and out the other side. A smaller step size would have landed closer.'));
+    note.innerHTML=h; }
+  $('bpNext').onclick=()=>{ next(); draw(); };
+  $('bpFive').onclick=()=>{ if(!S.log.length){ const f=bpPass(S.p); S.log.push({r:0,y:f.y,loss:f.loss}); } for(let i=0;i<5;i++){ if(S.ph===5) begin(); finish(); } draw(); };
+  $('bpReset').onclick=()=>{ reset(S.lr); draw(); };
+  onSeg('bpLr',k=>{ reset(+k); draw(); });
+  draw();
+})();
+
+/* how much blame survives a tall line */
+const partIn=r=>{ if(r>=0.5&&r<=2) return 'about all of it'; if(r>2) return 'about '+num(r,1)+' times as much'; const x=1/r, U=[[1e21,'billion trillion'],[1e18,'million trillion'],[1e15,'thousand trillion'],[1e12,'trillion'],[1e9,'billion'],[1e6,'million']];
+  for(const u of U) if(x>=u[0]){ const v=x/u[0]; return '1 part in '+(v>=100?fmt(v):+v.toPrecision(2))+' '+u[1]; }
+  return '1 part in '+(x>=100?fmt(+x.toPrecision(2)):+x.toPrecision(2)); };
+(function(){ const out=$('vgOut'), ctl=$('vgCtl'), note=$('vgNote'); if(!out) return;
+  const S={D:10,mode:'s',seed:1};
+  ctl.innerHTML=slide('vgD','layers',2,30,1,S.D)+lbl('the bend, and the wiring')+segs('vgM',[['s','S-curve'],['ramp','ramp'],['skip','S-curve with side roads']],S.mode)+'<div>'+btn('vgNew','&#8635; new weights')+'</div>';
+  const tickName=e=>{ const g=Math.floor(-e/3), lead=['1','10','100'][(-e)%3], nm=['','thousand','million','billion','trillion','thousand trillion','million trillion','billion trillion','trillion trillion'][g]; return '1 in '+lead+' '+nm; };
+  const TICK={0:'all of it','-1':'1 in 10','-2':'1 in 100','-3':'1 in 1,000','-4':'1 in 10,000','-5':'1 in 100,000','-6':'1 in a million','-9':'1 in a billion','-12':'1 in a trillion','-15':'1 in a thousand trillion','-18':'1 in a million trillion','-21':'1 in a billion trillion',1:'10 times',2:'100 times',3:'1,000 times'};
+  function draw(){ $('vgDO').textContent=S.D; const v=vanish(S.D,S.mode==='ramp'?'ramp':'s',S.mode==='skip',S.seed).slice(0,S.D), lg=v.map(x=>Math.log10(Math.max(x,1e-30)));
+    let lo=Math.floor(Math.min.apply(null,lg.concat([0])))-0, hi=Math.max(1,Math.ceil(Math.max.apply(null,lg))); if(lo>-2) lo=-2; const stepT=hi-lo>8?3:1; if(stepT===3) lo=Math.floor(lo/3)*3;
+    const X0=150, X1=628, Y0=24, Y1=236, sy=e=>Y0+(hi-e)/(hi-lo)*(Y1-Y0), bw=(X1-X0)/S.D;
+    let s='<rect x="'+X0+'" y="'+Y0+'" width="'+(X1-X0)+'" height="'+(Y1-Y0)+'" rx="5" style="fill:var(--panel2);stroke:var(--line2)"/>';
+    for(let e=hi;e>=lo;e--){ if((e%stepT)!==0&&e!==0) continue; s+=seg1(X0,sy(e),X1,sy(e),e===0?'var(--muted)':'var(--line2)',1,e===0?'':'3 4')+tm(X0-8,sy(e)+4,TICK[e]||tickName(e),e===0?'var(--text)':null,'end'); }
+    v.forEach((x,i)=>{ const y=sy(lg[i]), y0=sy(0), top=Math.min(y,y0), hgt=Math.max(2,Math.abs(y-y0)); s+='<rect x="'+(X0+i*bw+bw*0.14).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+(bw*0.72).toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="2" style="fill:var(--'+(i===0?'amber':'teal')+');fill-opacity:'+(i===0?1:.75)+'"/>'; });
+    s+=tm(X0+bw/2,252,'layer 1','var(--amber)',S.D>12?'start':'middle')+tm(X1-bw/2,252,'layer '+S.D,null,S.D>12?'end':'middle')+tm((X0+X1)/2,266,'the blame sets out from the answer, on the right, and travels left','var(--text)');
+    const r=v[0];
+    out.innerHTML=meter([[cap(partIn(r)),'of the blame reaches layer 1',r<0.01?'bad':r<0.5||r>4?'mid':'good']])+'<div class="wide"><svg viewBox="0 0 640 272" role="img" aria-label="How much of the blame reaches each layer, on a scale where each line down is ten or a thousand times less" style="width:100%;height:auto;display:block">'+s+'</svg></div>';
+    note.innerHTML=S.mode==='s'?said(false,plural(S.D,'layer')+' of S-curves.','The blame is cut at every layer on the way back, because the slope of the S-curve is never more than a quarter. What reaches the first layer is '+partIn(r)+'. '+(r<1e-4?'That first layer is the one that should be learning edges. With this little to go on, its dials hardly move, and everything above it is built on random notes.':'Drag <b>layers</b> up and watch the amber bar fall away.'))
+      :S.mode==='ramp'?said(r>=0.1&&r<=10,plural(S.D,'layer')+' of ramps.','Where a ramp neuron is active its slope is exactly 1, so blame passes through whole, and where it is silent none passes. What reaches the first layer here is '+partIn(r)+'. '+(r>2?'It has grown on the way, which is the opposite fault, the exploding gradient. ':r<0.5?'Some has been lost, though nothing like the S-curve&rsquo;s loss. ':'')+'It wanders with the weights, so press <b>new weights</b>, but it stays within reach of 1 instead of falling off a cliff.')
+      :said(true,plural(S.D,'layer')+' with side roads.','Each layer now adds its work to a copy of its input that goes around it. On the way back the blame takes the same side road, so it does not depend on the slope at all. What reaches the first layer is '+partIn(r)+', and it stays that way at 30 layers. This is the idea that let stacks grow to hundreds of layers.'); }
+  $('vgD').oninput=()=>{ S.D=+$('vgD').value; draw(); }; onSeg('vgM',k=>{ S.mode=k; draw(); }); $('vgNew').onclick=()=>{ S.seed=S.seed%6+1; draw(); };
+  draw();
+})();
+
+/* ================= SEEING ================= */
+/* what the first inspector writes for each stored product, drawn once */
+(function(){ const el=$('feOut'); if(!el) return;
+  el.innerHTML=PRODS.map(p=>{ const g=photo(p,0,0), f=feats(g), v=edgeMap(g,FILT.v), h=edgeMap(g,FILT.h);
+    return '<div class="lbl2">the '+p+'</div><div class="grids">'+fig(grid(g,{c:12,label:'the stored photo of the '+p}),'the photo: '+f[0]+' inked squares')+fig(grid(v,{c:10,heat:1,max:3,label:'the upright-edge map of the '+p}),'upright edges, total <b>'+f[1]+'</b>')+fig(grid(h,{c:10,heat:1,max:3,label:'the flat-edge map of the '+p}),'flat edges, total <b>'+f[2]+'</b>')+'</div>'; }).join('')+
+    '<div class="simnote"><b>How to read it.</b> A darker square in a map means a stronger edge at that spot. The maps are a little larger than the photos because a blank margin is added first, so nothing falls off the frame. The totals are the tallies from the first tab.</div>';
+})();
+
+/* slide a three by three filter over the photo */
+(function(){ const out=$('cvOut'), ctl=$('cvCtl'), note=$('cvNote'); if(!out) return;
+  const NAMES={v:'upright edges',h:'flat edges',blur:'blur',sharp:'sharpen',own:'my own'}, S={p:'shoe',f:'v',k:FILT.v.map(r=>r.slice()),pos:0,timer:null};
+  ctl.innerHTML=lbl('the photo')+segs('cvP',PRODS.map(p=>[p,p]),S.p)+lbl('the filter')+segs('cvF',Object.keys(NAMES).map(k=>[k,NAMES[k]]),S.f)+lbl('its nine numbers: click one to change it')+'<div class="fpad" id="cvPad"></div>'+
+    '<div class="segmented wrap" style="margin-top:12px">'+btn('cvOne','one square')+btn('cvRun','&#9654; run')+btn('cvAll','fill it all')+btn('cvZero','&#8635; start again')+'</div>';
+  const stop=()=>{ if(S.timer){ clearInterval(S.timer); S.timer=null; } };
+  function pad9(){ $('cvPad').innerHTML=S.k.map((r,i)=>r.map((v,j)=>'<button type="button" class="'+(v<0?'neg':v>0?'pos':'')+'" data-i="'+i+'" data-j="'+j+'" aria-label="filter number, row '+(i+1)+', column '+(j+1)+': '+v+'">'+num(v,0)+'</button>').join('')).join('');
+    $$('#cvPad button').forEach(b=>b.onclick=()=>{ stop(); const i=+b.dataset.i, j=+b.dataset.j, v=S.k[i][j]; S.k[i][j]=v===-1?0:v===0?1:-1; S.f='own'; S.pos=64; $$('#cvF .seg').forEach(x=>x.classList.toggle('on',x.dataset.k==='own')); pad9(); draw(); }); }
+  function draw(){ const g=photo(S.p,0,0), o=conv(g,S.k), i=Math.max(0,S.pos-1), wx=i%8, wy=i/8|0;
+    let sum='press <b>one square</b> to lay the filter on the top-left corner and work out the first sum';
+    if(S.pos>0){ const rows=[]; for(let a=0;a<3;a++){ const ts=[]; for(let b=0;b<3;b++) ts.push(g[wy+a][wx+b]+'&times;'+num(S.k[a][b],0)); rows.push('('+ts.join(' + ')+')'); } sum='row '+(wy+1)+', column '+(wx+1)+':<br>'+rows.join(' + ')+' = <b>'+num(o[wy][wx],0)+'</b>'; }
+    out.innerHTML='<div class="grids">'+fig(grid(g,{c:23,win:[wx,wy],label:'the photo of the '+S.p+', with the three by three window outlined'}),'the photo, 10 by 10. The amber outline is the window under the filter.')+fig(grid(o,{c:28,heat:1,nums:1,upto:S.pos,mark:S.pos>0?[wx,wy]:null,fs:11,label:'the feature map, one sum per window position'}),'the feature map, 8 by 8: one sum for each place the window fits. '+S.pos+' of 64 filled.')+'</div><div class="sum">'+sum+'</div>';
+    $('cvRun').innerHTML=S.timer?'&#10074;&#10074; pause':'&#9654; run';
+    let h;
+    if(S.pos<64) h=said(false,S.pos?'Sum '+S.pos+' of 64.':'Nine numbers, one sum.','Each square under the window is multiplied by the filter number lying on it, and the nine results are added. Inked squares count as 1 and blank ones as 0. The same nine numbers are used at every position, which is the point.');
+    else { const flat=o.reduce((a,r)=>a.concat(r),[]), mx=Math.max.apply(null,flat), mn=Math.min.apply(null,flat), tot=sumAbs(o), ksum=S.k.reduce((a,r)=>a+r.reduce((b,v)=>b+v,0),0);
+      const what=S.f==='v'?'This filter subtracts the left column from the right, so it answers one question: does the ink start or stop as you move sideways? Flat stretches score 0. Ignoring the signs, the sums add up to '+tot+', the upright-edge tally from the first tab.'
+        :S.f==='h'?'This filter subtracts the top row from the bottom, so it marks where ink starts or stops as you move down. Ignoring the signs, the sums add up to '+tot+', the flat-edge tally from the first tab.'
+        :S.f==='blur'?'Nine ones: every sum counts the inked squares under the window, from 0 to 9. Sharp outlines turn into slopes, which is what blurring is.'
+        :S.f==='sharp'?'Five times the middle square, minus its four neighbours. Squares deep inside the ink score low, squares on a corner or an outline score high, so the outline stands out.'
+        :'Your own filter. Its nine numbers add up to '+num(ksum,0)+': '+(ksum===0?'a filter that adds up to 0 ignores flat areas and answers only where the picture changes.':'a filter that does not add up to 0 also responds to plain ink, not only to changes.');
+      h=said(true,'The whole map: sums from '+num(mn,0)+' to '+num(mx,0)+'.',what+' Teal squares are positive sums, orange ones negative.'); }
+    note.innerHTML=h; }
+  const setF=k=>{ stop(); S.f=k; if(k!=='own') S.k=FILT[k].map(r=>r.slice()); S.pos=64; pad9(); draw(); };
+  onSeg('cvP',k=>{ stop(); S.p=k; S.pos=64; draw(); }); onSeg('cvF',setF);
+  $('cvOne').onclick=()=>{ stop(); S.pos=S.pos>=64?1:S.pos+1; draw(); };
+  $('cvAll').onclick=()=>{ stop(); S.pos=64; draw(); };
+  $('cvZero').onclick=()=>{ stop(); S.pos=0; draw(); };
+  $('cvRun').onclick=()=>{ if(S.timer){ stop(); draw(); return; } if(calm()){ S.pos=64; draw(); return; } if(S.pos>=64) S.pos=0; S.timer=setInterval(()=>{ S.pos++; if(S.pos>=64) stop(); draw(); },90); draw(); };
+  pad9(); draw();
+})();
+
+/* pooling: one number per block, before and after a nudge */
+(function(){ const out=$('plOut'), ctl=$('plCtl'), note=$('plNote'); if(!out) return;
+  const S={p:'shoe',n:'1,0',k:1,mode:'max'}, KS=[[1,'no pooling'],[2,'2 by 2'],[4,'4 by 4'],[12,'whole map']], NS=[['1,0','1 right'],['1,1','1 right, 1 down'],['2,0','2 right']];
+  ctl.innerHTML=lbl('the photo')+segs('plP',PRODS.map(p=>[p,p]),S.p)+lbl('the nudge')+segs('plN',NS,S.n)+lbl('block size')+segs('plK',KS,S.k)+lbl('keep which number from each block')+segs('plM',[['max','the strongest'],['avg','the average']],S.mode);
+  function draw(){ const d=S.n.split(',').map(Number), a=edgeMap(photo(S.p,0,0),FILT.v), b=edgeMap(photo(S.p,d[0],d[1]),FILT.v), pa=poolK(a,S.k,S.mode), pb=poolK(b,S.k,S.mode), all=KS.map(k=>overlap(poolK(a,k[0],S.mode),poolK(b,k[0],S.mode))), cur=all[KS.findIndex(k=>k[0]===S.k)], n=pa.length;
+    const g=(m,l)=>grid(m,{c:204/n,heat:1,max:3,nums:n<=6,dp:S.mode==='max'?0:1,fs:n<=3?16:11,label:l});
+    out.innerHTML=meter([[pct(cur),'overlap before and after the nudge',cur>0.8?'good':cur>0.55?'mid':'bad'],[n*n,n*n===1?'number kept, of 144':'numbers kept, of 144','']])+'<div class="grids">'+fig(g(pa,'the pooled edge notes before the nudge'),'before the nudge')+fig(g(pb,'the pooled edge notes after the nudge'),'after: the '+S.p+' moved '+NS.find(x=>x[0]===S.n)[1])+'</div>'+
+      '<div class="tblwrap"><table class="tbl"><tr><th>Block</th><th>numbers kept</th><th>overlap</th><th>what is known about where</th></tr>'+KS.map((k,i)=>'<tr'+(k[0]===S.k?' class="cur"':'')+'><td>'+k[1]+'</td><td class="num">'+(144/(k[0]*k[0]))+'</td><td class="num">'+pct(all[i])+'</td><td>'+['the exact square','which block of 4 squares','which block of 16 squares','nothing: only whether it was there'][i]+'</td></tr>').join('')+'</table></div>';
+    const rising=all.every((v,i)=>!i||v>=all[i-1]-1e-9);
+    note.innerHTML=S.k===1?said(false,'No pooling: '+pct(cur)+' overlap.','The same '+S.p+', moved '+NS.find(x=>x[0]===S.n)[1]+', and the edge notes share only '+pct(cur)+' of their ink. The next inspector would see what looks like a different product. Choose a block size.')
+      :said(cur>all[0],KS.find(k=>k[0]===S.k)[1]+': '+pct(cur)+' overlap, up from '+pct(all[0])+'.','Each block reports '+(S.mode==='max'?'its strongest edge':'its average')+', so an edge that moves but stays inside its block changes nothing. '+(S.k===12?'With one block for the whole map the notes are identical wherever the product sits, and nothing at all is known about where it was.':'The price is in the last column: the next inspector no longer knows exactly where the edge was.')+(rising?'':' Bigger is not better at every step for this photo: read the table.')+(S.mode==='avg'?' Averaging smears a strong edge across its block, so try <b>the strongest</b> and compare.':'')); }
+  onSeg('plP',k=>{ S.p=k; draw(); }); onSeg('plN',k=>{ S.n=k; draw(); }); onSeg('plK',k=>{ S.k=+k; draw(); }); onSeg('plM',k=>{ S.mode=k; draw(); });
+  draw();
+})();
+
+/* count the dials: every square to every neuron, against one small filter reused */
+(function(){ const out=$('pmOut'), ctl=$('pmCtl'), note=$('pmNote'); if(!out) return;
+  const S={side:28,u:64,ch:1};
+  ctl.innerHTML=slide('pmS','photo side, in squares',8,256,4,S.side)+slide('pmU','neurons, or filters',8,256,8,S.u)+lbl('the photo is')+segs('pmC',[[1,'grey: 1 channel'],[3,'colour: 3 channels']],S.ch);
+  function draw(){ $('pmSO').textContent=S.side; $('pmUO').textContent=S.u; const fc=fcDials(S.side,S.ch,S.u), cv=convDials(3,S.ch,S.u), ratio=fc/cv, L=v=>Math.log10(v)/8.2*420;
+    const bar=(y,v,col,name)=>tm(8,y+15,name,'var(--text)','start')+'<rect x="170" y="'+y+'" width="'+L(v).toFixed(1)+'" height="22" rx="4" style="fill:var(--'+col+')"/>'+tm(178+L(v),y+15,fmt(v),'var(--text)','start');
+    out.innerHTML=meter([[fmt(fc),'dials, every square to every neuron','bad'],[fmt(cv),'dials, small filters reused','good'],[fmt(ratio)+' times','as many','']])+
+      '<div class="wide"><svg viewBox="0 0 680 86" role="img" aria-label="Two bars comparing the number of dials, on a scale where each step is ten times more" style="width:100%;height:auto;display:block">'+bar(8,fc,'orange','fully connected')+bar(44,cv,'teal','convolutional')+tm(170,82,'each step along this scale is ten times more',null,'start')+'</svg></div>'+
+      '<div class="sum">fully connected: '+S.side+' &times; '+S.side+' squares &times; '+S.ch+' &times; '+S.u+' neurons + '+S.u+' biases = <b>'+fmt(fc)+'</b><br>convolutional: 3 &times; 3 squares &times; '+S.ch+' &times; '+S.u+' filters + '+S.u+' biases = <b>'+fmt(cv)+'</b><br>each filter is reused at '+(S.side-2)+' &times; '+(S.side-2)+' = <b>'+fmt((S.side-2)*(S.side-2))+'</b> positions</div>';
+    note.innerHTML=said(true,'The photo grew. The filters did not.','A filter is nine numbers per channel whatever the size of the photo, so the convolutional count depends only on how many filters there are. The fully connected count grows with the area of the photo: at '+S.side+' squares a side it needs '+fmt(ratio)+' times as many dials. Every dial has to be set from examples, so fewer dials means fewer labelled photos needed, and a filter that learns an edge in one corner knows it in every corner.'); }
+  $('pmS').oninput=()=>{ S.side=+$('pmS').value; draw(); }; $('pmU').oninput=()=>{ S.u=+$('pmU').value; draw(); }; onSeg('pmC',k=>{ S.ch=+k; draw(); });
+  draw();
+})();
+
+/* ================= SEQUENCES ================= */
+/* one running note along a review, against looking back at every word */
+(function(){ const out=$('rnOut'), ctl=$('rnCtl'), note=$('rnNote'); if(!out) return;
+  const S={r:'early',w:0.5,mode:'note'}, VN={'1':'a happy customer','-1':'an unhappy customer','0':'cannot tell'};
+  ctl.innerHTML=lbl('the review')+segs('rnR',REVIEWS.map(r=>[r.k,r.name]),S.r,'col')+slide('rnW','carry',0.2,2,0.1,S.w)+lbl('how it reads')+segs('rnM',[['note','one running note'],['look','look back at every word']],S.mode);
+  const hits=w=>REVIEWS.filter(r=>{ const ws=r.s.split(' '), h=noteRun(ws,w,-1); return verdict(h[h.length-1])===r.truth; }).length;
+  function draw(){ $('rnWO').textContent=num(S.w,1); $('rnW').disabled=S.mode==='look'; const R=REVIEWS.find(r=>r.k===S.r), ws=R.s.split(' '), n=ws.length;
+    if(S.mode==='note'){ const hs=noteRun(ws,S.w,-1), ef=noteEffect(ws,S.w), fin=hs[n-1], v=verdict(fin), ok=v===R.truth, sx=i=>46+i*(580/(n-1)), sy=h=>100-h*72;
+      let s='<rect x="30" y="20" width="612" height="160" rx="5" style="fill:var(--panel2);stroke:var(--line2)"/><rect x="30" y="'+sy(0.2)+'" width="612" height="'+(sy(-0.2)-sy(0.2))+'" style="fill:var(--amber);fill-opacity:.12"/>'+seg1(30,sy(0),642,sy(0),'var(--line2)',1,'3 4')+tm(26,sy(1)+4,'1',null,'end')+tm(26,sy(-1)+4,'−1',null,'end')+tm(26,sy(0)+4,'0',null,'end')+
+        tm(636,sy(0.2)-4,'happy above','var(--green)','end')+tm(636,sy(-0.2)+13,'unhappy below','var(--red)','end')+
+        '<polyline points="'+hs.map((h,i)=>sx(i).toFixed(1)+','+sy(h).toFixed(1)).join(' ')+'" style="fill:none;stroke:var(--teal);stroke-width:2.2"/>';
+      ws.forEach((wd,i)=>{ const sc=WORDSCORE[wd]||0; s+='<circle cx="'+sx(i)+'" cy="'+sy(hs[i])+'" r="'+(sc?5:3)+'" style="fill:var(--'+(sc>0?'green':sc<0?'red':'teal')+')"/>'+tm(sx(i),i%2?208:195,esc(wd),sc>0?'var(--green)':sc<0?'var(--red)':null); });
+      out.innerHTML=meter([[num(fin,3),'the note after the last word',ok?'good':'bad'],[cap(VN[v]),'its verdict; in truth, '+VN[R.truth],ok?'good':'bad'],[hits(S.w)+' of 4','reviews right at this carry','']])+
+        '<div class="wide"><svg viewBox="0 0 660 214" role="img" aria-label="The running note after each word of the review" style="width:100%;height:auto;display:block">'+s+'</svg></div>'+
+        '<div class="chips">'+ws.map((wd,i)=>{ const sc=WORDSCORE[wd]||0; return '<span class="'+(sc>0?'up':sc<0?'dn':'')+'">'+esc(wd)+'<small>'+(sc?'word '+num(sc,0)+' &middot; ':'')+'note '+num(hs[i])+(sc?' &middot; moves the end by '+num(ef[i],3):'')+'</small></span>'; }).join('')+'</div>';
+      const big=ws.map((wd,i)=>({wd,i,e:ef[i]})).filter(x=>WORDSCORE[x.wd]);
+      note.innerHTML=ok?said(true,'Right: '+VN[v]+'.','At a carry of '+num(S.w,1)+' the note still holds what matters by the last word. '+big.map(x=>'Taking out <i>'+esc(x.wd)+'</i> would move the final note by '+num(x.e,3)+'.').join(' ')+' Now try the other reviews at this same carry: it is right on '+hits(S.w)+' of 4.')
+        :'<div class="lzbad"><b>Wrong: it says '+VN[v]+'.</b> '+(S.w<1?'The carry is below 1, so the note shrinks at every plain word. '+big.map(x=>'<i>'+esc(cap(x.wd))+'</i> was word '+(x.i+1)+' of '+n+', and by the end it moves the final note by only '+num(x.e,3)+'.').join(' ')+' The early part of the review has been forgotten.':'The carry is so high that the note locks onto the first strong word and nothing later can move it. '+big.map(x=>'<i>'+esc(cap(x.wd))+'</i>, word '+(x.i+1)+', moves the final note by '+num(x.e,3)+'.').join(' '))+' The carry has to be tuned: only a middle band gets all four reviews, and this one is right on '+hits(S.w)+' of 4.</div>'; }
+    else { const L=lookBack(ws), v=verdict(L.v), ok=v===R.truth, all=REVIEWS.filter(r=>verdict(lookBack(r.s.split(' ')).v)===r.truth).length;
+      out.innerHTML=meter([[num(L.v,3),'the weighted total',ok?'good':'bad'],[cap(VN[v]),'its verdict; in truth, '+VN[R.truth],ok?'good':'bad'],[all+' of 4','reviews right','']])+
+        '<div class="chips">'+ws.map((wd,i)=>{ const sc=WORDSCORE[wd]||0; return '<span class="'+(sc>0?'up':sc<0?'dn':'')+'" style="opacity:'+(0.45+0.55*Math.min(1,L.w[i]*4)).toFixed(2)+'">'+esc(wd)+'<small>weight '+pct(L.w[i])+'</small></span>'; }).join('')+'</div>'+
+        '<div class="sum">every word is given a weight, and the weights add up to 100%. The verdict is each word&rsquo;s score times its weight, added up: <b>'+num(L.v,3)+'</b></div>';
+      note.innerHTML=said(ok,'Nothing is carried, so nothing is forgotten.','Each word is read directly, wherever it sits, and the strong words are given most of the weight. A complaint in the first word counts exactly as much as one in the last. There is no carry to tune, which is why the slider is switched off, and it is right on '+all+' of 4. This is attention, shown here with fixed weights; a real network learns them.'); } }
+  onSeg('rnR',k=>{ S.r=k; draw(); }); onSeg('rnM',k=>{ S.mode=k; draw(); }); $('rnW').oninput=()=>{ S.w=+$('rnW').value; draw(); };
+  draw();
+})();
+
+/* ================= MAKING IT TRAIN ================= */
+/* dropout: where the weight goes when notes are blanked at random */
+(function(){ const out=$('drOut'), ctl=$('drCtl'), note=$('drNote'); if(!out) return;
+  const RATES=[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8], RUNS=RATES.map(dropTrain), S={i:0};
+  ctl.innerHTML=slide('drP','dropout',0,80,10,0)+'<div id="drBars"></div>';
+  function draw(){ const r=RUNS[S.i], base=RUNS[0], best=RUNS.reduce((a,b)=>b.te>a.te?b:a), mx=Math.max.apply(null,r.w.map(Math.abs)); $('drPO').textContent=pct(RATES[S.i]);
+    out.innerHTML=meter([[r.tr+' of '+r.ntr,'training photos right','good'],[r.te+' of '+r.nte,'new photos right ('+pct(r.te/r.nte)+')',r.te/r.nte>0.8?'good':r.te/r.nte>0.72?'mid':'bad'],[pct(r.share),'of all the weight is on the shortcut',r.share>0.33?'bad':'mid']])+
+      '<div class="lbl2">how much the last inspector counts each note</div>'+r.w.map((w,j)=>'<div class="wb'+(j===6?' cut':'')+'"><span>'+(j===6?'grey table':'honest note '+(j+1))+'</span><i><b style="width:'+(Math.abs(w)/mx*100).toFixed(1)+'%"></b></i><em>'+num(w)+'</em></div>').join('');
+    const W=380, bw=32, gx=j=>12+j*40, sy=v=>150-(v-200)/200*120;
+    $('drBars').innerHTML='<div class="lbl2">new photos right, at every dropout setting</div><svg viewBox="0 0 '+W+' 190" role="img" aria-label="New photos named correctly at each dropout setting" style="width:100%;height:auto;display:block">'+RUNS.map((q,j)=>'<rect x="'+gx(j)+'" y="'+sy(q.te).toFixed(1)+'" width="'+bw+'" height="'+(150-sy(q.te)).toFixed(1)+'" rx="3" style="fill:var(--'+(j===S.i?'amber':'teal')+');fill-opacity:'+(j===S.i?1:.6)+'"/>'+tm(gx(j)+bw/2,sy(q.te)-6,String(q.te),'var(--text)')+tm(gx(j)+bw/2,168,pct(RATES[j]))).join('')+tm(W/2,186,'dropout','var(--text)')+'</svg>';
+    note.innerHTML=S.i===0?'<div class="lzbad"><b>Perfect in training, '+pct(r.te/r.nte)+' on new photos.</b> With every note always present, the cheapest way to be right in training is to lean on the grey table, which carries '+pct(r.share)+' of all the weight. In customer photos the table says nothing, so that weight is pure noise. Drag <b>dropout</b> up.</div>'
+      :said(r.te>base.te,'Dropout '+pct(RATES[S.i])+': '+r.te+' of '+r.nte+' on new photos, against '+base.te+' with none.','On every round a random '+pct(RATES[S.i])+' of the notes are blanked, the shortcut included, so the inspector cannot count on any one of them and has to spread its weight across the honest notes. The shortcut&rsquo;s share is '+pct(r.share)+', down from '+pct(base.share)+'. '+(RATES[S.i]>=0.7?'This is too much: so many notes are missing that there is little left to learn from, and the score falls back from its best of '+best.te+'.':'Training stays at '+r.tr+' of '+r.ntr+' throughout: the training score alone would never have shown the problem.')); }
+  $('drP').oninput=()=>{ S.i=Math.round(+$('drP').value/10); draw(); };
+  draw();
+})();
+
+/* augmentation: shifted and mirrored copies of the stored photos */
+(function(){ const out=$('agOut'), ctl=$('agCtl'), note=$('agNote'); if(!out) return;
+  const S={shift:false,flip:false,p:'shoe'}, ALL={}; [[0,0],[0,1],[1,0],[1,1]].forEach(c=>{ ALL[c.join('')]=augScore(!!c[0],!!c[1]); });
+  ctl.innerHTML=lbl('copies to add to the stored photos')+'<div class="segmented wrap">'+btn('agS','shifted copies')+btn('agF','mirrored copies')+'</div>'+lbl('show the stored copies of')+segs('agP',PRODS.map(p=>[p,p]),S.p);
+  function draw(){ $('agS').classList.toggle('on',S.shift); $('agF').classList.toggle('on',S.flip); const key=(S.shift?1:0)+''+(S.flip?1:0), r=ALL[key], base=ALL['00'], mine=augStore(S.shift,S.flip).filter(s=>s.p===S.p);
+    out.innerHTML=meter([[r.ok+' of '+r.n,'customer photos named correctly',r.ok>100?'good':'bad'],[r.stored,'stored photos, from 3 originals','']])+'<div class="lbl2">every stored copy of the '+S.p+': '+mine.length+'</div><div class="thumbs">'+mine.map((s,i)=>grid(s.g,{c:5,label:'stored copy '+(i+1)+' of the '+S.p})).join('')+'</div>'+
+      '<div class="tblwrap"><table class="tbl"><tr><th>Stored</th><th>photos kept</th><th>right, of 150</th></tr>'+[['00','originals only'],['01','+ mirrored'],['10','+ shifted'],['11','+ shifted and mirrored']].map(c=>'<tr'+(c[0]===key?' class="cur"':'')+'><td>'+c[1]+'</td><td class="num">'+ALL[c[0]].stored+'</td><td class="num">'+ALL[c[0]].ok+'</td></tr>').join('')+'</table></div>';
+    note.innerHTML=!S.shift&&!S.flip?'<div class="lzbad"><b>Three stored photos: '+r.ok+' of '+r.n+'.</b> The customer photos are nudged up to two squares and may be mirrored. Compared square by square with one centred original each, fewer than half are named correctly. Add copies.</div>'
+      :S.shift?said(true,r.stored+' stored photos: '+r.ok+' of '+r.n+', up from '+base.ok+'.','Nobody labelled anything new. Each shifted copy is the same product with the same label, so the model now has a stored photo close to almost any nudge a customer sends. '+(S.flip?'The mirrored copies add '+(r.ok-ALL['10'].ok)+' more on top of shifting alone.':'Shifting is what these customer photos mostly needed.')+' The model has learned that position does not matter, without being told.')
+      :said(false,'Mirrored copies alone: '+r.ok+' of '+r.n+', against '+base.ok+' with none.',(r.ok<base.ok?'Slightly worse. ':'')+'The shirt and the bag look the same in a mirror, so their copies add nothing, and a mirrored shoe happens to sit closer to some nudged shirts. An augmentation only helps when it matches a difference the real photos have. Here that difference is position, so switch on <b>shifted copies</b>.'); }
+  $('agS').onclick=()=>{ S.shift=!S.shift; draw(); }; $('agF').onclick=()=>{ S.flip=!S.flip; draw(); }; onSeg('agP',k=>{ S.p=k; draw(); });
+  draw();
+})();
+
+sorter({out:'arOut',ctl:'arCtl',note:'arNote',seed:31,unit:'JOB',prompt:'which kind of model?',
+ options:[{k:'cnn',label:'A convolutional network',desc:'small filters slid over a grid of squares'},{k:'seq',label:'A sequence model',desc:'recurrent or attention layers that read in order'},{k:'fc',label:'A plain stack',desc:'fully connected layers on a short list of numbers'},{k:'pre',label:'A pre-trained network, adapted',desc:'someone else’s long training, your few examples'},{k:'tree',label:'No deep learning',desc:'gradient-boosted trees on a table'}],
+ items:[
+  {s:'Sort incoming product photos into shoes, shirts and bags. There are 20,000 labelled photos to learn from.',ok:['cnn'],why:'A photo is a grid, and the same strap or sole can appear anywhere in it. Small filters reused at every position are built for exactly that, and 20,000 labelled photos are enough to train them.'},
+  {s:'Predict which customers will not order again, from a table of orders, spend and returns.',ok:['tree'],why:'The columns are already good features. Trees on tabular data match or beat deep networks, train in seconds and can show which columns mattered.'},
+  {s:'Tell happy reviews from unhappy ones, where "not bad at all" has to count as praise.',ok:['seq','pre'],why:'Meaning depends on the order of the words, so the model has to read in order. In practice you would adapt a pre-trained language model, which is a sequence model someone else has already trained.'},
+  {s:'Recognise 40 product types from photos, with only 300 labelled photos in total.',ok:['pre'],why:'Three hundred photos cannot teach a network what an edge is. A pre-trained vision network already knows edges and textures, so your photos only have to teach its last layers the 40 names.'},
+  {s:'Forecast next week’s orders from three years of daily sales.',ok:['seq','tree'],why:'A time series is a sequence, so a sequence model fits. With only about a thousand days, trees fed columns such as the weekday and last week’s sales often do as well for far less effort.'},
+  {s:'Spot a cracked sole in close-up photos from the packing line.',ok:['cnn','pre'],why:'A crack is a small local pattern that can be anywhere in the picture: a job for sliding filters. With few examples of cracks, start from a pre-trained convolutional network.'},
+  {s:'Turn the 64 numbers a photo network has already written about a product into one score: likely to be returned, or not.',ok:['fc'],why:'The hard part, reading the photo, is done. A short list of numbers with no grid and no order needs only a plain stack of fully connected layers.'},
+  {s:'Write a one-line description for each product from its title and bullet points.',ok:['pre','seq'],why:'Writing text needs a transformer trained on a vast amount of language. Nobody trains one from nothing for a job this size: you take a pre-trained one and give it your examples.'},
+  {s:'Flag orders that look fraudulent, from a table of amount, country, age of the card and time of day.',ok:['tree'],why:'Tabular data again. Trees handle mixed columns well, need far fewer examples, and can show an auditor which columns drove a decision.'},
+  {s:'Turn voicemails left for the shop into written text.',ok:['pre','seq'],why:'Sound is a sequence and needs a sequence model, but one trained on thousands of hours of speech. Use a pre-trained speech model rather than collecting that yourself.'}],
+ done:'Ten jobs matched.',keeper:'The shape of the data picks the layer: a grid wants filters, an ordered run wants a sequence model, a short list of numbers wants a plain stack, and a table usually wants no deep learning at all. With little labelled data, start from a pre-trained network.'});
+</script>
+
+<script src="assets/anatomy-kit.js"></script>
+<!-- walk-live:start -->
+<script src="assets/walk.js" defer></script>
+<script src="data/walks/dl.js" defer></script>
+<!-- walk-live:end -->
+<!-- walk-live:start dl-blame -->
+<script src="data/walks/dl-blame.js" defer></script>
+<!-- walk-live:end dl-blame -->
+<script src="assets/version.js" defer></script>
+<script src="assets/lab.js" defer></script>
+</body>
+</html>
