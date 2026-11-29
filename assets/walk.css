@@ -11,9 +11,11 @@
 /* the head: metric tiles and the controls */
 .wk-top{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin:0 0 10px}
 .wk-metrics{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
-.wk-tile{min-width:108px;padding:7px 10px 6px;border:1px solid var(--wk-line);border-left:3px solid var(--wk-line);border-radius:9px;background:var(--wk-soft)}
+.wk-tile{min-width:108px;max-width:100%;padding:7px 10px 6px;border:1px solid var(--wk-line);border-left:3px solid var(--wk-line);border-radius:9px;background:var(--wk-soft)}
 .wk-tile small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--wk-muted);white-space:nowrap}
 .wk-tile b{display:block;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--wk-text);margin-top:2px;white-space:nowrap}
+/* on a phone a long value wraps rather than widening the page */
+@media (max-width:600px){.wk-tile b{white-space:normal;overflow-wrap:anywhere}}
 .wk-tile[data-tone="red"]{border-left-color:var(--wk-red)}.wk-tile[data-tone="red"] b{color:var(--wk-red)}
 .wk-tile[data-tone="green"]{border-left-color:var(--wk-ok)}.wk-tile[data-tone="green"] b{color:var(--wk-ok)}
 .wk-tile[data-tone="amber"]{border-left-color:var(--wk-amb)}.wk-tile[data-tone="amber"] b{color:var(--wk-amb)}
@@ -140,7 +142,7 @@
 .wk-recap{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.5}
 .wk-recap li{padding-left:22px;position:relative;margin-bottom:6px}
 .wk-recap li::before{content:"✓";position:absolute;left:0;top:0;color:var(--wk-ok);font-weight:700}
-.wk-nav{display:flex;gap:8px;margin-top:4px}
+.wk-nav{display:flex;gap:8px;margin-top:auto;padding-top:4px}
 .wk-nav .wk-btn{flex:0 0 auto}.wk-nav .wk-btn.primary{flex:1 1 auto;text-align:left;display:flex;justify-content:space-between}
 .wk-keys{font-family:var(--mono);font-size:9.5px;color:var(--wk-muted);letter-spacing:.04em}
 .wk-keys kbd{display:inline-block;padding:0 4px;border:1px solid var(--wk-line);border-radius:4px;font-family:inherit;font-size:9px;line-height:14px}
