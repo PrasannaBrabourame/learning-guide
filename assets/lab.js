@@ -457,6 +457,24 @@ document.addEventListener('input', function(e){
     (GUIDE_VERSION.v === 'dev' ? 'local dev build' : GUIDE_VERSION.v) + '</span>');
 })();
 
+/* ================= PRINTABLE NOTES =================
+   Every lab has an A4 reading copy, built from the page by print.html and
+   printed to pdf/<lab>.pdf at deploy. A local checkout has no PDFs, so there
+   the link opens the reading copy itself, ready to print. */
+(function(){
+  const nav = document.querySelector('.topnav'), themeBtn = document.getElementById('themeBtn');
+  const lab = ((location.pathname || '').split('/').pop() || '').replace(/\.html$/, '');
+  if (!nav || !themeBtn || !/^[a-z0-9-]+$/.test(lab)) return;
+  const built = typeof GUIDE_VERSION !== 'undefined' && GUIDE_VERSION.v !== 'dev';
+  const a = document.createElement('a');
+  a.className = 'tn tn-quiet'; a.id = 'pdfLink';
+  a.href = built ? 'pdf/' + lab + '.pdf' : 'print.html?lab=' + lab;
+  if (built) a.setAttribute('download', lab + '-notes.pdf'); else a.target = '_blank';
+  a.title = 'The notes of this lab as an A4 PDF: everything to read, no simulations';
+  a.textContent = '\u2913 PDF';
+  nav.insertBefore(a, themeBtn);
+})();
+
 /* ================= LAB BOOKMARKS =================
    Both levels: the header star bookmarks the whole lab or the current
    simulation (tab). Persisted in localStorage under study-lab-bookmarks,

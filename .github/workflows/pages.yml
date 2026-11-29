@@ -39,6 +39,27 @@ jobs:
           VEOF
           cat assets/version.js
 
+      - name: Print the lab notes to PDF
+        # print.html builds each lab's reading copy; Chrome prints it to A4.
+        # A lab whose notes fail to build is reported and skipped, not fatal:
+        # the site itself still deploys.
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          mkdir -p pdf
+          for f in *.html; do
+            lab="${f%.html}"
+            case "$lab" in index|qa|cheatsheet|print) continue;; esac
+            url="http://127.0.0.1:8000/print.html?lab=$lab"
+            if google-chrome --headless=new --no-sandbox --disable-gpu --virtual-time-budget=25000 --dump-dom "$url" 2>/dev/null | grep -q 'data-ready="1"'; then
+              google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer --virtual-time-budget=25000 --print-to-pdf="pdf/$lab.pdf" "$url" 2>/dev/null
+              echo "$lab: $(stat -c %s "pdf/$lab.pdf") bytes"
+            else
+              echo "::warning::the notes for $lab did not build; no PDF this deploy"
+            fi
+          done
+          ls pdf | wc -l
+
       - name: Validate topic data
         run: |
           python3 -c "
