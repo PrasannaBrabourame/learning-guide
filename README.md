@@ -311,13 +311,15 @@ assets/app.js     Runs on both pages, each part only where its elements exist.
                   topics counts. Q&A bank: rendering, search/filter, quiz
                   mode, flashcard drills, jump-to-topic palette,
                   progress rings + streak tracking, starred bookmarks and a reset control, lab-to-topic mapping
-print.html        Printable notes for any lab (print.html?lab=devops): the
-                  lab's learning content laid out as an A4 document, with
-                  tabs as chapters, walkthroughs as numbered steps, the exam
-                  questions and an A to Z glossary, and no simulations.
-                  assets/print.js builds it, assets/print.css sets it for
+print.html        Printable revision notes for any lab (print.html?lab=devops),
+                  built from data/notes/<lab>.js: the lab on one page, then
+                  a chapter per idea with key points, steps, tables, numbers,
+                  traps, words and a line to remember, a test-yourself page
+                  with answers and an A to Z glossary. No simulations.
+                  assets/print.js renders it, assets/print.css sets it for
                   paper; the deploy prints every lab to pdf/<lab>.pdf and
                   each lab's header links its PDF
+data/notes/       One revision-notes file per lab, written for learning
 cheatsheet.html   Revision cheatsheet: every lab's must-remember points
                   on one printable, filterable page, each card linked to
                   its lab, with a Test-yourself active-recall mode that
@@ -430,10 +432,13 @@ honestly shows `local dev build`.
 
 ## Printable notes
 
-Every lab has an A4 PDF of its notes, linked from the lab's header. The deploy
-workflow serves the site, opens `print.html?lab=<lab>` for each lab in headless
-Chrome and prints it to `pdf/<lab>.pdf`; the PDFs are never committed
-(`pdf/` is ignored). `assets/print.js` loads the lab in a hidden frame, lets
+Every lab has an A4 PDF of revision notes, linked from the lab's header. The
+notes are written, not extracted: `data/notes/<lab>.js` holds them (the schema
+is documented in `assets/print.js`), and a change to a lab should be matched
+in its notes. The deploy workflow serves the site, opens `print.html?lab=<lab>`
+for each lab in headless Chrome and prints it to `pdf/<lab>.pdf`; the PDFs are
+never committed (`pdf/` is ignored). A lab with no notes file falls back to the
+older reading copy: `assets/print.js` loads the lab in a hidden frame, lets
 its scripts run, and keeps what teaches without a screen: the explanations,
 tables and figures, each walkthrough as numbered steps from its data file, the
 exam questions, and every simulation's everyday comparison, with its words

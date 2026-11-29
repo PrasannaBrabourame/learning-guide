@@ -44,8 +44,8 @@ data/topics.json   The 304 topics as plain JSON
 data/services.json The three-cloud atlas data: 786 services, 175 cross-cloud
                    jobs with pros and cons, the change log, the look-alike
                    pairs, the acronym dictionary
-print.html         Printable A4 notes for any lab (?lab=devops); the deploy
-                   prints each to pdf/<lab>.pdf
+print.html         Printable A4 revision notes for any lab (?lab=devops), from
+                   data/notes/<lab>.js; the deploy prints each to pdf/<lab>.pdf
 cheatsheet.html    Revision cheatsheet: filter, Test-yourself recall, and a
                    Mental-models band of technical diagrams + a roofline sim
 <lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, ai, ml, dl, gpu, train, classic, llm, serving,
@@ -134,6 +134,12 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **The PDFs are revision notes now.** Each lab's PDF is built from a written
+  notes file, `data/notes/<lab>.js`, instead of the page itself: the lab on one
+  page, then a chapter per idea with key points, steps, tables, numbers worth
+  remembering, traps, words to know and a line to remember, then a
+  test-yourself page with answers on the next, and an A to Z glossary. When a
+  lab changes, update its notes file too.
 - **Printable A4 notes for every lab.** `print.html?lab=<lab>` turns any lab
   into a document: tabs as chapters, walkthroughs as numbered steps, the exam
   questions, and an A to Z glossary of every word the simulations explained,
