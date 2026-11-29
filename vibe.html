@@ -819,6 +819,9 @@ sorter({out:'fmOut',ctl:'fmCtl',note:'fmNote',seed:44,unit:'REQUEST',prompt:'whi
    {k:'data',t:'The sample data is made up, not real people\'s',bad:'Real names, emails or photos in a demo are personal data shown to strangers.'},
    {k:'share',t:'Link sharing is set on purpose',bad:'"Anyone with the link" travels further than you think; "only people I invite" may lock out the person you meant.'}];
   tg.innerHTML=C.map(c=>'<label><input type="checkbox" data-k="'+c.k+'"> <span>'+c.t+(c.money?'<small>costs money if skipped</small>':'')+'</span></label>').join('');
+  /* the printable notes take the checklist itself: every check and what skipping it costs */
+  (window.PRINT=window.PRINT||{}).pfOut=()=>'<p>Six checks before a stranger gets the link. The first two cost money if skipped, so they come first.</p><ol>'
+    +C.map(c=>'<li><b>'+c.t+'.</b>'+(c.money?' <i>Costs money if skipped.</i>':'')+' If skipped: '+c.bad+'</li>').join('')+'</ol>';
   $$('#pfTg input').forEach(i=>i.onchange=render);
   function render(){
     const T=checks('#pfTg'), skipped=C.filter(c=>!T[c.k]), money=skipped.filter(c=>c.money).length;

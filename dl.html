@@ -435,6 +435,10 @@ function sorter(cfg){
   const rnd=mulberry32(cfg.seed||11); const Q=shuffle(cfg.items,rnd);
   let cur=0,score=0,hist=[];
   const labelOf=(it,k)=>((it.opts||cfg.options).find(o=>o.k===k)||{label:k}).label;
+  /* the printable notes take every item with its answer and why, in the order written */
+  (window.PRINT=window.PRINT||{})[cfg.out]=()=>'<table class="tbl"><thead><tr><th>'+(cfg.unit?cfg.unit.charAt(0)+cfg.unit.slice(1).toLowerCase():'Item')+'</th><th>Answer</th><th>Why</th></tr></thead><tbody>'
+    +cfg.items.map(it=>'<tr><td>'+esc(it.s)+'</td><td>'+esc(it.ok.map(k=>labelOf(it,k)).join(' or '))+'</td><td>'+esc(it.why)+'</td></tr>').join('')+'</tbody></table>'
+    +(cfg.keeper?'<p style="margin:8px 0 0"><b>The keeper.</b> '+cfg.keeper+'</p>':'');
   function render(){
     if(cur>=Q.length){
       out.innerHTML='<div class="ok"><b>'+score+' of '+Q.length+' on the first try.</b> '+cfg.done+'</div><div style="margin-top:10px">'+Q.map((q,i)=>'<div class="rv"><span style="color:'+(hist[i]?'var(--green)':'var(--red)')+'">'+(hist[i]?'&#10003;':'&#10007;')+'</span><span>'+esc(q.s)+' <i>'+esc(q.ok.map(k=>labelOf(q,k)).join(' or '))+'</i></span></div>').join('')+'</div>';

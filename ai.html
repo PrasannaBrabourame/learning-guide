@@ -415,6 +415,10 @@ function sorter(cfg){
   const rnd=mulberry32(cfg.seed||11); const Q=shuffle(cfg.items,rnd);
   let cur=0,score=0,hist=[];
   const labelOf=(it,k)=>((it.opts||cfg.options).find(o=>o.k===k)||{label:k}).label;
+  /* the printable notes take every item with its answer and why, in the order written */
+  (window.PRINT=window.PRINT||{})[cfg.out]=()=>'<table class="tbl"><thead><tr><th>'+(cfg.unit?cfg.unit.charAt(0)+cfg.unit.slice(1).toLowerCase():'Item')+'</th><th>Answer</th><th>Why</th></tr></thead><tbody>'
+    +cfg.items.map(it=>'<tr><td>'+esc(it.s)+'</td><td>'+esc(it.ok.map(k=>labelOf(it,k)).join(' or '))+'</td><td>'+esc(it.why)+'</td></tr>').join('')+'</tbody></table>'
+    +(cfg.keeper?'<p style="margin:8px 0 0"><b>The keeper.</b> '+cfg.keeper+'</p>':'');
   function render(){
     if(cur>=Q.length){
       out.innerHTML='<div class="ok"><b>'+score+' of '+Q.length+' on the first try.</b> '+cfg.done+'</div><div style="margin-top:10px">'+Q.map((q,i)=>'<div class="rv"><span style="color:'+(hist[i]?'var(--green)':'var(--red)')+'">'+(hist[i]?'&#10003;':'&#10007;')+'</span><span>'+esc(q.s)+' <i>'+esc(q.ok.map(k=>labelOf(q,k)).join(' or '))+'</i></span></div>').join('')+'</div>';
@@ -591,6 +595,12 @@ sorter({out:'wkOut',ctl:'wkCtl',note:'wkNote',seed:17,unit:'PRODUCT',prompt:'whi
 (function(){
   const out=$('rdOut'), ctl=$('rdCtl'), note=$('rdNote'); if(!out) return;
   const SAY={refund:'full refund',credit:'store credit',refuse:'refuse',none:'no rule fits'};
+  /* the printable notes take the rulebook itself, and the twelve returns as the manager's six rules decide them */
+  (window.PRINT=window.PRINT||{}).rdCtl=()=>{ const six={}; AI.RULES.forEach(r=>six[r.k]=!!r.base);
+    return '<table class="tbl"><thead><tr><th>Rule, in the order the clerk reads it</th><th>Decides</th><th>Written</th></tr></thead><tbody>'
+      +AI.RULES.map(r=>'<tr><td>'+esc(r.t)+'</td><td>'+SAY[r.d]+'</td><td>'+(r.base?'one of the manager\'s six':'added for an exception')+'</td></tr>').join('')+'</tbody></table>'
+      +'<table class="tbl" style="margin-top:12px"><thead><tr><th>Return</th><th>Right answer</th><th>The six rules say</th></tr></thead><tbody>'
+      +AI.CASES.map(c=>{ const r=AI.decide(c,six,false); return '<tr><td>'+esc(c.s)+'</td><td>'+SAY[c.want]+'</td><td>'+SAY[r.d]+(r.d===c.want?'':', wrong')+'</td></tr>'; }).join('')+'</tbody></table>'; };
   const on={}; AI.RULES.forEach(r=>on[r.k]=!!r.base); let saleFirst=false, sel=9;
   function render(){
     const sc=AI.score(on,saleFirst), res=AI.CASES.map(c=>AI.decide(c,on,saleFirst));

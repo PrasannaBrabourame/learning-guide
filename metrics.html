@@ -203,6 +203,11 @@ document.getElementById('sec-mtool').innerHTML=`
      why:'Dataset curation, experiment tracking and pairwise judging in one shared interface is the managed-platform job: evaluation as a team sport rather than a script on one laptop.'}
   ];
   const giveaway=jb=>jb.seg.find(x=>x&&x.d).p;
+  /* the printable notes take all eight jobs: the job, its give-away, the tool, and why */
+  (window.PRINT=window.PRINT||{}).mxToolOut=()=>'<div class="live">'+JOBS.map((jb,i)=>'<div style="margin:0 0 10px">'
+    +'<div style="font-size:12.5px"><b>Job '+(i+1)+'.</b> '+jb.seg.map(x=>typeof x==='string'?x:x.p).join('')+'</div>'
+    +'<div style="font-size:12px;margin-top:3px"><b>The give-away:</b> '+giveaway(jb)+' &middot; <b>the tool:</b> '+TOOLS[jb.a].n+'</div>'
+    +'<div style="font-size:12px;margin-top:3px;color:var(--muted)">'+jb.why+'</div></div>').join('')+'</div>';
   let cur=0, score=0, hunt=0, results=[], found=false, missed=false, answered=false, wrongPicked=false;
   function shelf(){
     ctl.innerHTML='<div class="k" style="font-size:10.5px;color:var(--dim);margin-bottom:6px">THE SHELF'
@@ -618,6 +623,12 @@ document.getElementById('sec-mmap').innerHTML=`
      why:'Parents are the one audience with no professional filter in between. The exact per-document gates run on every report, every time.'}
   ];
   let cur=0, score=0, accGrabs=0, answered=false, results=[];
+  /* the printable notes take the whole routing table: the moment, the first check, and why */
+  (window.PRINT=window.PRINT||{}).mxMapOut=()=>'<div class="live">'+EVENTS.map(ev=>'<div style="margin:0 0 9px">'
+    +'<div style="font-size:12.5px"><b>'+ev.e+'</b></div>'
+    +'<div style="font-size:12px;margin-top:3px">First check: <b>'+CHECKS.find(c=>c.k===ev.a).n+'</b></div>'
+    +'<div style="font-size:12px;margin-top:3px;color:var(--muted)">'+ev.why+'</div></div>').join('')
+    +'<p style="font-size:12px">Re-running overall accuracy is never the first check for any of these moments. The question is never which metric is best; it is what happened, and what you look at first.</p></div>';
   function render(){
     if(cur>=EVENTS.length){
       out.innerHTML='<div class="ok"><b>'+score+' of '+EVENTS.length+' first moves right'
@@ -1193,6 +1204,57 @@ document.getElementById('sec-mwatch').innerHTML=`
   render();
 })();
 
+/* the printable notes: what each simulation teaches, for readers without the controls */
+(function(){
+  const P=window.PRINT=window.PRINT||{};
+  const L={
+ "mxSizeOut": [
+  "A pilot score of 0.82 against a ship line of 0.80 looks done. Measured on eight learners, the margin of error at 95% confidence is about 35 points either way, so 0.82 honestly means somewhere between half and perfect. The measured score never moves with the sample size; only what it is allowed to promise does.",
+  "One kind of check has no sample-size problem at all: a deterministic check, exactly right or wrong on a single document. Use tiny labelled sets to find bugs, not to measure quality, and spend scarce labelling time where no labels are needed at all."
+ ],
+ "mxFlagOut": [
+  "Four learners in the class of twenty genuinely need high support: Mira, Ben, Lena and Noor. Screener v1 has precision 0.60 and recall 0.75: Noor gets no help this term, and two of the five follow-ups were unnecessary. Screener v2 was tuned to stop false flags: precision 1.00, recall 0.50.",
+  "Both give the same F1 to three decimal places, yet the second misses twice as many learners. F1 weighs both mistakes equally, which hides the asymmetry: a miss costs a term of help, a false alarm costs twenty minutes. Track the pair. If one number is wanted, F2 counts a miss four times a false alarm, and the pair still goes underneath."
+ ],
+ "mxRankOut": [
+  "Underneath its low, med and high labels the screener gives every learner a score, so it has a ranking, and the banding is only a default threshold somebody else picked. The default line gives precision 0.60 and recall 0.75; every other line trades one against the other, and reaching Noor means accepting more false alarms.",
+  "Through every move of the line the average precision stays at 0.77. The precision-recall curve is the model's property and is how you compare one model with another; the point you choose on it is your policy. The curve belongs to the model, the cut belongs to the committee."
+ ],
+ "mxBandOut": [
+  "Bands are ordered, so one band out is a small miss and two bands out is a catastrophe. Two learners each one band out give a mean absolute error of 0.40 and a quadratic penalty of 2. One learner two bands out gives the same mean absolute error of 0.40, but a quadratic penalty of 4, because squaring makes a two-band miss cost four.",
+  "Mean absolute error is the sentence for a committee: we are on average 0.4 of a band out. The quadratic weighting is the number to decide with, because it knows one catastrophe is not the same as two slips. Report both, and look at which learners sit in the corner of the error table."
+ ],
+ "mxSameOut": [
+  "Two questions sound the same and are opposites. Did the model say the same thing about the same learner twice? It should. Did it say the same thing about two different learners? It must not, because that is a template wearing different names.",
+  "Exact match is useless for either: no model repeats itself word for word, so it calls every healthy re-run a failure and cannot tell rephrasing from contradiction. The same overlap computation is a reward when a learner is compared with themselves and a penalty when compared with a classmate. A metric is not good or bad; it is good or bad for a direction of comparison."
+ ],
+ "mxRetOut": [
+  "Before the model writes a word, a search step fetches curriculum passages to ground the report in. When the right passage sits at rank four and the prompt carries three, the report is grounded in the wrong evidence, and every later check still passes: the prose is fluent, consistent with what it was given, and the judge scores what it was given. No judge can see evidence that was never fetched. Retrieval is the ceiling on everything after it.",
+  "Two numbers would have caught it. Recall@k on a small labelled query set, about fifty real profiles each with the passage a specialist says is correct, which is one afternoon of expert time. And chunk health, which needs no labels at all: it counts fetched chunks that are page furniture rather than content."
+ ],
+ "mxGateOut": [
+  "Four deterministic gates stand between a draft report and a parent, each a plain mechanical rule: no model, no labels, no sample-size problem, and the same verdict on every run. Each is a rule a first-year programmer could write in an afternoon, and together they catch the worst failures this system can produce. Model graders and scorecards come after this door, never instead of it.",
+  "A boundary with no tolerance measures noise. Kai and Lena differ by 0.0007 and land in opposite columns, one of which starts a worried conversation at home. A deadband, a small zone around zero treated as no change, stops a tiny decimal flipping the label."
+ ],
+ "mxJudgeOut": [
+  "Most numbers in an evaluation are scored by an LLM judge, so the judge is graded first: run it over a sample an educator has already labelled, fifty sentences here, and measure its agreement before anything is built on it. This is the one place a plain F1 is exactly right, because the judge's two error types cost the same.",
+  "Below an F1 of about 0.6 against the humans, every rubric score inherits the judge's noise, and every dashboard built on it gets worse with it. Watch for position bias and self-preference, pin the judge's version, and never let the generator judge its own output."
+ ],
+ "mxDriftOut": [
+  "Nothing changed on your side does not mean nothing changed. The cohort, the upstream model or the retrieved evidence can move underneath you, and the share of high-support calls can triple with no edit of yours. Distribution drift needs no labels to detect.",
+  "A population-stability check against a frozen baseline is the cheapest alarm that exists. It says that the mix has moved and by how much; it does not say why, and the why still needs a person to look."
+ ],
+ "mxFairOut": [
+  "Across the whole chain thirteen learners needed support and the screener found eight: recall 0.62, defensible on its own. Split by centre it is 0.75, 0.75 and 0.40, which means a learner needing help at the third centre is half as likely to be found.",
+  "Aggregates never prompt the question. Slicing the same metric by group is the fairness check you can run with data you already hold, and the gap between the best and worst group's recall is the equal-opportunity difference. Never leave a metric unsplit."
+ ],
+ "mxDeOut": [
+  "A golden set of ten reports, scored by an AI judge against a threshold, ships or blocks a build like a unit-test suite. The reports' true quality is fixed; only the judge wobbles, by about 0.04 on any single call. That noise decides whether the gate keeps its word.",
+  "At 0.70 the threshold sits in a gap: the nearest cases score 0.64 and 0.78, further away than the noise can reach, so single calls already give the same verdict every run. At 0.75 one report sits 0.03 from the line, close enough for one noisy call to flip it; the median of three or five calls rescues it. At 0.80 cases score 0.79 and 0.81, hugging the line, and no number of re-judgings fixes a threshold parked on top of the case scores. A gate that flips on the same commit is worse than none, because teams learn to override it, so the test for flakiness is always a second run."
+ ]
+};
+  Object.keys(L).forEach(k=>{ P[k]=()=>'<div class="live"><h4 style="margin:8px 0 4px">What it shows</h4>'+L[k].map(t=>'<p>'+t+'</p>').join('')+'</div>'; });
+})();
 
 </script>
 <script src="assets/anatomy-kit.js"></script>

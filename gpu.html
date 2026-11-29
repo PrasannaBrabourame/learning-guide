@@ -639,6 +639,15 @@ document.getElementById('sec-roof').innerHTML=`
       : '<div class="lzwarn"><b>These symptoms do not separate the causes yet.</b> Two or more fit equally well. Add or remove a symptom, in particular, whether the CPU is busy while the card waits, because that single observation splits the four in half.</div>';
   }
   render();
+  /* the printable notes take all four causes, each with the symptoms that point to it;
+     .live stops the entrance animation, which would print them invisible */
+  (window.PRINT=window.PRINT||{}).gpIdleOut=()=>'<div class="live">'+CAUSES.map(c=>'<div class="lzhop" style="display:block;padding:10px 12px;margin-bottom:8px;border-left-color:'+c.col+'">'
+    +'<div style="font-size:12.5px"><b style="color:'+c.col+'">'+c.n+'</b></div>'
+    +(c.need.length?'<div class="k" style="font-size:10.5px;margin-top:4px;color:var(--muted)">symptoms: '+c.need.map(k=>SYM.find(x=>x.k===k).n).join('; ')+'</div>':'<div class="k" style="font-size:10.5px;margin-top:4px;color:var(--muted)">symptoms: none of the other three</div>')
+    +'<div style="font-size:12px;margin-top:5px">'+c.what+'</div>'
+    +'<div style="font-size:12px;margin-top:5px"><b>Fix:</b> '+c.fix+'</div>'
+    +'<div class="k" style="font-size:10.5px;margin-top:5px;color:var(--dim)">tell: '+c.tell+'</div></div>').join('')
+    +'<div class="simnote" style="margin-top:10px">Utilisation on its own cannot tell these four apart, and none of them is a shortage of arithmetic, so a card with more arithmetic fixes none of them. Whether the CPU is busy while the card waits is the single observation that splits them in half.</div></div>';
 })();
 
 /* ================= 5 · ACCESS PATTERNS ================= */
@@ -1094,6 +1103,13 @@ document.getElementById('sec-triton').innerHTML=`
     note.innerHTML+='<div class="simnote" style="margin-top:10px"><b>The honest ordering:</b> start at the top, profile, and only descend for the one or two kernels that a profile says are worth it. Descending on instinct is how teams end up maintaining hand-written CUDA that a compiler now beats.</div>';
   }
   render();
+  /* the printable notes take all three levels, one after another */
+  (window.PRINT=window.PRINT||{}).gpLvlOut=()=>'<div class="live">'+L.map(l=>{
+    const list=(t,a,c)=>'<div class="dim" style="font-size:11px;margin:10px 0 4px">'+t+'</div>'+a.map(x=>'<div style="display:flex;gap:8px;font-size:12.5px;padding:2px 0"><span style="color:'+c+'">•</span><span>'+x+'</span></div>').join('');
+    return '<h4 style="margin:14px 0 6px"><span style="color:'+l.col+'">'+l.n+'</span> <small style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">'+l.lines+'</small></h4>'
+      +'<div class="code"><pre><code>'+hl(l.code)+'</code></pre></div>'+list('WHAT YOU DECIDE',l.yours,l.col)+list('WHAT SOMEONE ELSE DECIDES',l.theirs,'var(--muted)')
+      +'<div class="lzhop" style="display:block;padding:9px 12px;margin-top:10px;border-left-color:'+l.col+'"><b>When to be here</b><small>'+l.when+'</small></div>'; }).join('')
+    +'<div class="simnote" style="margin-top:12px"><b>The honest ordering:</b> start at the top, profile, and only descend for the one or two kernels that a profile says are worth it.</div></div>';
 })();
 
 /* --- SIM: graph breaks --- */
