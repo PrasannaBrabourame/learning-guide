@@ -576,6 +576,8 @@ document.getElementById('atStartDiag').innerHTML=D('0 0 720 200','One job in the
     }).join('')||'<tr><td colspan="5" class="sp">Nothing matches. Try the name from another cloud, or a job word such as &ldquo;queue&rdquo; or &ldquo;warehouse&rdquo;.</td></tr>')+'</tbody></table></div>';
     out.querySelectorAll('tr.job').forEach(tr=>tr.onclick=()=>{ open=open===tr.dataset.id?null:tr.dataset.id; render(); });
   }
+  /* the printable notes take the whole table: every job, no filter */
+  (window.PRINT=window.PRINT||{}).atxOut=()=>{ if(!DATA) return ''; open=null; fam='all'; tier='all'; q.value=''; render(); return out.innerHTML; };
   window.atlasOpen=id=>{
     if(!ROW[id]) return;
     open=id; fam='all'; tier='all'; q.value='';
@@ -598,6 +600,10 @@ document.getElementById('atStartDiag').innerHTML=D('0 0 720 200','One job in the
     q.addEventListener('input',render);
     chips(); render();
   });
+  /* the printable notes take every provider's whole catalogue, one after another */
+  (window.PRINT=window.PRINT||{}).atevOut=()=>{ if(!DATA) return ''; const keep=P; fam='all'; S='all'; q.value='';
+    const html=PK.map(k=>{ P=k; render(); return '<h4>'+esc(PROV[k].name)+'</h4>'+sum.innerHTML+out.innerHTML; }).join('');
+    P=keep; render(); return html; };
   function chips(){
     const list=DATA.catalogue[P];
     fams.innerHTML='<button class="chip'+(fam==='all'?' on':'')+'" data-f="all">all families<span class="n">'+list.length+'</span></button>'

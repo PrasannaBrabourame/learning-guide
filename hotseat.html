@@ -430,6 +430,11 @@ const QB=[
   const out=document.getElementById('ibkOut'), q=document.getElementById('ibkQ'), themes=document.getElementById('ibkThemes'), cnt=document.getElementById('ibkCount');
   if(!out) return;
   let theme='all', open=null;
+  const row=(x,i,isOpen)=>'<div class="qrow'+(isOpen?' open':'')+'" data-i="'+i+'"><div class="qh"><b>&ldquo;'+esc(x.q)+'&rdquo;</b><span class="th">'+esc(THEMES[x.t])+'</span></div>'
+    +(isOpen?'<div class="qb"><h5>what they are testing</h5>'+esc(x.test)+'<h5>a strong answer, plainly</h5>'+esc(x.strong)+'<h5>the same answer, technically</h5>'+esc(x.tech)+'<h5>the weak pattern</h5><span class="weak">'+esc(x.weak)+'</span><h5>the follow-up</h5>'+esc(x.follow)+'</div>':'')+'</div>';
+  /* the printable notes show the whole bank, every answer open, theme by theme */
+  (window.PRINT=window.PRINT||{}).ibkOut=()=>Object.keys(THEMES).map(t=>{ const qs=QB.map((x,i)=>({x,i})).filter(({x})=>x.t===t);
+    return qs.length?'<h4>'+esc(THEMES[t])+'</h4>'+qs.map(({x,i})=>row(x,i,true)).join(''):''; }).join('');
   themes.innerHTML='<button class="chip on" data-t="all">all<span class="n">'+QB.length+'</span></button>'+Object.keys(THEMES).map(k=>'<button class="chip" data-t="'+k+'">'+esc(THEMES[k])+'<span class="n">'+QB.filter(x=>x.t===k).length+'</span></button>').join('');
   themes.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ theme=b.dataset.t; themes.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b)); render(); });
   q.addEventListener('input',render);
@@ -437,8 +442,7 @@ const QB=[
     const term=q.value.trim().toLowerCase();
     const rows=QB.map((x,i)=>({x,i})).filter(({x})=>(theme==='all'||x.t===theme)&&(!term||(x.q+' '+x.test+' '+x.strong+' '+x.tech+' '+x.weak+' '+x.follow).toLowerCase().includes(term)));
     cnt.textContent=rows.length+' of '+QB.length+' questions';
-    out.innerHTML=rows.map(({x,i})=>'<div class="qrow'+(open===i?' open':'')+'" data-i="'+i+'"><div class="qh"><b>&ldquo;'+esc(x.q)+'&rdquo;</b><span class="th">'+esc(THEMES[x.t])+'</span></div>'
-      +(open===i?'<div class="qb"><h5>what they are testing</h5>'+esc(x.test)+'<h5>a strong answer, plainly</h5>'+esc(x.strong)+'<h5>the same answer, technically</h5>'+esc(x.tech)+'<h5>the weak pattern</h5><span class="weak">'+esc(x.weak)+'</span><h5>the follow-up</h5>'+esc(x.follow)+'</div>':'')+'</div>').join('')||'<div class="simnote">Nothing matches. Try a shorter word.</div>';
+    out.innerHTML=rows.map(({x,i})=>row(x,i,open===i)).join('')||'<div class="simnote">Nothing matches. Try a shorter word.</div>';
     out.querySelectorAll('.qh').forEach(h=>h.onclick=()=>{ const i=+h.parentNode.dataset.i; open=open===i?null:i; render(); });
   }
   render();

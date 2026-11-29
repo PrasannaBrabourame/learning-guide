@@ -20,3 +20,6 @@ Thumbs.db
 # Personal interview transcripts, local only
 Interview/
 interview/
+
+# lab PDFs are printed at deploy (pages.yml), never committed
+pdf/

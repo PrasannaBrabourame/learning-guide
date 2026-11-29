@@ -44,6 +44,8 @@ data/topics.json   The 304 topics as plain JSON
 data/services.json The three-cloud atlas data: 786 services, 175 cross-cloud
                    jobs with pros and cons, the change log, the look-alike
                    pairs, the acronym dictionary
+print.html         Printable A4 notes for any lab (?lab=devops); the deploy
+                   prints each to pdf/<lab>.pdf
 cheatsheet.html    Revision cheatsheet: filter, Test-yourself recall, and a
                    Mental-models band of technical diagrams + a roofline sim
 <lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, ai, ml, dl, gpu, train, classic, llm, serving,
@@ -132,6 +134,13 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **Printable A4 notes for every lab.** `print.html?lab=<lab>` turns any lab
+  into a document: tabs as chapters, walkthroughs as numbered steps, the exam
+  questions, and an A to Z glossary of every word the simulations explained,
+  with no simulations. The deploy prints all thirty to `pdf/<lab>.pdf` and each
+  lab's header has a PDF link. A lab can hand over reference material hidden in
+  a simulation through `window.PRINT`; the hot seat (all 47 questions with their
+  answers) and the atlas (every job and every service) do.
 - **AI, machine learning and deep learning labs.** `ai.html`, `ml.html` and
   `dl.html` open the Under the hood track as steps 1 to 3, in plain words, and
   the six labs that were there move to steps 4 to 9. The AI lab is the map of

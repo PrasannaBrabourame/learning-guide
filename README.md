@@ -311,6 +311,13 @@ assets/app.js     Runs on both pages, each part only where its elements exist.
                   topics counts. Q&A bank: rendering, search/filter, quiz
                   mode, flashcard drills, jump-to-topic palette,
                   progress rings + streak tracking, starred bookmarks and a reset control, lab-to-topic mapping
+print.html        Printable notes for any lab (print.html?lab=devops): the
+                  lab's learning content laid out as an A4 document, with
+                  tabs as chapters, walkthroughs as numbered steps, the exam
+                  questions and an A to Z glossary, and no simulations.
+                  assets/print.js builds it, assets/print.css sets it for
+                  paper; the deploy prints every lab to pdf/<lab>.pdf and
+                  each lab's header links its PDF
 cheatsheet.html   Revision cheatsheet: every lab's must-remember points
                   on one printable, filterable page, each card linked to
                   its lab, with a Test-yourself active-recall mode that
@@ -420,6 +427,20 @@ deployed commit: calendar date, commit count, short SHA (for example
 `v2026.09.07.94 · abdd3dc`). Nothing is bumped by hand, and there is still no
 build step: the checked-in `assets/version.js` says `dev`, so a local checkout
 honestly shows `local dev build`.
+
+## Printable notes
+
+Every lab has an A4 PDF of its notes, linked from the lab's header. The deploy
+workflow serves the site, opens `print.html?lab=<lab>` for each lab in headless
+Chrome and prints it to `pdf/<lab>.pdf`; the PDFs are never committed
+(`pdf/` is ignored). `assets/print.js` loads the lab in a hidden frame, lets
+its scripts run, and keeps what teaches without a screen: the explanations,
+tables and figures, each walkthrough as numbered steps from its data file, the
+exam questions, and every simulation's everyday comparison, with its words
+gathered into a glossary. Controls and the drill are left out. Where a
+simulation is really reference material, a lab hands over the whole of it
+through `window.PRINT` (the hot seat's question bank, the atlas tables). In a
+local checkout the header link opens the print view instead, ready to print.
 
 ## View locally
 
