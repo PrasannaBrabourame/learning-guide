@@ -263,13 +263,9 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
   function play() { if (!raf && inView && !paused && !rm() && routes.length) { last = 0; raf = requestAnimationFrame(tick); } }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
-  function go(i, fromUser) {
-    i = Math.max(0, Math.min(n - 1, i));
-    const st = walk.steps[i], prevSt = cur >= 0 ? walk.steps[cur] : null;
-    cur = i;
-    renderScene(st, prevSt);
-    /* the story */
-    $(".wk-n").textContent = `STEP ${i + 1} / ${n}`;
+  /* the story beside the stage, for any step; also used to measure every step */
+  function story(st, j) {
+    $(".wk-n").textContent = `STEP ${j + 1} / ${n}`;
     const chip = $(".wk-chip"); chip.textContent = CH[st.chapter] || st.chapter || ""; chip.dataset.ch = st.chapter || "";
     $(".wk-title").textContent = st.title || "";
     const text = $(".wk-text");
@@ -277,9 +273,37 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     else text.innerHTML = (st.body || []).map((b) => `<p>${b}</p>`).join("");
     const co = $(".wk-callout"); if (st.callout) { co.hidden = false; co.dataset.kind = st.callout.kind || "idea"; co.innerHTML = `<small>${CALL[st.callout.kind] || "Note"}</small>${st.callout.text}`; } else co.hidden = true;
     const ch = $(".wk-changes"); if (st.changes && st.changes.length) { ch.hidden = false; ch.innerHTML = `<small>What changed</small>` + st.changes.map((c) => { const m = /^([+\-~])\s*/.exec(c); return `<div data-op="${m ? m[1] : "~"}">${esc(c.replace(/^[+\-~]\s*/, ""))}</div>`; }).join(""); } else ch.hidden = true;
-    /* tiles */
+  }
+  function tiles(st, bump) {
     const mv = st.metrics || {};
-    $$(".wk-tile").forEach((t) => { const k = t.dataset.k, v = mv[k], val = v && typeof v === "object" ? v.v : v, tone = v && typeof v === "object" ? v.tone : ""; const b = t.querySelector("b"); const txt = val == null ? "–" : String(val); if (b.textContent !== txt) { b.textContent = txt; t.classList.remove("wk-bump"); void t.offsetWidth; t.classList.add("wk-bump"); } t.dataset.tone = tone || ""; });
+    $$(".wk-tile").forEach((t) => { const k = t.dataset.k, v = mv[k], val = v && typeof v === "object" ? v.v : v, tone = v && typeof v === "object" ? v.tone : ""; const b = t.querySelector("b"); const txt = val == null ? "–" : String(val); if (b.textContent !== txt) { b.textContent = txt; if (bump) { t.classList.remove("wk-bump"); void t.offsetWidth; t.classList.add("wk-bump"); } } t.dataset.tone = tone || ""; });
+  }
+  /* hold the aside and the tiles at their tallest step, so Back, Next and the strip below stay put */
+  const aside = $(".wk-aside"), top = $(".wk-top");
+  let sizedAt = -1;
+  function holdHeight() {
+    const w = aside.clientWidth; if (!w || w === sizedAt || cur < 0) return;
+    sizedAt = w; aside.style.minHeight = top.style.minHeight = ""; const live = $(".wk-text"); live.removeAttribute("aria-live");
+    let max = 0, maxTop = 0; walk.steps.forEach((st, j) => { story(st, j); tiles(st, false); max = Math.max(max, aside.offsetHeight); maxTop = Math.max(maxTop, top.offsetHeight); });
+    story(walk.steps[cur], cur); tiles(walk.steps[cur], false); live.setAttribute("aria-live", "polite");
+    aside.style.minHeight = max + "px"; top.style.minHeight = maxTop + "px";
+  }
+  /* a walk on a hidden tab has no width yet: size it when it shows or the window changes */
+  /* next frame: resizing the aside inside its own observer is reported as a loop */
+  if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(holdHeight)).observe(aside);
+  window.addEventListener("resize", holdHeight);
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".tab")) setTimeout(holdHeight, 0); });
+  root.addEventListener("pointerenter", holdHeight);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sizedAt = -1; holdHeight(); });
+
+  function go(i, fromUser) {
+    i = Math.max(0, Math.min(n - 1, i));
+    const st = walk.steps[i], prevSt = cur >= 0 ? walk.steps[cur] : null;
+    cur = i;
+    renderScene(st, prevSt);
+    story(st, i);
+    /* tiles */
+    tiles(st, true);
     /* goals, strip, nav */
     $$(".wk-goals li").forEach((li) => li.toggleAttribute("data-done", i + 1 >= +li.dataset.step));
     $$(".wk-strip li").forEach((li, j) => { li.toggleAttribute("data-done", j < i); li.toggleAttribute("data-on", j === i); });
@@ -287,7 +311,9 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     $(".wk-back").disabled = i === 0;
     const nx = $(".wk-next"); nx.disabled = i === n - 1; nx.firstElementChild.textContent = i === n - 1 ? "Done" : `Next: ${walk.steps[i + 1].short || ""}`;
     svg.setAttribute("aria-label", `${walk.title}: step ${i + 1}, ${st.title}`);
-    if (fromUser) { const on = $(".wk-strip li[data-on]"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (fromUser) { const on = $(".wk-strip li[data-on]"), ol = $(".wk-strip ol");
+      /* sideways only: scrollIntoView would also scroll the page to the strip */
+      if (on && ol && ol.scrollWidth > ol.clientWidth) { const a = on.getBoundingClientRect(), b = ol.getBoundingClientRect(); ol.scrollTo({ left: ol.scrollLeft + a.left - b.left - (ol.clientWidth - a.width) / 2, behavior: "smooth" }); } }
     play();
   }
   root.addEventListener("click", (ev) => {
@@ -305,7 +331,7 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     else if (ev.key === "r" || ev.key === "R") { $(".wk-replay").click(); ev.preventDefault(); }
     else if (ev.key === " ") { $(".wk-pause").click(); ev.preventDefault(); }
   });
-  if ("IntersectionObserver" in window) new IntersectionObserver((es) => { inView = es.some((e) => e.isIntersecting); if (inView) play(); else stop(); }, { threshold: 0.05 }).observe(root);
+  if ("IntersectionObserver" in window) new IntersectionObserver((es) => { inView = es.some((e) => e.isIntersecting); if (inView) { holdHeight(); play(); } else stop(); }, { threshold: 0.05 }).observe(root);
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else play(); });
   go(0, false);
 }

@@ -540,3 +540,60 @@ document.addEventListener('input', function(e){
 
   refreshBtn();
 })();
+
+/* ================= STEADY CONTROLS =================
+   A simulation often rewrites the cards above its controls, or shortens the
+   page under them, and the button just pressed slid out from under the
+   pointer. After a press, follow where that control sits in the page and
+   scroll by exactly as much as it moved, so it stays put on screen while the
+   page settles. Only layout movement is corrected, never scrolling, so the
+   reader's own scrolling is never fought. A press also never makes the page
+   shorter, or the browser pulls the scroll position back and everything drops. */
+(function(){
+  const SKIP = '.tabs, .topnav, .rail, .startpath, .lab-foot, nav, a[href], [data-noanchor]';
+  const root = document.documentElement;
+  let job = 0, held = null;
+  const shown = el => el && el.isConnected && el.offsetParent !== null;
+  const where = x => x.getBoundingClientRect().top + window.scrollY;
+  /* scroll by however far the held control has moved in the page since the last look */
+  function settle() {
+    const h = held; if (!h) return false;
+    let d = null;
+    if (shown(h.el)) { const y = where(h.el); d = y - h.yEl; h.yEl = y; }
+    else { const b = h.id && document.getElementById(h.id); if (shown(b)) { const y = where(b); d = y - h.yBox; h.yBox = y; } }
+    if (d === null) { held = null; root.style.overflowAnchor = ''; return false; }   /* it went away, a tab switch or a closed panel */
+    if (Math.abs(d) >= 1) {
+      /* near the end of the page there may be no room left to scroll into: make exactly enough */
+      const short = window.scrollY + d - (root.scrollHeight - window.innerHeight);
+      if (d > 0 && short > 0) root.style.minHeight = (root.scrollHeight + Math.ceil(short)) + 'px';
+      window.scrollBy({ top: d, behavior: 'instant' });
+    }
+    return true;
+  }
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('button, input, label, select, .seg, [role="button"]');
+    if (!el || el.closest(SKIP)) return;
+    /* the control may be rebuilt by its own handler; fall back to the nearest named box around it */
+    let box = el.parentElement; while (box && box !== document.body && !box.id) box = box.parentElement;
+    const id = box && box !== document.body ? box.id : '';
+    held = { el, id, yEl: where(el), yBox: id ? where(box) : 0 };
+    /* held on the root: a minimum height on the tab would stop its last card's
+       margin collapsing through, and the page would lose that margin anyway */
+    root.style.minHeight = Math.max(root.scrollHeight, parseFloat(root.style.minHeight) || 0) + 'px';
+    /* the browser's own scroll anchoring would correct the same movement a second time */
+    root.style.overflowAnchor = 'none';
+    const me = ++job, t0 = performance.now();
+    /* then keep looking for a moment, for simulations that animate their answer in */
+    const loop = () => {
+      if (me !== job || !settle()) return;
+      if (performance.now() - t0 < 1500) requestAnimationFrame(loop); else { held = null; root.style.overflowAnchor = ''; }
+    };
+    requestAnimationFrame(loop);
+  }, true);
+  /* once the press's own handlers have run, before anything is painted */
+  window.addEventListener('click', settle);
+  /* a new tab lets the page go back to its own height */
+  document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('.tab')) root.style.minHeight = '';
+  });
+})();
