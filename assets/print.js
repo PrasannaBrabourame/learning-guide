@@ -112,6 +112,7 @@
       const c = card.cloneNode(true);
       c.querySelectorAll('details').forEach(d => d.open = true);
       clean(c);
+      const full = handed(card); if (full) c.appendChild(full);
       if (!txt(c) && !c.querySelector('svg, img, table')) return null;
       c.classList.add('doc-card');
       return c;
@@ -132,7 +133,8 @@
           const u = el('ul', 'doc-recap'); st.recap.forEach(x => u.appendChild(el('li', '', x, true))); li.appendChild(u);
         }
         (st.body || []).forEach(b => li.appendChild(el('p', '', b, true)));
-        if (st.callout) li.appendChild(el('p', 'doc-call', '<b>' + (CALL[st.callout.kind] || 'Note') + '.</b> ' + st.callout.text, true));
+        /* a 'next' callout points at what follows on the screen, which the notes do not have */
+        if (st.callout && st.callout.kind !== 'next') li.appendChild(el('p', 'doc-call', '<b>' + (CALL[st.callout.kind] || 'Note') + '.</b> ' + st.callout.text, true));
         if (st.changes && st.changes.length) {
           const u = el('ul', 'doc-changes');
           st.changes.forEach(c => { const m = /^([+\-~])\s*/.exec(c); u.appendChild(el('li', m ? 'op' + ({ '+': 'add', '-': 'del', '~': 'mod' })[m[1]] : '', esc(c.replace(/^[+\-~]\s*/, '')), true)); });
@@ -154,9 +156,7 @@
         const k = txt(r.querySelector('.sp-k')).toLowerCase();
         if (k === 'in real life') { const v = r.querySelector('.sp-k + *'); if (v) s.appendChild(el('p', 'doc-like', '<b>In real life.</b> ' + v.innerHTML, true)); }
       });
-      /* a lab can hand over the full content behind a simulation: window.PRINT[id of a box in the card] */
-      const hooks = win.PRINT || {}, key = Object.keys(hooks).find(k => card.querySelector('#' + CSS.escape(k)));
-      if (key && typeof hooks[key] === 'function') s.appendChild(el('div', 'doc-full', hooks[key](), true));
+      const full = handed(card); if (full) s.appendChild(full);
       const fresh = collect(card);
       if (fresh.length) {
         const dl = el('dl', 'doc-words');
@@ -164,6 +164,14 @@
         s.appendChild(dl);
       }
       return s.children.length > 1 ? s : null;
+    }
+
+    /* a lab can hand over the full content behind an interactive box: window.PRINT[id of a box in the card] */
+    function handed(card) {
+      const hooks = win.PRINT || {};
+      const keys = Object.keys(hooks).filter(k => typeof hooks[k] === 'function' && card.querySelector('#' + CSS.escape(k)));
+      if (!keys.length) return null;
+      return el('div', 'doc-full', keys.map(k => hooks[k]()).join(''), true);
     }
 
     /* note a card's words for the glossary; return the ones not met before */

@@ -36,7 +36,7 @@ body.doc{background:#fff; color:#1b1b1b; margin:0; font-size:10.5pt; line-height
 .doc-chap h3, .doc-h{font-size:12pt; margin:0 0 2.5mm; break-after:avoid}
 .doc-chap h4{break-after:avoid}
 .doc-chap p, .doc-chap li{orphans:3; widows:3}
-.doc-chap table, .doc-chap svg, .doc-chap figure, .doc-chap pre, .doc-chap .exam-line, .doc-chap .note,
+.doc-chap tr, .doc-chap svg, .doc-chap figure, .doc-chap pre, .doc-chap .exam-line, .doc-chap .note,
 .doc-chap .plain-line, .doc-sim, .doc-step, .doc-chap dl > div{break-inside:avoid}
 .doc-chap svg{max-width:100%; height:auto}
 .doc-chap pre, .doc-chap .code{white-space:pre-wrap; overflow-wrap:anywhere}
@@ -81,3 +81,16 @@ body.doc{background:#fff; color:#1b1b1b; margin:0; font-size:10.5pt; line-height
 .doc-chap table, .doc-chap table *{overflow-wrap:break-word !important}
 .doc-chap table.doc-wide{table-layout:fixed; font-size:8pt}
 .doc-chap table.doc-wide td, .doc-chap table.doc-wide th{padding:4px 5px !important}
+
+/* lab.css paints the page itself in the screen background; paper is white */
+@media print{html, body.doc{background:#fff !important}}
+/* entrance animations would print a box at its first frame, often invisible */
+.doc-chap *, .doc-chap *::before, .doc-chap *::after{animation:none !important; transition:none !important}
+/* a heading stays with what it introduces */
+.doc-chap h2.sec + *, .doc-h + *{break-before:avoid}
+.doc-step p + p, .doc-full p + p{margin-top:2mm}
+/* a long table runs on across pages, its header repeated, never split inside a row */
+.doc-chap thead{display:table-header-group}
+.doc-full ol, .doc-full ul{padding-left:6mm}
+/* a long path or identifier in a table cell may break anywhere */
+.doc-chap table code, .doc-chap table .code, .doc-chap table [class*="mono"], .doc-chap table tt{overflow-wrap:anywhere !important; word-break:break-all}

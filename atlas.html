@@ -174,7 +174,7 @@
 
     <div class="card" style="margin-bottom:16px">
       <h2 class="sec">How to read a row</h2>
-      <div class="plain-line"><b>Try this:</b> every job in the atlas is one row with the same seven parts, plus one tag that only some names carry. Read them in this order and a row takes twenty seconds.</div>
+      <div class="plain-line"><b>How to read a row:</b> every job in the atlas is one row with the same seven parts, plus one tag that only some names carry. Read them in this order and a row takes twenty seconds.</div>
       <div class="kv" style="margin-top:10px">
         <div class="row"><span class="k">the job</span><span class="v">what you are trying to do, in words that do not belong to any cloud: <b>&ldquo;object storage&rdquo;</b> (keeping files by name, any size, for as long as you like), not S3.</span></div>
         <div class="row"><span class="k">three names</span><span class="v">what each provider calls its answer. A chip beside the name says whether it is <b>GA</b> (generally available, meaning sold and supported), in <b>preview</b> (usable, not promised), <b>retiring</b> (closed to new customers or given an end date) or <b>retired</b>.</span></div>
@@ -183,7 +183,7 @@
         <div class="row"><span class="k">pick when</span><span class="v">the situation in which one of the three is the obvious choice, if there is one.</span></div>
         <div class="row"><span class="k">not the same thing</span><span class="v">the cross-cloud trap: where &ldquo;equivalent&rdquo; services behave differently in a way that changes a design.</span></div>
         <div class="row"><span class="k">words on this row</span><span class="v">every acronym the row uses, defined right there, so you never leave the row to look one up.</span></div>
-        <div class="row"><span class="k">&#8776; look-alike</span><span class="v">a dashed tag after a name means the same cloud sells a neighbour it is easily confused with: Pub/Sub and Eventarc, SQS and SNS, Service Bus and Event Grid. Click it and the <b>Look-alikes</b> tab opens the pair side by side: the one question that decides, when to pick each, and the trap.</span></div>
+        <div class="row"><span class="k">&#8776; look-alike</span><span class="v">a dashed tag after a name means the same cloud sells a neighbour it is easily confused with: Pub/Sub and Eventarc, SQS and SNS, Service Bus and Event Grid. The <b>Look-alikes</b> tab sets each pair side by side, and clicking the tag opens it there: the one question that decides, when to pick each, and the trap.</span></div>
       </div>
     </div>
 
@@ -602,7 +602,7 @@ document.getElementById('atStartDiag').innerHTML=D('0 0 720 200','One job in the
   });
   /* the printable notes take every provider's whole catalogue, one after another */
   (window.PRINT=window.PRINT||{}).atevOut=()=>{ if(!DATA) return ''; const keep=P; fam='all'; S='all'; q.value='';
-    const html=PK.map(k=>{ P=k; render(); return '<h4>'+esc(PROV[k].name)+'</h4>'+sum.innerHTML+out.innerHTML; }).join('');
+    const html=PK.map(k=>{ P=k; render(); return '<h4>'+esc(PROV[k].name)+'</h4>'+sum.innerHTML+out.innerHTML; }).join('').replace(/\s*(&nbsp;)?\s*<a data-row="[^"]*">[^<]*<\/a>/g,'');
     P=keep; render(); return html; };
   function chips(){
     const list=DATA.catalogue[P];
@@ -643,6 +643,8 @@ document.getElementById('atStartDiag').innerHTML=D('0 0 720 200','One job in the
   let ga=false, sel=null;
   onData(()=>{ mode.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ ga=b.dataset.m==='ga'; mode.querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); render(); }); render(); });
   const cell=(k,f)=>DATA.catalogue[k].filter(s=>s.family===f&&(!ga||s.status==='ga'));
+  /* the printable notes take the whole map: services listed per family, per provider */
+  (window.PRINT=window.PRINT||{}).atdmOut=()=>{ if(!DATA) return ''; ga=false; sel=null; render(); return '<p>Services each provider lists in each family, everything listed.</p>'+out.innerHTML+sum.innerHTML; };
   function render(){
     if(!DATA) return;
     const fams=DATA.families;
@@ -796,6 +798,15 @@ document.getElementById('atStartDiag').innerHTML=D('0 0 720 200','One job in the
     out.insertAdjacentHTML('beforeend',words([leaves(prov),leaves(pairs),leaves(out)],'words on this comparison'));
     out.querySelectorAll('a[data-row]').forEach(a=>a.onclick=()=>window.atlasOpen(a.dataset.row));
   }
+  /* the printable notes take every pair, cloud by cloud: the question, when to pick each, the trap and two situations */
+  (window.PRINT=window.PRINT||{}).alkOut=()=>{ if(!DATA) return '';
+    return PK.map(k=>{ const ls=ALK.filter(l=>l.provider===k); if(!ls.length) return '';
+      const H5=t=>'<div style="font-family:var(--mono);font-size:8pt;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:2mm 0 .5mm;break-after:avoid">'+t+'</div>';
+      return '<h4 style="margin:5mm 0 2mm;color:'+PROV[k].col+'">'+esc(PROV[k].name)+'</h4>'+ls.map(l=>'<div style="border-top:1px solid var(--line2);padding:3mm 0 2mm"><b style="display:block;font-size:11pt;break-after:avoid">'+esc(l.a.name)+' or '+esc(l.b.name)+'</b><div>'
+        +H5('the question that decides')+esc(l.ask)
+        +H5('pick '+esc(l.a.name)+' when')+esc(l.picka)+H5('pick '+esc(l.b.name)+' when')+esc(l.pickb)
+        +H5('why they get confused')+esc(l.share)+H5('the trap')+esc(l.trap)
+        +H5('two situations')+l.scenarios.map(x=>esc(x.s)+' <b>'+esc(x.ok==='a'?l.a.name:l.b.name)+'.</b> '+esc(x.why)).join('<br>')+'</div></div>').join(''); }).join(''); };
   window.atlasAlike=id=>{ const l=ALK.find(x=>x.id===id); if(!l) return; P=l.provider; cur=l; sync(); chips(); gotoTab('alike'); render(); };
 })();
 

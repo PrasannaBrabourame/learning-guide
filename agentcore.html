@@ -297,7 +297,7 @@
       <div class="card" style="margin-bottom:16px">
   <h2 class="sec">Try it: drill the scenarios instead of reading them</h2>
   <div class="plain-line"><b>Try this:</b> the same scenarios as below, one at a time, with the answer hidden. The alternatives are real answers to <em>other</em> scenarios on this page, so none of them is obviously silly, which is the point.</div>
-  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards versus a revision guide. Reading the guide feels like learning and mostly is not. You recognise the answer when you see it, which is a different skill from producing it.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>answer the first scenario before reading the table below, then press <b>next scenario</b>. Recognising an answer and recalling one are not the same thing.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a situation described the way an exam or an interviewer would put it</span><span class="sp-w"><b>distractor</b> a wrong option that is a real answer to something else</span></span></div></div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards versus a revision guide. Reading the guide feels like learning and mostly is not. You recognise the answer when you see it, which is a different skill from producing it.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>answer the first scenario before reading the table below, then press <b>next scenario</b>. Recognising an answer and recalling one are not the same thing.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a situation described the way an exam or a panel would put it</span><span class="sp-w"><b>distractor</b> a wrong option that is a real answer to something else</span></span></div></div>
   <div id="drillHost"></div>
 </div>
 
@@ -439,6 +439,14 @@ const RTFS={
  efs:{n:'Amazon EFS', what:'Shared, and behaves like an ordinary disk (full POSIX file rules), with many readers and writers at once.', vpc:'required', use:'Several agents genuinely working on the same files at the same time.'},
 };
 let rtP='http', rtN='public', rtF='none';
+/* the printable notes take every choice on this card, not only the one selected */
+(window.PRINT=window.PRINT||{}).rtContract=()=>
+  `<table class="osi"><thead><tr><th>Protocol</th><th>Port and paths</th><th>Use it for</th></tr></thead><tbody>
+   ${Object.values(RTPROTO).map(p=>`<tr><td><b>${p.n}</b></td><td>${p.port}: ${p.paths.join('; ')}</td><td>${p.use}</td></tr>`).join('')}</tbody></table>
+   <table class="osi" style="margin-top:12px"><thead><tr><th>Network posture</th><th>Ingress</th><th>Egress</th><th>Use it when</th><th>Watch for</th></tr></thead><tbody>
+   ${Object.values(RTNET).map(n=>`<tr><td><b>${n.n}</b></td><td>${n.in}</td><td>${n.out}</td><td>${n.use}</td><td>${n.risk}</td></tr>`).join('')}</tbody></table>
+   <table class="osi" style="margin-top:12px"><thead><tr><th>What survives the session</th><th>What it does</th><th>VPC</th><th>Use it for</th></tr></thead><tbody>
+   ${Object.values(RTFS).map(f=>`<tr><td><b>${f.n}</b></td><td>${f.what}</td><td>${f.vpc}</td><td>${f.use}</td></tr>`).join('')}</tbody></table>`;
 document.getElementById('rtTabs').innerHTML=Object.entries(RTPROTO).map(([k,v],i)=>
   `<button class="seg${i===0?' on':''}" data-p="${k}">${v.n}</button>`).join('');
 document.getElementById('rtOpts').innerHTML=
@@ -543,6 +551,10 @@ function acIdRender(i){const s=ACID[i];
     <div class="code"><pre><code>${hl(s.c)}</code></pre></div>`;}
 acIdList.addEventListener('click',e=>{const b=e.target.closest('[data-i]'); if(b) acIdRender(Number(b.dataset.i));});
 acIdRender(0);
+/* the printable notes take every step, in order */
+(window.PRINT=window.PRINT||{}).acIdDetail=()=>ACID.map((s,i)=>`<div class="jstep" style="margin-bottom:12px;break-inside:avoid"><div class="role">step ${i+1} of ${ACID.length}</div><h4>${s.t}</h4>
+    <p class="say">${s.say}</p><p class="tech">${s.tech}</p>
+    <div class="code"><pre><code>${hl(s.c)}</code></pre></div></div>`).join('');
 
 document.getElementById('acIdExtra').innerHTML=`
 <div class="plain-line"><b>The whole idea in one line:</b> <b>inbound</b> asks &ldquo;is this user allowed to call this agent?&rdquo; and <b>outbound</b> asks &ldquo;is this agent allowed to touch this resource on that user’s behalf?&rdquo; They are different questions with different answers, and conflating them is how agents end up holding far more access than any of their users have.</div>
@@ -602,7 +614,7 @@ ${D('0 0 640 200','Agents on the left reach a single gateway, which fronts Lambd
 /* ---- Memory ---- */
 document.getElementById('acMemory').innerHTML=`
 <div class="plain-line"><b>In plain English:</b> short-term memory is what you remember during a phone call. Long-term memory is what you still know about the person next month. They are stored differently, retrieved differently and secured differently, and asking for one when you meant the other is the usual mistake.</div>
-<div class="vs2"><div class="col"><b>SHORT-TERM (STM)</b>The raw conversation, stored as <b>events</b> Immediate context, exactly as it happened. Retrieved by listing events, straight away.</div>
+<div class="vs2"><div class="col"><b>SHORT-TERM (STM)</b>The raw conversation, stored as <strong>events</strong> Immediate context, exactly as it happened. Retrieved by listing events, straight away.</div>
 <div class="col"><b>LONG-TERM (LTM)</b>Insights <em>extracted</em> from those events by a strategy, in the background, into a store searched by meaning (a vector store). Retrieved by searching meaning, not by scrolling history.</div></div>
 <h4>What an event carries</h4>
 <table class="osi"><thead><tr><th>Field</th><th>What it is for</th></tr></thead><tbody>
@@ -657,6 +669,9 @@ function nsPaint(){
    <b>Then narrow further with metadata:</b> the namespace decides <em>who</em> a query may reach; metadata filtering decides <em>what, when and how</em> within it. Index the keys you will filter on, then pre-filter on structured attributes before the semantic search runs, &ldquo;high-priority billing issues from Q3&rdquo; rather than searching everything and hoping. Operators include equals, contains, before and after, and ranges.`;
 }
 document.getElementById('acNsOpts').addEventListener('change',nsPaint); nsPaint();
+/* the printable notes take all four namespaces side by side */
+(window.PRINT=window.PRINT||{}).acNsOut=()=>`<table class="osi"><thead><tr><th>Namespace</th><th>Path</th><th>What it means</th><th>Typical use</th></tr></thead><tbody>
+   ${NSOPTS.map((o,i)=>`<tr><td><b>${o[1]}</b><br><small>${['narrowest, fastest','narrow, fast','wide, slower','widest, slowest'][i]}; ${i<2?'per user':'shared across users'}</small></td><td><code>${o[2]}</code></td><td>${o[3]}</td><td>${o[4]}</td></tr>`).join('')}</tbody></table>`;
 
 /* ---- Observability + Evaluations ---- */
 document.getElementById('acEval').innerHTML=`
@@ -756,6 +771,15 @@ function acPatPaint(i){
 }
 document.getElementById('acPatPri').addEventListener('click',e=>{const b=e.target.closest('[data-i]'); if(b) acPatPaint(Number(b.dataset.i));});
 acPatPaint(0);
+/* the printable notes take every pattern and every priority at once */
+(window.PRINT=window.PRINT||{}).acPatterns=()=>{
+  const before=document.querySelector('#acPatterns .plain-line:last-child');
+  return `<table class="osi"><thead><tr><th>Pattern</th><th>Shape</th><th>Fits when</th><th>Watch out</th><th>Where it is used</th></tr></thead><tbody>
+   ${ACPAT.map(p=>`<tr><td><b>${p.n}</b></td><td>${p.shape}</td><td>${p.fits}</td><td>${p.watch}</td><td>${p.uses}</td></tr>`).join('')}</tbody></table>
+   <table class="osi" style="margin-top:12px"><thead><tr><th>If you care most about</th><th>Best fit</th><th>Avoid</th></tr></thead><tbody>
+   ${ACPRI.map(r=>`<tr><td>${r[0]}</td><td>${ACPAT.find(p=>p.id===r[1]).n}</td><td>${ACPAT.find(p=>p.id===r[2])?.n || r[2]}</td></tr>`).join('')}</tbody></table>`
+   +(before?before.outerHTML:'');
+};
 
 /* ---- six anti-patterns ---- */
 const ACANTI=[
@@ -795,6 +819,12 @@ function acAntiRender(i){const s=ACANTI[i];
     <div class="code"><pre><code>${hl(s.c)}</code></pre></div>`;}
 acAntiList.addEventListener('click',e=>{const b=e.target.closest('[data-i]'); if(b) acAntiRender(Number(b.dataset.i));});
 acAntiRender(0);
+/* the printable notes take all six, in order */
+(window.PRINT=window.PRINT||{}).acAntiDetail=()=>ACANTI.map((s,i)=>`<div class="jstep" style="margin-bottom:12px;break-inside:avoid"><div class="role">anti-pattern ${i+1} of ${ACANTI.length}</div><h4>${s.t}</h4>
+    <div class="without" style="margin-bottom:10px"><b>What it looks like:</b> ${s.bad}</div>
+    <p class="tech"><b>Why it hurts:</b> ${s.why}</p>
+    <p class="say"><b>The fix:</b> ${s.fix}</p>
+    <div class="code"><pre><code>${hl(s.c)}</code></pre></div></div>`).join('');
 
 /* ---- the DevOps closed loop ---- */
 document.getElementById('acDevops').innerHTML=`
@@ -1171,13 +1201,14 @@ const MEMCONV=[
 let memI=0;
 document.getElementById('memConvo').innerHTML=MEMCONV.map((c,i)=>
  `<button class="seg${i===0?' on':''}" data-i="${i}">${c.n}</button>`).join('');
-function memPaint(){
-  const c=MEMCONV[memI];
+function memPaint(){ document.getElementById('memExtract').innerHTML=memBody(MEMCONV[memI]); }
+/* the printable notes take both conversations, each with what all four strategies keep */
+(window.PRINT=window.PRINT||{}).memExtract=()=>MEMCONV.map(c=>'<h4>'+c.n+'</h4>'+memBody(c)).join('');
+function memBody(c){
   const col=(t,items,colour,note)=>`<div class="col" style="border-left:2px solid ${colour}">
      <b style="color:${colour}">${t}</b>${items.map(x=>`• ${x}`).join('<br>')}
      <div style="margin-top:8px;color:var(--dim);font-size:11.5px">${note}</div></div>`;
-  document.getElementById('memExtract').innerHTML=
-   `<div class="code"><pre><code>${hl(c.turns.map((t,i)=>`turn ${i+1}  ${t}`).join('\n'))}</code></pre></div>
+  return `<div class="code"><pre><code>${hl(c.turns.map((t,i)=>`turn ${i+1}  ${t}`).join('\n'))}</code></pre></div>
     <div class="vs2" style="grid-template-columns:repeat(2,1fr);margin-top:14px">
       ${col('SEMANTIC', c.out.semantic, 'var(--blue)', 'what is true, retrieved by similarity to a query')}
       ${col('USER PREFERENCES', c.out.pref, 'var(--teal)', 'what this person likes, retrieved to personalise')}

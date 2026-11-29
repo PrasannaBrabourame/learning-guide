@@ -144,6 +144,10 @@ document.getElementById('sec-cstart').innerHTML=`
     {j:'Given one learner&rsquo;s numbers, find the five most similar past learners and show what helped them', a:'mem',
      why:'The question IS &ldquo;who is most similar&rdquo;. Memory plus a distance beats any rule here.'}
   ];
+  /* the printable notes take the six jobs with their answers */
+  (window.PRINT=window.PRINT||{}).clSortOut=()=>'<table class="osi"><thead><tr><th>The job</th><th>The move</th><th>Why</th></tr></thead><tbody>'
+    +JOBS.map(jb=>'<tr><td>'+jb.j+'</td><td>'+MOVES.find(m=>m[0]===jb.a)[1]+'</td><td>'+jb.why+'</td></tr>').join('')+'</tbody></table>'
+    +'<p><b>The keeper.</b> The first machine-learning question is never &ldquo;which algorithm&rdquo;. It is &ldquo;what do you actually have&rdquo;: labels, structure, or memories.</p>';
   let cur=0, score=0, answered=false, results=[];
   function render(){
     if(cur>=JOBS.length){
@@ -701,6 +705,10 @@ document.getElementById('sec-cpick').innerHTML=`
      key:'raw audio, no ready-made columns',
      why:'Every other machine on the shelf needs someone to hand it columns. When the features themselves must be learned from raw signal, that is the network&rsquo;s one unfair advantage, and the training lab is next door.'}
   ];
+  /* the printable notes take the six jobs with the machine each one needs */
+  (window.PRINT=window.PRINT||{}).clPickOut=()=>'<table class="osi"><thead><tr><th>The job</th><th>The machine</th><th>Why</th></tr></thead><tbody>'
+    +JOBS.map(jb=>'<tr><td>'+jb.j+'</td><td>'+TOOLS[jb.a]+'</td><td>'+jb.why+'</td></tr>').join('')+'</tbody></table>'
+    +'<p><b>The keeper.</b> The network won exactly one of six jobs, and it was the one where nobody could write the columns down. Everything else went to a machine that is smaller, faster, cheaper to run, and easier to defend in a meeting.</p>';
   let cur=0, score=0, answered=false, results=[];
   function render(){
     if(cur>=JOBS.length){
@@ -759,6 +767,30 @@ document.getElementById('sec-cexam').innerHTML=`
   <div class="exam-line"><b>&ldquo;We projected the data to 2D, the plot looked like one blob, so we concluded there are no groups.&rdquo;</b> &rarr; The projection keeps spread, not meaning. Groups separated along a low-spread direction flatten into the blob. Colour the shadow with anything you know, and try more than one angle, before concluding anything from it.</div>
   <div class="exam-line"><b>&ldquo;Why are we using a 1950s line instead of a neural network?&rdquo;</b> &rarr; Because the job has ready-made columns, needs a calibrated probability (a stated 70% coming true about 70 times in 100), must retrain nightly and be audited quarterly. The network earns its complexity when features must be learned from raw signal; when a line matches it, the line ships faster, runs cheaper and explains itself.</div>
 </div>`;
+
+/* ================= PRINTABLE NOTES =================
+   Each simulation below teaches through the notes beside its chart, and those
+   notes change with every press. The printable notes (print.html) take the
+   lessons from all of them at once, worded for paper. */
+(function(){
+  const P=window.PRINT=window.PRINT||{}, p=(b,t)=>'<p style="margin:0 0 8px"><b>'+b+'</b> '+t+'</p>';
+  P.clKnnNote=()=>p('No training happened.','There is no rule anywhere: just thirty-one stored learners and a tape measure. A new learner is placed on the chart and the k nearest stored learners vote. Small k trusts few voices and draws twitchy borders; big k is calm but blurs real local pockets.')
+    +p('One wrong record.','With k=1 a single corrupted memory is the only voice, and a learner who lands next to it gets its wrong verdict. With k=7 the same record is outvoted six to one and the verdict rights itself. That is the whole k trade.')
+    +p('The cost nobody mentions.','A lazy learner answers by measuring distance to everything it has ever seen, at question time, every time. Thirty-one learners is free; thirty-one million is a search problem, which is exactly the problem vector databases exist to solve.');
+  P.clTreeNote=()=>p('One question, two regions.','Each candidate first question buys some purity, on a scale from 0 (the question decides nothing) to 0.50 (one question sorts the whole room). Here the best first question is worth roughly triple the worst. That comparison, applied greedily over and over, is the whole algorithm.')
+    +p('Greedy, then memorised.','Every question after the first is chosen greedily: best split now, no looking ahead. That is why trees are fast, and why a bad early question can never be fixed later. Grown deep enough, the tree carves rectangles that each hold one learner: perfect on the class it studied, worse on the twelve it never saw. That is overfitting.')
+    +p('One learner moves house.','Move a single learner by a few minutes a day and question boundaries shift across the whole chart, because one different early choice cascades into every choice after it. That instability is why forests of many voting trees beat any single tree.')
+    +p('Why anyone forgives all this.','The tree is the one machine a teacher can read aloud: comprehension under 55, or fewer than 15 minutes a day, so flag. When a decision must be explained to a person, that sentence is worth several points of accuracy.');
+  P.clKmNote=()=>p('The rhythm.','Assign, update, assign, update: every learner walks to the nearest truck, then every truck drives to the middle of its crowd. Each beat can only shrink the total walking distance, which is why it always settles, and why it settles in the nearest valley rather than the best one.')
+    +p('Settled, and possibly trapped.','When nothing moves any more, the reading groups have been found without a single label; naming them is still a person\u2019s job. But one bad starting parking settles about 78% worse than the best, with two trucks splitting one crowd, and no amount of stepping escapes. Restart from several parkings and keep the best.')
+    +p('Choosing k is your job, not the machine\u2019s.','Two trucks under-serve three crowds; four trucks split a real crowd in half and the distance still falls. More trucks always reduce walking distance, so never pick k by that number alone: look for the k where one more truck stops buying much, and check the groups with your own eyes.');
+  P.clPerNote=()=>p('Learn by mistakes, 1958.','Find one learner on the wrong side of the line and tilt the line away from the mistake. That is the entire algorithm. When one straight line really can split the two groups, a classic proof says the lurching must eventually stop, and a perfect line, however barely perfect, is its final answer.')
+    +p('All perfect: which line?','Three lines can each make zero mistakes and still differ almost tenfold in margin, the gap to the nearest learner. Next term\u2019s learners will not land exactly on this term\u2019s dots, so the widest margin buys the most room to be slightly wrong.')
+    +p('The modern move: confidence.','Keep the line but drop the hard edge: distance from the line, squashed into a probability. Deep colour is confidence, the pale corridor is honest doubt, and 51% is treated differently from 99%. This is logistic regression, still the first model any sensible team tries.');
+  P.clPcaNote=()=>p('The lamp and the shadow.','The points never move, only the lamp does. When minutes and comprehension tell one story, one angle near the diagonal keeps almost all of the spread in a single line. That is dimensionality reduction: hundreds of columns, one or two shadows, most of the spread kept.')
+    +p('When the brightest shadow lies.','On a second set the machine\u2019s favourite angle keeps the most spread, because minutes vary wildly, yet the two groups are shuffled together in it. The groups were separated top to bottom; the dimmer shadow at 90 degrees keeps less spread and shows them in two clean runs.')
+    +p('The keeper.','The machine keeps spread, because spread is all it can see. Whether the spread carries the meaning is your job to check, by colouring the shadow with something you care about before trusting it. The flat charts of word embeddings in the language model lab are shadows too.');
+})();
 
 </script>
 <script src="assets/anatomy-kit.js"></script>

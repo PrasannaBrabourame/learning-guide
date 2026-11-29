@@ -354,6 +354,11 @@ const GRADE=[
   if(!out) return;
   const rnd=mulberry32(4242);
   const Q=GRADE.map(g=>({q:g.q,a:shuffle(g.a,rnd)}));
+  /* the printable notes take all eight questions, each answer graded, strongest first */
+  const LV={strong:'Strong',mid:'Middling',weak:'Weak'};
+  (window.PRINT=window.PRINT||{}).igrOut=()=>GRADE.map((g,n)=>'<div class="qrow open"><div class="qh"><b>'+(n+1)+'. &ldquo;'+esc(g.q)+'&rdquo;</b></div><div class="qb">'
+    +['strong','mid','weak'].map(l=>{ const a=g.a.find(x=>x.l===l); return a?'<h5>'+LV[l]+'</h5>'+esc(a.t)+' <i>Why: '+esc(a.w)+'</i>':''; }).join('')+'</div></div>').join('')
+    +'<p><b>The keeper.</b> Weak answers name categories. Strong answers name parts, numbers and failures. Length is not the difference; specificity is.</p>';
   let cur=0, score=0, picked=null, results=[];
   function render(){
     if(cur>=Q.length){
@@ -485,6 +490,10 @@ const QB=[
       ['6 retrieve','top-'+m.k,'recall '+Math.round((rr?Math.min(0.98,0.55*Math.max(0.3,Math.min(1,1-0.00025*(m.chunk-300)))+(1-0.55*Math.max(0.3,Math.min(1,1-0.00025*(m.chunk-300))))*(1-Math.exp(-0.35*(m.k-1)))):m.recall)*100)+'%'],
       [rr?'7 re-rank':'7 generate',rr?'40 &rarr; '+m.k:'answer from context',rr?'recall '+Math.round(m.recall*100)+'%':fmt(m.ctx)+' context tokens']
     ];
+    /* the printable notes take the seven stages, at the starting settings */
+    (window.PRINT=window.PRINT||{}).irgOut=()=>'<p>The seven stages, with the starting settings: ten thousand files, chunks of about '+fmt(m.chunk)+' tokens with '+Math.round(m.ov*100)+' percent overlap, top-'+m.k+'.</p><ol>'
+      +S.map(x=>'<li><b>'+x[0].replace(/^\d+ /,'')+'</b>: '+x[1]+' ('+x[2]+')</li>').join('')+'</ol>'
+      +'<p>Every stage has a lever. Chunks that are too large blur the embedding; chunks that are too small lose the sentence. Fetching many without re-ranking buys recall with padding and money; most production pipelines fetch about forty and re-rank to a handful. Measure retrieval recall on labelled questions separately from answer quality.</p>';
     stages.innerHTML=S.map((s,i)=>'<div class="stage'+(i===5||(rr&&i===6)?' on':'')+'"><small>'+s[0]+'</small><b>'+s[1]+'</b><i>'+s[2]+'</i></div>').join('');
     const q=Math.round(m.quality*100);
     out.innerHTML='<div class="meter"><div class="big">'+q+'%<small>answer quality (teaching model)</small></div><div class="big" style="font-size:20px;color:var(--muted)">$'+m.perQ.toFixed(3)+'<small>per question &middot; about $'+fmt(m.monthly)+' a month at 3,000 a day</small></div></div>'
@@ -521,6 +530,13 @@ const QB=[
     const base=bill({...v,cache:0,tier:0,trim:0,cap:0,comp:0}), now=bill(v);
     el('icBill').innerHTML='$'+fmt(now)+'<small>per month</small>'; el('icBase').innerHTML='$'+fmt(base)+'<small>before levers</small>';
     const bar=el('icBar'); bar.style.width=Math.min(100,now/Math.max(base,1)*100)+'%'; bar.className=now<=1000?'green':(now<=1400?'amber':'red');
+    (window.PRINT=window.PRINT||{}).icNote=()=>'<p>The bill is requests times tokens times price. Measure tokens per request first, then pull the levers in order of impact:</p><ol>'
+      +'<li><b>Cache the repeated prefix.</b> The system prompt and shared context repeat on every call; cached input is billed at about a tenth of the price. Often the largest single saving on a chatbot.</li>'
+      +'<li><b>Route easy requests to a small model.</b> Most turns are easy, and a small model answers them for a fraction of the price.</li>'
+      +'<li><b>Trim retrieved context and history.</b> Fewer input tokens; it also shrinks what is cached.</li>'
+      +'<li><b>Cap the output length.</b> Output tokens are the expensive ones.</li>'
+      +'<li><b>Compress the prompt wording.</b> Real, but the smallest lever; wording rarely moves a bill by more than ten or twenty percent.</li></ol>'
+      +'<p>Then report tokens per request before and after. &ldquo;Optimise the prompts&rdquo; alone rarely moves a bill by a third.</p>';
     const L=[['cache','cache the repeated prefix'],['tier','route easy requests to a small model'],['trim','trim retrieved context and history'],['cap','cap the output length'],['comp','compress the prompt wording']];
     const sav=L.map(([k,n])=>{ const w={...v}; w[k]=0; return {k,n,s:bill(w)-now}; }).sort((a,b)=>b.s-a.s);
     el('icLevers').innerHTML='<div class="lbl" style="margin:10px 0 4px">levers ranked by what each is saving now</div>'+sav.map(x=>'<div class="lever"><span>'+esc(x.n)+'</span><span class="sv">'+(x.s>0?'saves $'+fmt(x.s):'not pulled')+'</span><span class="k" style="font-size:10.5px;color:var(--dim)">'+v[x.k]+'%</span></div>').join('');
@@ -559,6 +575,10 @@ const QB=[
    {s:"Use a small specialised model for a narrow extraction task.",ok:['cheaper','faster'],why:"A fine-tuned small model beats a large general one on a narrow job, for less money and less time."}
   ];
   const rnd=mulberry32(99); const Q=shuffle(ITEMS,rnd);
+  /* the printable notes take every idea under its headings; the ones under two headings come first */
+  (window.PRINT=window.PRINT||{}).ifOut=()=>H.map(h=>{ const its=ITEMS.filter(x=>x.ok.includes(h)).sort((a,b)=>b.ok.length-a.ok.length);
+    return '<h4>'+h.charAt(0).toUpperCase()+h.slice(1)+'</h4><ul>'+its.map(x=>'<li><b>'+esc(x.s)+'</b>'+(x.ok.length>1?' <i>Also '+x.ok.filter(y=>y!==h).join(' and ')+'.</i>':'')+' '+esc(x.why)+'</li>').join('')+'</ul>'; }).join('')
+    +'<p><b>The keeper.</b> When the panel says &ldquo;one more for cheaper&rdquo;, the answer is a lever on the bill (cache, tier, trim, cap, batch), not a development saving such as reusing components.</p>';
   let cur=0, score=0, placed={cheaper:[],better:[],safer:[],faster:[]};
   function render(){
     buckets.innerHTML=H.map(h=>'<div class="bucket" data-h="'+h+'"><h4>'+h+'</h4>'+placed[h].map(p=>'<div class="it'+(p.ok?'':' no')+'">'+esc(p.s)+'</div>').join('')+'</div>').join('');
@@ -602,6 +622,10 @@ const QB=[
    {t:"\"Fine-tune it to match the old outputs\"",d:"To do that you need examples of the old model's good answers. Those are the eval set you never built. The migration starts again from step one of the other path.",score:[null,null]}
   ];
   let withEval=1, i=0;
+  /* the printable notes take both paths, step by step */
+  const path=(P,title)=>'<h4>'+title+'</h4><ol>'+P.map(x=>'<li><b>'+esc(x.t)+'.</b> '+esc(x.d)+'</li>').join('')+'</ol>';
+  (window.PRINT=window.PRINT||{}).imOut=()=>path(WITH,'With an eval set')+path(WITHOUT,'Without one')
+    +'<p><b>The sentence for the room:</b> &ldquo;eval set first, pin, shadow, diff, fix, canary, cut over, keep rollback.&rdquo;</p>';
   mode.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ withEval=+b.dataset.m; mode.querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); i=0; render(); });
   document.getElementById('imNext').onclick=()=>{ const P=withEval?WITH:WITHOUT; if(i<P.length) i++; render(); };
   document.getElementById('imReset').onclick=()=>{ i=0; render(); };

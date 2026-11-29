@@ -128,7 +128,7 @@
     <div class="card" style="margin-bottom:16px">
   <h2 class="sec">Try it: drill the scenarios instead of reading them</h2>
   <div class="plain-line"><b>Try this:</b> the same scenarios as below, one at a time, with the answer hidden. The alternatives are real answers to <em>other</em> scenarios on this page, so none of them is obviously silly, which is the point.</div>
-  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards versus a revision guide. Reading the guide feels like learning and mostly is not. You recognise the answer when you see it, which is a different skill from producing it.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer before reading the table below, then press <b>next scenario</b>. Recognising an answer and recalling one are not the same thing.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a situation described the way an exam or an interviewer would put it</span><span class="sp-w"><b>distractor</b> a wrong option that is a real answer to something else</span></span></div></div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards versus a revision guide. Reading the guide feels like learning and mostly is not. You recognise the answer when you see it, which is a different skill from producing it.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer before reading the table below, then press <b>next scenario</b>. Recognising an answer and recalling one are not the same thing.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a situation described the way an exam or a panel would put it</span><span class="sp-w"><b>distractor</b> a wrong option that is a real answer to something else</span></span></div></div>
   <div id="drillHost"></div>
 </div>
 
@@ -186,8 +186,8 @@ document.getElementById('sec-start').innerHTML=`
 <div class="card" style="margin-bottom:16px">
   <h2 class="sec">Where you start decides almost everything</h2>
   <div class="plain-line"><b>In plain English:</b> you can build the thing first and work out how to secure it later, or start from a locked room and add what the agent needs. Both work. The second is what an enterprise means when it asks &ldquo;where does our data go?&rdquo; before anything ships.</div>
-  <div class="vs2"><div class="col"><b>CODE-FIRST. A developer framework (ADK)</b>Start from code. Full control of the runtime, deploy it anywhere you like. You build the agent, then decide how to host and secure it.<br><br><b>Choose it when</b> you want that freedom, or the agent has to run somewhere specific.</div>
-  <div class="col"><b>INFRASTRUCTURE-FIRST. The Managed Agents API</b>Start from a standard isolated Linux sandbox that already reasons, plans, runs terminal commands (bash) and reads files. Add your logic on top.<br><br><b>Choose it when</b> you would rather add logic to a secure foundation than build and operate that foundation yourself.</div></div>
+  <div class="vs2"><div class="col"><b>CODE-FIRST. A developer framework (ADK)</b>Start from code. Full control of the runtime, deploy it anywhere you like. You build the agent, then decide how to host and secure it.<br><br><strong>Choose it when</strong> you want that freedom, or the agent has to run somewhere specific.</div>
+  <div class="col"><b>INFRASTRUCTURE-FIRST. The Managed Agents API</b>Start from a standard isolated Linux sandbox that already reasons, plans, runs terminal commands (bash) and reads files. Add your logic on top.<br><br><strong>Choose it when</strong> you would rather add logic to a secure foundation than build and operate that foundation yourself.</div></div>
   <div class="plain-line" style="margin-top:12px"><b>The honest framing:</b> this is not &ldquo;managed is better&rdquo;. It is a question of which problem you would rather own. A framework hands you flexibility and the operational burden that comes with it. A managed runtime hands you a security posture you can explain, and the limits that come with it.</div>
 </div>
 
@@ -653,6 +653,11 @@ function loopRender(i){const s=LOOP[i];
     <div class="without" style="margin-top:10px"><b>Skip it and:</b> ${s.skip}</div>`;}
 loopList.addEventListener('click',e=>{const b=e.target.closest('[data-i]'); if(b) loopRender(Number(b.dataset.i));});
 loopRender(0);
+/* the printable notes take every step of the loop, in order */
+(window.PRINT=window.PRINT||{}).loopDetail=()=>LOOP.map((s,i)=>`<div class="jstep" style="margin-bottom:12px;break-inside:avoid"><div class="role">step ${i+1} of ${LOOP.length}</div><h4>${s.t}</h4>
+    <p class="say">${s.p}</p><p class="tech">${s.d}</p>
+    <div class="code"><pre><code>${hl(s.c)}</code></pre></div>
+    <div class="without" style="margin-top:10px"><b>Skip it and:</b> ${s.skip}</div></div>`).join('');
 
 /* ================= 5 · EVALUATION ================= */
 document.getElementById('sec-eval').innerHTML=`
@@ -913,7 +918,7 @@ document.getElementById('sec-sandbox').innerHTML=`
   <div class="plain-line"><b>The whole security model in one sentence:</b> <b>your personal credentials never enter the sandbox where the agent runs code.</b> Everything else follows from that.</div>
   <div class="vs2" style="grid-template-columns:repeat(3,1fr)">
     <div class="col"><b>1 · IAM</b>Project access decides who may call at all. <code>aiplatform.user</code> runs interactions, <code>aiplatform.admin</code> creates and changes agents.</div>
-    <div class="col"><b>2 · PLATFORM SERVICE ACCOUNT</b>When the agent reads your data it goes through a per-project service account, using a <b>downscoped token limited to that one source</b> Your credentials are never copied anywhere.</div>
+    <div class="col"><b>2 · PLATFORM SERVICE ACCOUNT</b>When the agent reads your data it goes through a per-project service account, using a <strong>downscoped token limited to that one source</strong> Your credentials are never copied anywhere.</div>
     <div class="col"><b>3 · ISOLATED SANDBOX</b>The container runs with <b>no ambient or privileged credentials</b> and network egress is <b>disabled by default</b>.</div>
   </div>
   <h4>The five answers to &ldquo;what stops it leaking our data?&rdquo;</h4>

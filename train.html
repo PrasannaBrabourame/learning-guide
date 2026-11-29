@@ -220,6 +220,10 @@ document.getElementById('sec-tstep').innerHTML=`
     {lr:1.9,  n:'1.9, reckless', end:'overshoots every step, but each hop lands lower, so it still gets there', col:'var(--amber)'},
     {lr:2.2,  n:'2.2, doomed', end:'each hop lands HIGHER: the loss explodes and no amount of patience helps', col:'var(--red)'}
   ];
+  /* the printable notes take the four runs side by side */
+  (window.PRINT=window.PRINT||{}).nnBallOut=()=>'<table class="osi"><thead><tr><th>Step size</th><th>What happens</th></tr></thead><tbody>'
+    +LRS.map(r=>'<tr><td>'+r.n+'</td><td>'+r.end+'</td></tr>').join('')+'</tbody></table>'
+    +'<p style="margin:8px 0 0"><b>Why everyone uses a schedule.</b> Big steps early, when you are far from the bottom and direction is all that matters; small steps late, when precision is. Start at 0.8 and decay towards 0.05 and you get the best of both.</p>';
   let running=false, timer=0;
   const X=w=>30+(w+2)/13*400, Y=l=>218-l/26*190;
   function curve(){
@@ -726,6 +730,11 @@ document.getElementById('sec-ttune').innerHTML=`
         'Three weeks later: client B&rsquo;s assistant quotes a clause that only ever existed in client A&rsquo;s contract. Weights keep no record of whose fact is whose: anything trained in for one client can surface for any other.',
         'The same leak as the adapter, at maximum price.']}
   ];
+  /* the printable notes take every gap, its door, and what each other door does three weeks later */
+  (window.PRINT=window.PRINT||{}).tuneDecOut=()=>JOBS.map((jb,i)=>'<div style="margin:0 0 12px"><p style="margin:0 0 4px"><b>Gap '+(i+1)+': '+jb.key+'.</b> '+jb.j+'</p>'
+      +'<p style="margin:0 0 4px"><b>The door: '+MOVES[jb.a]+'.</b> '+jb.fb[jb.a]+'</p>'
+      +'<ul style="margin:0;padding-left:18px">'+MOVES.map((m,k)=>k===jb.a?'':'<li><b>'+m+':</b> '+jb.fb[k]+'</li>').join('')+'</ul></div>').join('')
+    +'<p style="margin:0"><b>The keeper.</b> Weights hold skills, style and vocabulary. The prompt holds instructions. Retrieval holds facts, especially facts that change or must be cited. When the gap is in how the model reads a domain, that is a weight gap, and the answer is fine-tuning, usually the parameter-efficient kind.</p>';
   let cur=0, score=0, answered=false, wrong=false, results=[];
   function render(){
     if(cur>=JOBS.length){
@@ -1146,6 +1155,36 @@ document.getElementById('sec-texam').innerHTML=`
   <div class="exam-line"><b>&ldquo;After specialising, the model got worse at everything else.&rdquo;</b> &rarr; Catastrophic forgetting: the specialist data contained nothing that defends the old skills. Mix general data back into the fine-tune (replay), lower the learning rate, and gate the release on a general test suite, not only the specialist one. Freezing layers alone does not save you; the fix is in the data mix.</div>
   <div class="exam-line"><b>&ldquo;Full fine-tuning a 7B model wants over 100 GB of weights and optimiser state; we have one 24 GB card.&rdquo;</b> &rarr; LoRA or QLoRA. Freeze the base (14 GB at 16-bit, under 4 GB squeezed to 4-bit) and train low-rank adapters, typically well under one percent of the parameters, so the optimiser state shrinks by the same factor.</div>
 </div>`;
+
+/* ================= PRINTABLE NOTES =================
+   These simulations teach through the notes beside their charts, and the notes
+   change with every press. The printable notes (print.html) take the lessons
+   from all of them at once, worded for paper. */
+(function(){
+  const P=window.PRINT=window.PRINT||{}, p=(b,t)=>'<p style="margin:0 0 8px"><b>'+b+'</b> '+t+'</p>';
+  P.nnLineNote=()=>p('Residuals and the loss.','Each point\u2019s gap to the line is its residual, its complaint. The loss is the average squared length of those gaps, which is why one far-off point shouts louder than three near ones.')
+    +p('What the gradient does.','It never sees the picture. Each step it asks every point whether a slightly steeper line would make its residual bigger or smaller, adds up the answers, and turns both dials a little. That sum of answers is the gradient, and the same loop sets the dials when there are a billion of them.')
+    +p('One honest wrinkle.','The two directions are differently steep, so equal steps would zig-zag; here the height dial gets a slightly bigger step than the slope dial. That mismatch is called conditioning, and it is why normalising the inputs can make training suddenly fast.');
+  P.nnNetNote=()=>p('Training, live.','Each step is the same guess, measure, nudge loop on a small batch of points. Before training, the colour wash is the random opinion the weights were born with; the loss falls fastest exactly while the boundary is visibly moving.')
+    +p('Capacity.','Two blobs can be split by one straight line; a ring, opposite corners or two spiral arms cannot. A committee of hidden neurons combines straight lines into curves, and a bigger committee can bend further, which is what capacity means.');
+  P.nnFitNote=()=>p('Underfit.','A straight line cannot bend, so training and test error are both high and close together. More training does not fix it; the model needs more capacity.')
+    +p('About right.','The curve follows the idea and shrugs at the noise, and test error is near its minimum: the bottom of the U.')
+    +p('The turn, then memorised.','Past that point training error keeps falling while test error climbs, because the extra bend is spent on noise. At the extreme the curve visits nearly every training point and swings wildly between them: training error near zero, test error the worst of all.')
+    +p('The bit worth keeping.','Training error is a rehearsal mark; it cannot reveal memorisation because it is measured on the memorised material. Every honest claim about a model is a claim about held-out data.');
+  P.nnStopNote=()=>p('Stop at the turn.','The training curve falls forever; the validation curve bottoms out and climbs. Stop where validation was lowest and keep that checkpoint. Run to the end and every epoch after the turn makes the deployable model worse while the training curve keeps promising progress.')
+    +p('Free regularisation.','Early stopping needs no extra maths and no change to the model; it simply refuses the part of training where capacity starts being spent on noise.');
+  P.tuneLoraNote=()=>p('Sticky notes, not a reprint.','LoRA freezes each big weight matrix and trains two thin strips whose product is the correction. On a 7B model, rank 8 on the attention q and v matrices trains about 4.2 million numbers, 0.06% of the model.')
+    +p('The memory bill.','A full fine-tune of the same model needs about 108 GB of weights, gradients and optimiser state before a single activation; LoRA needs about 13.5 GB, and QLoRA, which also squeezes the frozen base to 4-bit numbers, about 3.8 GB, enough for one desktop GPU.')
+    +p('Small ranks are enough.','Ranks as small as 1 to 4 on q and v matched full fine-tuning on several benchmarks: the correction a domain needs is usually a nudge, not a rewrite. Past rank 8 to 16 the gains are usually small; if rank keeps needing to grow, the gap may need a full fine-tune.');
+  P.tuneFgNote=()=>p('Specialist notes only.','Training on the specialist pocket alone learns the pocket and wrecks the old caseload, down to worse than guessing. The notes contained nothing that defends the old skill, so the whole map was redrawn. That is catastrophic forgetting: the disagreement was local, the damage is global.')
+    +p('Freezing all but the last layer.','Gentleness does not save it. Freezing limits where change happens, not what the loss cares about; with only specialist notes in the batch, whatever can move is spent on the pocket.')
+    +p('Replay.','Mixing a slice of old caseload into every batch makes the loss defend the general skill while it learns the pocket, and both meters survive. Production fine-tuning does this: replay general data, keep the learning rate low, and gate the release on a general test suite, not only the specialist one.');
+  P.tuneDsNote=()=>p('Fourteen labels are not enough.','A small student trained on the 14 surviving labelled cases cannot pin down a spiral; between the dots it guesses, and guesses wrong. That is a small-data problem, not a small-model problem.')
+    +p('Distillation.','The same student trained on 1,500 fresh points labelled by the big teacher, with the teacher\u2019s confidence on each one, learns the shape of the boundary. The student buys the map, not the textbook, and inherits the teacher\u2019s mistakes too, so a distilled model is checked on a held-out test like any other.');
+  P.nnBatchNote=()=>p('Batch of one.','Every weight is fetched from memory, used twice and thrown away. The GPU spends its life waiting on memory, which is why single-example training wastes a supercomputer.')
+    +p('A bigger batch.','With a batch of B, each fetched weight does 2B operations: the same weights and memory traffic, B times the arithmetic. This is the single reason batching exists, and it is a property of the hardware, not of the learning.')
+    +p('The learning pushes back.','Very large batches average away the gradient\u2019s useful noise, so the learning rate has to be rescaled to compensate. Every real batch size is a negotiation between the hardware wanting big and the optimisation wanting small.');
+})();
 
 </script>
 <script src="assets/anatomy-kit.js"></script>
