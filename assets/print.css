@@ -94,3 +94,77 @@ body.doc{background:#fff; color:#1b1b1b; margin:0; font-size:10.5pt; line-height
 .doc-full ol, .doc-full ul{padding-left:6mm}
 /* a long path or identifier in a table cell may break anywhere */
 .doc-chap table code, .doc-chap table .code, .doc-chap table [class*="mono"], .doc-chap table tt{overflow-wrap:anywhere !important; word-break:break-all}
+
+/* ================= REVISION NOTES (data/notes/<lab>.js) =================
+   Written notes, set for learning and for revising later: one idea per
+   chapter, the points under it, a picture, the steps, the numbers, the
+   traps, the words, and a line to remember. */
+.rn-cover h1{font-size:30pt; line-height:1.08; margin:0 0 6mm; letter-spacing:-.01em}
+.rn-cover h1 b{font-family:var(--display); font-weight:500}
+.rn-cover h1 .thin{font-size:19pt; color:var(--muted)}
+.rn-why{font-size:11.5pt; line-height:1.6; margin:0 0 6mm}
+.rn-toc h2{font-size:12pt; margin:8mm 0 2mm}
+.rn-toc ol{margin:0; padding-left:7mm; columns:2; column-gap:10mm; line-height:1.9}
+.rn-toc a{color:inherit; text-decoration:none}
+
+.rn-chap{break-before:page}
+.rn-h{font-size:18pt; line-height:1.2; margin:0 0 5mm; padding-bottom:3mm; border-bottom:2px solid var(--text); break-after:avoid}
+.rn-h span{display:inline-flex; align-items:center; justify-content:center; min-width:9mm; height:9mm; padding:0 2mm; margin-right:3mm;
+  border-radius:99px; background:var(--accent); color:#fff; font-family:var(--mono); font-size:10pt; vertical-align:3pt}
+.rn-idea{font-family:var(--display); font-size:15pt; line-height:1.35; margin:0 0 5mm; padding:3mm 0 3mm 5mm; border-left:4px solid var(--accent); break-after:avoid}
+
+.rn-sub{margin:0 0 5mm}
+.rn-sub > h3, .rn-box > h3{font-family:var(--mono); font-size:8.5pt; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 2mm; break-after:avoid}
+.rn-box{border-radius:8px; padding:3.5mm 4.5mm; margin:0 0 5mm; break-inside:avoid}
+.rn-box > h3 i{font-style:normal; display:inline-block; width:5mm; text-align:center; margin-right:1.5mm}
+.rn-box p{margin:0}
+.rn-pic{background:var(--panel2)}
+.rn-trap{background:color-mix(in srgb, var(--red) 7%, #fff); border:1px solid color-mix(in srgb, var(--red) 30%, transparent)}
+.rn-trap > h3{color:var(--red)}
+
+.rn-points{list-style:none; margin:0; padding:0}
+.rn-points li{position:relative; padding:0 0 1.8mm 6mm; break-inside:avoid}
+.rn-points li::before{content:"✓"; position:absolute; left:0; top:0; color:var(--green); font-weight:700}
+
+.rn-steps{list-style:none; counter-reset:st; margin:0; padding:0}
+.rn-steps li{counter-increment:st; position:relative; padding:0 0 3mm 11mm; break-inside:avoid}
+.rn-steps li::before{content:counter(st); position:absolute; left:0; top:-.5mm; width:7mm; height:7mm; border-radius:50%;
+  background:var(--text); color:#fff; font:600 9pt/7mm var(--mono); text-align:center}
+.rn-steps li:not(:last-child)::after{content:""; position:absolute; left:3.4mm; top:7mm; bottom:0; width:.4mm; background:var(--line2)}
+.rn-steps li b{display:block}
+.rn-steps li span{display:block; color:#333}
+
+.rn-table{width:100%; border-collapse:collapse; font-size:9.5pt}
+.rn-table th, .rn-table td{text-align:left; vertical-align:top; padding:2mm 2.5mm; border-bottom:1px solid var(--line2)}
+.rn-table thead th{font-family:var(--mono); font-size:8pt; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); border-bottom:1.5px solid var(--text)}
+.rn-table tbody th{font-weight:600}
+.rn-table tr{break-inside:avoid}
+
+.rn-nums{display:grid; grid-template-columns:repeat(3, 1fr); gap:3mm}
+.rn-nums div{border:1px solid var(--line2); border-radius:8px; padding:2.5mm 3mm; break-inside:avoid}
+.rn-nums b{display:block; font-family:var(--display); font-size:17pt; line-height:1.1; color:var(--accent)}
+.rn-nums span{display:block; font-size:9pt; line-height:1.4; color:#333; margin-top:1mm}
+
+.rn-traps{list-style:none; margin:0; padding:0}
+.rn-traps li{padding:0 0 2mm; break-inside:avoid}
+.rn-traps li b{display:block}
+.rn-traps li b::before{content:"✗ "; color:var(--red)}
+.rn-traps li span{display:block; padding-left:4mm}
+.rn-traps li span::before{content:"→ "; color:var(--green); margin-left:-4mm}
+
+.rn-terms{display:grid; grid-template-columns:minmax(30mm, max-content) 1fr; gap:1.5mm 5mm; margin:0; font-size:9.5pt}
+.rn-terms dt{font-family:var(--mono); font-weight:600; color:var(--accent)}
+.rn-terms dd{margin:0}
+.rn-remember{margin:6mm 0 0; padding:3mm 4.5mm; border-radius:8px; background:var(--text); color:#fff; font-size:11pt; break-inside:avoid}
+.rn-remember i{font-style:normal; font-family:var(--mono); font-size:8pt; letter-spacing:.14em; text-transform:uppercase; margin-right:3mm; opacity:.7}
+
+.rn-big{list-style:none; counter-reset:b; margin:0; padding:0}
+.rn-big li{counter-increment:b; position:relative; padding:0 0 4mm 13mm; font-size:11.5pt; line-height:1.5; break-inside:avoid}
+.rn-big li::before{content:counter(b); position:absolute; left:0; top:-1mm; font-family:var(--display); font-size:22pt; line-height:1; color:var(--accent)}
+.rn-note{color:var(--muted); margin:0 0 4mm}
+.rn-qs{margin:0; padding-left:7mm} .rn-qs li{padding:0 0 3mm; break-inside:avoid}
+.rn-as{margin:0; padding-left:7mm} .rn-as li{padding:0 0 3mm; break-inside:avoid} .rn-as b{display:block} .rn-as span{display:block; color:#333}
+.rn-chap, .rn-cover{overflow-wrap:anywhere}
+.rn-table, .rn-table *{overflow-wrap:break-word}
+.rn-remember{break-before:avoid}
+.rn-terms dt{break-after:avoid} .rn-terms dd{break-inside:avoid}

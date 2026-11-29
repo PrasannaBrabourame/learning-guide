@@ -15,11 +15,119 @@
   const fail = m => { doc.innerHTML = '<p class="doc-wait">' + m + '</p>'; document.documentElement.dataset.ready = 'error'; };
   if (!/^[a-z0-9-]+$/.test(lab)) return fail('Open this page as print.html?lab=devops.');
 
-  const frame = document.createElement('iframe');
-  frame.className = 'doc-src'; frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
-  frame.src = lab + '.html';
-  frame.onload = () => setTimeout(() => { try { build(); } catch (e) { fail('These notes could not be built: ' + e.message); } }, 1200);
-  document.body.appendChild(frame);
+  /* written revision notes win: data/notes/<lab>.js. Without them, fall back to
+     reading the lab page itself. */
+  let frame = null;
+  const notes = document.createElement('script');
+  notes.src = 'data/notes/' + lab + '.js';
+  notes.onload = () => { const N = (window.NOTES || {})[lab]; if (N) { try { revision(N); } catch (e) { fail('These notes could not be built: ' + e.message); } } else fromPage(); };
+  notes.onerror = fromPage;
+  document.head.appendChild(notes);
+
+  function fromPage() {
+    frame = document.createElement('iframe');
+    frame.className = 'doc-src'; frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
+    frame.src = lab + '.html';
+    frame.onload = () => setTimeout(() => { try { build(); } catch (e) { fail('These notes could not be built: ' + e.message); } }, 1200);
+    document.body.appendChild(frame);
+  }
+
+  /* ---------- revision notes, from a written data file ----------
+     Shape (every field but title and chapters optional):
+       { lab, title, why, picture, onepage: [point],
+         chapters: [{ title, idea, picture, points: [point],
+                      steps: { title, items: [[name, what]] },
+                      tables: [{ title, head: [..], rows: [[..]] }],
+                      numbers: [[number, meaning]], traps: [[mistake, truth]],
+                      terms: [[word, meaning]], remember }],
+         check: [[question, answer]] }
+     Strings may carry <b>, <i> and <code>. */
+  function revision(N) {
+    const out = [], words = new Map();
+    const name = (N.lab ? N.lab + ': ' : '') + (N.title || '');
+    document.title = name + ' (revision notes)';
+
+    const cover = el('section', 'rn-cover');
+    cover.appendChild(el('div', 'doc-kicker', 'Learning Guide · revision notes'));
+    cover.appendChild(el('h1', '', (N.lab ? '<b>' + N.lab + '</b><br>' : '') + '<span class="thin">' + (N.title || '') + '</span>', true));
+    if (N.why) cover.appendChild(el('p', 'rn-why', N.why, true));
+    if (N.picture) cover.appendChild(box('rn-pic', '◐', 'The picture to keep in your head', '<p>' + N.picture + '</p>'));
+    const toc = el('nav', 'rn-toc'); toc.appendChild(el('h2', '', 'Inside'));
+    const ol = el('ol'); toc.appendChild(ol); cover.appendChild(toc);
+    out.push(cover);
+
+    if (N.onepage && N.onepage.length) {
+      const one = el('section', 'rn-chap rn-one');
+      one.appendChild(el('h2', 'rn-h', '<span>★</span>The whole lab on one page', true));
+      const l = el('ol', 'rn-big'); N.onepage.forEach(p => l.appendChild(el('li', '', p, true))); one.appendChild(l);
+      out.push(one); toc_('The whole lab on one page', 'rn-one');
+    }
+
+    (N.chapters || []).forEach((c, i) => {
+      const s = el('section', 'rn-chap'); s.id = 'rn-ch' + (i + 1);
+      s.appendChild(el('h2', 'rn-h', '<span>' + (i + 1) + '</span>' + c.title, true));
+      if (c.idea) s.appendChild(el('p', 'rn-idea', c.idea, true));
+      if (c.picture) s.appendChild(box('rn-pic', '◐', 'Picture it', '<p>' + c.picture + '</p>'));
+      if (c.points && c.points.length) {
+        const u = el('ul', 'rn-points'); c.points.forEach(p => u.appendChild(el('li', '', p, true)));
+        s.appendChild(sub('Key points', u));
+      }
+      [].concat(c.steps || []).forEach(st => {
+        const f = el('ol', 'rn-steps');
+        st.items.forEach(([k, v]) => f.appendChild(el('li', '', '<b>' + k + '</b>' + (v ? '<span>' + v + '</span>' : ''), true)));
+        s.appendChild(sub(st.title || 'Step by step', f));
+      });
+      (c.tables || []).forEach(t => {
+        const tb = el('table', 'rn-table');
+        if (t.head) tb.appendChild(el('thead', '', '<tr>' + t.head.map(h => '<th>' + h + '</th>').join('') + '</tr>', true));
+        tb.appendChild(el('tbody', '', t.rows.map(r => '<tr>' + r.map((x, j) => (j ? '<td>' : '<th scope="row">') + x + (j ? '</td>' : '</th>')).join('') + '</tr>').join(''), true));
+        s.appendChild(sub(t.title || 'At a glance', tb));
+      });
+      if (c.numbers && c.numbers.length) {
+        const g = el('div', 'rn-nums'); c.numbers.forEach(([n, m]) => g.appendChild(el('div', '', '<b>' + n + '</b><span>' + m + '</span>', true)));
+        s.appendChild(sub('Numbers worth remembering', g));
+      }
+      if (c.traps && c.traps.length) {
+        const u = el('ul', 'rn-traps'); c.traps.forEach(([m, t]) => u.appendChild(el('li', '', '<b>' + m + '</b><span>' + t + '</span>', true)));
+        s.appendChild(box('rn-trap', '!', 'Traps', '', u));
+      }
+      if (c.terms && c.terms.length) {
+        const dl = el('dl', 'rn-terms');
+        c.terms.forEach(([w, d]) => { dl.appendChild(el('dt', '', w, true)); dl.appendChild(el('dd', '', d, true)); if (!words.has(w.toLowerCase())) words.set(w.toLowerCase(), [w, d]); });
+        s.appendChild(sub('Words to know', dl));
+      }
+      if (c.remember) s.appendChild(el('p', 'rn-remember', '<i>Remember</i>' + c.remember, true));
+      out.push(s); toc_(c.title, s.id);
+    });
+
+    if (N.check && N.check.length) {
+      const q = el('section', 'rn-chap rn-check'); q.id = 'rn-check';
+      q.appendChild(el('h2', 'rn-h', '<span>?</span>Test yourself', true));
+      q.appendChild(el('p', 'rn-note', 'Answer each one out loud or on paper before you turn the page.'));
+      const l = el('ol', 'rn-qs'); N.check.forEach(([x]) => l.appendChild(el('li', '', x, true))); q.appendChild(l); out.push(q);
+      const a = el('section', 'rn-chap rn-answers');
+      a.appendChild(el('h2', 'rn-h', '<span>✓</span>Answers', true));
+      const la = el('ol', 'rn-as'); N.check.forEach(([x, y]) => la.appendChild(el('li', '', '<b>' + x + '</b><span>' + y + '</span>', true))); a.appendChild(la); out.push(a);
+      toc_('Test yourself, with answers', 'rn-check');
+    }
+
+    if (words.size) {
+      const g = el('section', 'rn-chap rn-gloss'); g.id = 'rn-gloss';
+      g.appendChild(el('h2', 'rn-h', '<span>A–Z</span>Every word, in one place', true));
+      const dl = el('dl', 'rn-terms');
+      [...words.values()].sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' })).forEach(([w, d]) => { dl.appendChild(el('dt', '', w, true)); dl.appendChild(el('dd', '', d, true)); });
+      g.appendChild(dl); out.push(g); toc_('Every word, in one place', 'rn-gloss');
+    }
+
+    const v = window.GUIDE_VERSION;
+    out.push(el('p', 'doc-end', 'Learning Guide · ' + esc(name.replace(/<[^>]+>/g, '')) + (v && v.v && v.v !== 'dev' ? ' · ' + esc(v.v) : ''), true));
+    doc.innerHTML = ''; out.forEach(n => doc.appendChild(n));
+    document.documentElement.dataset.ready = '1';
+
+    function toc_(t, id) { const li = el('li'); const a = el('a', '', t, true); a.href = '#' + id; li.appendChild(a); ol.appendChild(li); }
+    function sub(t, body) { const d = el('div', 'rn-sub'); d.appendChild(el('h3', '', t)); d.appendChild(body); return d; }
+    function box(cls, icon, t, html, node) { const d = el('div', 'rn-box ' + cls); d.appendChild(el('h3', '', '<i>' + icon + '</i>' + t, true)); if (html) d.insertAdjacentHTML('beforeend', html); if (node) d.appendChild(node); return d; }
+  }
 
   const txt = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
   const PREFIX = /^(try it|walk it through)\s*[:,–-]\s*/i;
@@ -87,7 +195,7 @@
     doc.innerHTML = ''; out.forEach(n => doc.appendChild(n));
     /* a table of five or more columns shares the page width evenly */
     doc.querySelectorAll('table').forEach(t => { const r = t.rows[0]; if (r && r.cells.length >= 5) t.classList.add('doc-wide'); });
-    frame.remove();
+    if (frame) frame.remove();
     document.documentElement.dataset.ready = '1';
 
     /* --- the pieces --- */
