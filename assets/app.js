@@ -84,6 +84,7 @@ function init(topics) {
     agentbuild: { name: "Agents building agents", hue: 320, cats: ["AI Agents", "Agentic AI", "Agentic AI Scenarios", "Agent Frameworks & Runtimes", "AI & GenAI"] },
     frames: { name: "Pick your frame", hue: 200, cats: ["Agent Frameworks & Runtimes", "LangChain Stack", "AI Agents", "Agentic AI"] },
     adk: { name: "ADK lab", hue: 320, cats: ["Agent Frameworks & Runtimes", "AI Agents", "Agentic AI", "Model Context Protocol"] },
+    aieval: { name: "AI evaluation lab", hue: 48, cats: ["Evaluation & Metrics", "Testing & Quality", "LLMOps", "Security", "AI Governance"] },
     evals: { name: "Evaluation & hill climbing", hue: 48, cats: ["Evaluation & Metrics", "LLMOps", "Observability", "Testing & Quality", "Production Readiness"] },
     metrics: { name: "The number to trust", hue: 152, cats: ["Evaluation & Metrics", "Classical Machine Learning", "Math, Probability & Statistics", "Retrieval-Augmented Generation"] },
   gemini: { name: "Gemini Enterprise rollout", hue: 212, cats: ["GCP", "Cloud Architecture", "Security", "Retrieval-Augmented Generation", "Data & Databases", "Data Engineering", "AI Governance", "Leadership"] },
