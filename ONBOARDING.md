@@ -1,7 +1,7 @@
 # Onboarding: the Learning Guide
 
 A static, self-contained learning guide for Technical Lead and AI Engineer
-topics. **304 topics**, **32 hands-on labs**, **489 in-browser simulations**,
+topics. **304 topics**, **33 hands-on labs**, **507 in-browser simulations**,
 and a revision cheatsheet, served straight from the folder: no build step, no
 dependencies, no external requests.
 
@@ -17,7 +17,7 @@ Two kinds of content, one site:
   technical answer, a plain-English take, use cases, a worked example, follow-ups,
   red flags, and a one-line memory aid. Rendered in the Q&A bank
   (`qa.html` + `assets/app.js`); the home page shows only how many each lab covers.
-- **The labs** (`*.html`): 30 self-contained pages, each a tabbed set of
+- **The labs** (`*.html`): 31 self-contained pages, each a tabbed set of
   interactive simulations you can operate and break on purpose. They share their
   chrome through `assets/lab.css` and `assets/lab.js` (header, tabs, theme,
   section-find, labs menu, version footer, bookmark control).
@@ -49,7 +49,7 @@ print.html         Printable A4 revision notes for any lab (?lab=devops), from
 cheatsheet.html    Revision cheatsheet: filter, Test-yourself recall, and a
                    Mental-models band of technical diagrams + a roofline sim
 <lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, ai, ml, dl, gpu, train, classic, llm, serving,
-                   fleet, adk, frames, agentcore, agentbuild, evals, metrics,
+                   fleet, adk, frames, agentcore, agentbuild, aieval, evals, metrics,
                    govern, gemini, peakweek, design)
 ```
 
@@ -134,6 +134,7 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **AI evaluation lab.** `aieval.html`: AI evaluation from scratch in plain words, before the evaluation lab in the agent track. One shop's help chatbot: the seven kinds of wrong answer, five ways to check (exact match, rules, similarity, a judge model, a person) and how to stack them, rubrics that keep marks steady, DeepEval (test cases, metrics, thresholds, how faithfulness and G-Eval score, what a run costs), and red teaming with false refusals. Eighteen simulations, two walkthroughs and the drill.
 - **Reading a spec sheet** (`llm.html`, new tab before the exam). The five
   headline numbers on a model announcement in plain words: total against
   active parameters (a mixture of experts holds everything, works with a few

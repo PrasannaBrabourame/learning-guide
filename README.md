@@ -111,6 +111,15 @@ frames.html       Agent-frameworks lab: eight ways to build an agent,
                   by layer and vendor, and the Runnables and LCEL
                   bricks (Sequence, Parallel, Passthrough, Lambda,
                   Branch) that make LangChain compose
+aieval.html       AI evaluation lab: how to know an AI answer is wrong
+                  (would you have sent this answer, which kind of wrong,
+                  hold the answer against the source, five checkers and
+                  twelve answers, how many should a person read, vague
+                  against specific rubrics, build a rubric, one test case
+                  through DeepEval's faithfulness metric, G-Eval with your
+                  own criteria, what a test run costs, which metric answers
+                  this, attack night, from attack to test, two isometric
+                  walkthroughs) and the scenario drill
 evals.html        Evaluation lab, why testing breaks on generative systems,
                   metrics and autoraters, rubrics, trajectories and golden
                   paths, offline vs online, the managed platform, ADK
@@ -332,7 +341,7 @@ cheatsheet.html   Revision cheatsheet: every lab's must-remember points
 data/topics.json  The 304 topics as plain JSON (incl. per-topic difficulty)
 ```
 
-There are 489 simulations across the thirty-two labs. Every one carries a
+There are 507 simulations across the thirty-three labs. Every one carries a
 plain-English on-ramp above its controls: an everyday analogy for the mechanism, one concrete first action,
 and a short glossary of only the jargon that appears on that screen. The
 glossary is per-simulation rather than per-page, because someone lost in
@@ -415,7 +424,7 @@ Data, styling, and behaviour are split into separate files so each can be
 edited and diffed independently, e.g. adding a topic only touches
 `data/topics.json`.
 
-The thirty lab pages are self-contained, but the chrome around the content
+The thirty-one lab pages are self-contained, but the chrome around the content
 is not copied into each one: it lives in `assets/lab.css` and `assets/lab.js`,
 which every lab links. That split exists because the copies drifted, a callout
 that needed a size rule needed thirteen separate patches, and one lab shipped

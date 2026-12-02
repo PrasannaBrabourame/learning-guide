@@ -348,6 +348,7 @@
       ['frames.html',    'Pick your frame: eight ways to build an agent'],
       ['agentcore.html', 'AgentCore. An agent you can trust'],
       ['agentbuild.html','Agents building agents'],
+      ['aieval.html',    'AI evaluation: how to know an AI answer is wrong'],
       ['evals.html',     'Evaluation, how do you know it got better?'],
       ['metrics.html',   'The number to trust: metrics for asymmetric mistakes'],
       ['govern.html',    'Govern and secure an estate of agents'],
