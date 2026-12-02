@@ -41,7 +41,7 @@ assets/lab.js      Shared lab chrome (theme, tabs, find, labs menu, bookmarks)
 assets/lab.css     Shared lab styling and theme tokens
 assets/styles.css  Styling for the home page and the Q&A bank
 data/topics.json   The 304 topics as plain JSON
-data/services.json The three-cloud atlas data: 786 services, 175 cross-cloud
+data/services.json The three-cloud atlas data: 802 services, 175 cross-cloud
                    jobs with pros and cons, the change log, the look-alike
                    pairs, the acronym dictionary
 print.html         Printable A4 revision notes for any lab (?lab=devops), from
@@ -294,13 +294,13 @@ The most recent arc of work, newest first:
   an interviewer or a company.
 
 - **The three-cloud atlas.** A new lab backed by `data/services.json`: the
-  complete current catalogues of AWS, Google Cloud and Azure (786 services)
+  complete current catalogues of AWS, Google Cloud and Azure (802 services)
   mapped onto 175 cross-cloud jobs, each with the three names, a plain-English
   job, pros and cons per provider, when to pick which, and the cross-cloud trap.
   Simulations: name-that-cloud, the searchable atlas with a home-cloud toggle,
   the full per-provider catalogue browser, a depth map counted live from the
   data, a build-a-stack composer that swaps clouds in place, and a
-  which-name-is-current quiz over 308 launches, renames and retirements since
+  which-name-is-current quiz over 362 launches, renames and retirements since
   2024. The Cloud lab's translator tab became a door into it. The lab is
   data-driven: to update a service, edit the JSON, not the page.
 - **The scenario drill works again.** Every lab's drill had been showing

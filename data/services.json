@@ -1,5 +1,5 @@
 {
- "generated": "2026-09-16",
+ "generated": "2026-12-03",
  "families": [
   {
    "id": "compute",
@@ -2343,10 +2343,10 @@
    "azure": {
     "name": "Azure Database Migration Service",
     "status": "ga",
-    "note": "Migrates SQL Server, PostgreSQL, MySQL and Oracle sources into Azure databases, offline or online with continuous sync until cutover, driven from Azure Migrate or the SQL migration extension in Visual Studio Code. It is a one-way, into-Azure service.",
+    "note": "Migrates SQL Server, PostgreSQL, MySQL and Oracle sources into Azure databases, offline or online with continuous sync until cutover, driven from Azure Catalyst or the SQL migration extension in Visual Studio Code. It is a one-way, into-Azure service.",
     "pros": [
      "Standard tier is free; Premium, for online migrations, is free for 183 days then hourly",
-     "Tight fit with Azure Migrate assessments and Azure Hybrid Benefit licensing",
+     "Tight fit with Azure Catalyst assessments and Azure Hybrid Benefit licensing",
      "Online SQL Server migrations to Managed Instance are very well trodden"
     ],
     "cons": [
@@ -2396,9 +2396,9 @@
     ]
    },
    "azure": {
-    "name": "Azure AI Search",
+    "name": "Foundry IQ",
     "status": "ga",
-    "formerName": "Azure Cognitive Search",
+    "formerName": "Azure AI Search",
     "note": "Managed search index with vector, keyword and hybrid retrieval, semantic reranking and integrated chunking and vectorisation, the default retriever behind Azure OpenAI and Foundry agents. Vector indexing also exists in Cosmos DB (DiskANN), Azure Database for PostgreSQL (pgvector, DiskANN) and Azure SQL Database.",
     "pros": [
      "Best-integrated RAG retriever on Azure: hybrid search plus semantic reranker",
@@ -2411,7 +2411,7 @@
      "Index schema changes often require a full rebuild"
     ]
    },
-   "pick": "Interchangeable: all three offer hybrid keyword-plus-vector search and a pgvector option. Azure AI Search is the obvious choice for RAG on Azure OpenAI; S3 Vectors for billions of rarely queried vectors; otherwise keep vectors in your existing database.",
+   "pick": "Interchangeable: all three offer hybrid keyword-plus-vector search and a pgvector option. Foundry IQ is the obvious choice for RAG on Azure OpenAI; S3 Vectors for billions of rarely queried vectors; otherwise keep vectors in your existing database.",
    "gotcha": "Vector search is a feature, not a product, and each cloud sells it four ways. All three do hybrid keyword-plus-vector retrieval, which usually beats either alone, but recall, filtering semantics and index rebuild behaviour differ per engine; benchmark before assuming results match across clouds."
   },
   {
@@ -2967,10 +2967,10 @@
    "tier": "core",
    "plain": "Turning tables of numbers into charts and dashboards that managers can click through, and now asking questions in plain language.",
    "aws": {
-    "name": "Amazon Quick",
+    "name": "AWS Quick",
     "status": "ga",
-    "formerName": "Amazon QuickSight",
-    "note": "QuickSight became Amazon Quick Suite in October 2025 and Amazon Quick in April 2026, merging dashboards, the SPICE in-memory engine, Q Business-style research and automation agents into one suite. Per-user and capacity pricing, with embedding for customer-facing apps.",
+    "formerName": "Amazon Quick",
+    "note": "QuickSight became Amazon Quick Suite in October 2025, Amazon Quick in April 2026 and AWS Quick in November 2026, merging dashboards, the SPICE in-memory engine, Q Business-style research and automation agents into one suite. Per-user and capacity pricing, with embedding for customer-facing apps.",
     "pros": [
      "Cheapest per-reader pricing of the three",
      "SPICE caches data, so dashboards stay fast off Redshift and Athena",
@@ -3052,9 +3052,9 @@
     ]
    },
    "azure": {
-    "name": "Azure AI Search",
+    "name": "Foundry IQ",
     "status": "ga",
-    "formerName": "Azure Cognitive Search",
+    "formerName": "Azure AI Search",
     "note": "Managed search index with full-text, vector and hybrid retrieval, sold in Dedicated tiers (a consumption-based Serverless model is in preview) and used heavily as the RAG store for Azure OpenAI apps. Azure Data Explorer handles the log analytics half with KQL, as in Azure Monitor.",
     "pros": [
      "Best-integrated vector store for Azure OpenAI RAG builds",
@@ -3067,7 +3067,7 @@
      "Two products, AI Search and Data Explorer, for one OpenSearch"
     ]
    },
-   "pick": "OpenSearch Service is the obvious choice when you already run Elasticsearch or Kibana workflows. Azure AI Search when building RAG on Azure OpenAI. On Google, accept Elastic Cloud from Marketplace or reshape the problem around BigQuery and Agent Search.",
+   "pick": "OpenSearch Service is the obvious choice when you already run Elasticsearch or Kibana workflows. Foundry IQ when building RAG on Azure OpenAI. On Google, accept Elastic Cloud from Marketplace or reshape the problem around BigQuery and Agent Search.",
    "gotcha": "GCP has no first-party Elasticsearch, which is a genuine gap if search is central to the product. Azure splits the job in two, and only AWS gives one engine for both search and logs, so OpenSearch dashboards do not port to either rival."
   },
   {
@@ -3108,7 +3108,7 @@
    },
    "azure": {
     "name": "Azure Data Share",
-    "status": "ga",
+    "status": "retiring",
     "note": "Snapshot sharing of storage, SQL and Synapse data with external organisations, with invitation and tracking; in-place sharing exists only for Azure Data Explorer. Fabric external data sharing now offers live OneLake shortcuts across tenants and is where Microsoft's investment goes.",
     "pros": [
      "Snapshot shares work with any Azure storage consumer",
@@ -3385,7 +3385,7 @@
     "name": "Foundry Agent Service",
     "status": "ga",
     "formerName": "Azure AI Foundry Agent Service (earlier Azure AI Agent Service)",
-    "note": "Managed agents with threads, tools (Azure AI Search, Bing grounding, Logic Apps, functions, MCP servers) and built-in tracing, wired into Foundry Models and governed by Foundry Control Plane. Hosted agents let you bring your own container; Microsoft Agent Framework is the open-source SDK.",
+    "note": "Managed agents with threads, tools (Foundry IQ, Bing grounding, Logic Apps, functions, MCP servers) and built-in tracing, wired into Foundry Models and governed by Foundry Control Plane. Hosted agents let you bring your own container; Microsoft Agent Framework is the open-source SDK.",
     "pros": [
      "Ready-made connectors to Microsoft 365, Logic Apps and most enterprise SaaS",
      "Threads, tracing and evaluation are on by default with no extra services",
@@ -3899,9 +3899,9 @@
    "tier": "common",
    "plain": "Letting staff and apps ask questions of the company's own documents and systems, with the AI answering from what it finds rather than from memory.",
    "aws": {
-    "name": "Amazon Quick",
+    "name": "AWS Quick",
     "status": "ga",
-    "formerName": "Amazon Q Business (succeeded), Amazon QuickSight, Amazon Quick Suite",
+    "formerName": "Amazon Quick",
     "note": "The employee-facing assistant and BI suite that absorbed Amazon Q Business: connectors to SharePoint, Salesforce and S3, chat over documents, dashboards and automation. For developer-built RAG, Bedrock Managed Knowledge Bases (fully managed since March 2026) replaces Amazon Kendra, closed to new customers in July 2026.",
     "pros": [
      "Suite bundles search, chat, BI and automation on one per-user price",
@@ -3931,10 +3931,10 @@
     ]
    },
    "azure": {
-    "name": "Azure AI Search",
+    "name": "Foundry IQ",
     "status": "ga",
-    "formerName": "Azure Cognitive Search",
-    "note": "The index behind most Azure RAG builds: hybrid keyword, vector and semantic ranking, integrated vectorisation and agentic retrieval, now wrapped by Foundry IQ as a managed knowledge layer for agents. The employee-facing equivalent is Microsoft 365 Copilot, licensed outside Azure.",
+    "formerName": "Azure AI Search",
+    "note": "The index behind most Azure RAG builds: hybrid keyword, vector and semantic ranking, integrated vectorisation and agentic retrieval, with a managed knowledge layer for agents. The employee-facing equivalent is Microsoft 365 Copilot, licensed outside Azure.",
     "pros": [
      "Most-used vector and hybrid index for custom RAG, with mature SDKs",
      "Foundry IQ handles chunking, indexing and retrieval planning",
@@ -3946,8 +3946,8 @@
      "Index size and vector limits per tier force tier upgrades"
     ]
    },
-   "pick": "Employees wanting a ready assistant over Google Workspace: Gemini Enterprise; over Microsoft 365: Microsoft 365 Copilot; AWS shops with BI needs: Amazon Quick. Developers building custom RAG most often pick Azure AI Search or Bedrock Knowledge Bases.",
-   "gotcha": "The three sit at different layers: Quick and Gemini Enterprise are per-seat employee apps, Azure AI Search is a per-hour index most custom RAG builds use as their vector store. Match layers before comparing price, and expect the AWS retirements to force a redesign."
+   "pick": "Employees wanting a ready assistant over Google Workspace: Gemini Enterprise; over Microsoft 365: Microsoft 365 Copilot; AWS shops with BI needs: AWS Quick. Developers building custom RAG most often pick Foundry IQ or Bedrock Knowledge Bases.",
+   "gotcha": "The three sit at different layers: Quick and Gemini Enterprise are per-seat employee apps, Foundry IQ is a per-hour index most custom RAG builds use as their vector store. Match layers before comparing price, and expect the AWS retirements to force a redesign."
   },
   {
    "id": "codeassist",
@@ -3972,7 +3972,7 @@
    },
    "gcp": {
     "name": "Gemini Code Assist",
-    "status": "ga",
+    "status": "retiring",
     "formerName": "Duet AI for Developers",
     "note": "Completion, chat and agent mode in IDEs and terminal, in Standard and Enterprise editions with private-repository customisation; the free individual tier ended 18 June 2026. Antigravity, the agent-first IDE, CLI and SDK where agents write, run and test code, now hosts free and consumer use.",
     "pros": [
@@ -5077,7 +5077,7 @@
    "plain": "A dedicated private connection running directly between two different cloud providers, so data moves between them without crossing the public internet.",
    "aws": {
     "name": "AWS Interconnect - multicloud",
-    "status": "preview",
+    "status": "ga",
     "note": "A managed, high-bandwidth private link from AWS to other clouds ordered from the AWS side, announced in preview on 30 November 2025 with Google Cloud as launch partner and extended to Azure through the joint Microsoft offering in 2026. No colocation cross-connect to arrange.",
     "pros": [
      "No colocation cage or carrier contract; ordered like any other AWS resource",
@@ -5107,7 +5107,7 @@
    },
    "azure": {
     "name": "Azure Multicloud Interconnect",
-    "status": "preview",
+    "status": "ga",
     "note": "A joint Microsoft and AWS offering in public preview since August 2026 that provisions managed private, high-throughput connectivity between Azure and AWS with no colocation involvement. It is the Azure-side counterpart of AWS Interconnect.",
     "pros": [
      "Managed at both ends; no carrier or colocation contract",
@@ -6101,7 +6101,7 @@
    "plain": "Software assistants that read alerts, model threats and test your systems the way a junior analyst would, then hand a human the summary.",
    "aws": {
     "name": "AWS Security Agent",
-    "status": "ga",
+    "status": "retired",
     "note": "A frontier agent, previewed in December 2025 and generally available since March 2026, that performs threat modelling, reviews pull requests and runs penetration tests, with findings routed into Security Hub. It now sits within AWS Continuum, which extends to finding, validating and remediating vulnerabilities.",
     "pros": [
      "Penetration testing on demand without scheduling a vendor",
@@ -7091,7 +7091,7 @@
    "tier": "common",
    "plain": "A tireless junior engineer built from a language model who reads your alerts, digs through logs and either explains what broke or, with permission, fixes it.",
    "aws": {
-    "name": "AWS DevOps Agent",
+    "name": "AWS Ops Agent",
     "status": "ga",
     "note": "A frontier agent launched in December 2025 that investigates incidents across CloudWatch, CloudTrail and deployment history, proposes root causes and suggests prevention. Release management and autonomous testing arrived in preview in June 2026; Amazon Q Developer remains the console chat assistant.",
     "pros": [
@@ -7103,7 +7103,8 @@
      "New in late 2025, runbooks and guardrails still maturing",
      "Needs tightly scoped IAM, a broad agent role is a new blast radius",
      "Only as good as the telemetry you already send to CloudWatch"
-    ]
+    ],
+    "formerName": "AWS DevOps Agent"
    },
    "gcp": {
     "name": "Gemini Cloud Assist",
@@ -7135,7 +7136,7 @@
      "Autonomous mitigation is opt-in and still earning trust"
     ]
    },
-   "pick": "Azure SRE Agent if you want something that acts today; AWS DevOps Agent if your estate is CloudWatch-centred and you want investigation first; Gemini Cloud Assist if you want an explainer in the console with no autonomy to govern.",
+   "pick": "Azure SRE Agent if you want something that acts today; AWS Ops Agent if your estate is CloudWatch-centred and you want investigation first; Gemini Cloud Assist if you want an explainer in the console with no autonomy to govern.",
    "gotcha": "The word agent covers three levels of autonomy: Cloud Assist explains, DevOps Agent investigates, SRE Agent acts. Match the permission model to the level, expect billing by activity rather than by seat, and remember each one reads only its own cloud's telemetry."
   },
   {
@@ -7777,7 +7778,7 @@
     "cons": [
      "Migration Hub's single tracking view is gone for new customers",
      "Business case leans on AWS pricing assumptions and sales involvement",
-     "Dependency mapping is weaker than Azure Migrate or Migration Center now the agents are retired"
+     "Dependency mapping is weaker than Azure Catalyst or Migration Center now the agents are retired"
     ]
    },
    "gcp": {
@@ -7791,12 +7792,12 @@
     ],
     "cons": [
      "Newest of the three, dependency mapping and application grouping still maturing",
-     "Business case is Google-centric with fewer licensing scenarios than Azure Migrate",
+     "Business case is Google-centric with fewer licensing scenarios than Azure Catalyst",
      "Targets Compute Engine, GKE and Cloud SQL; VMware Engine and bare-metal paths are thinner"
     ]
    },
    "azure": {
-    "name": "Azure Migrate",
+    "name": "Azure Catalyst",
     "status": "ga",
     "note": "One hub for discovery, dependency mapping, assessment and business case across servers, databases, web apps and desktops, then the migration itself. An appliance discovers VMware, Hyper-V and physical servers without agents, with software inventory and SQL and .NET assessment.",
     "pros": [
@@ -7808,10 +7809,11 @@
      "An appliance per source environment, with its own upkeep and connectivity rules",
      "Assessment limits per project and appliance need care in very large estates",
      "Business case assumes Azure pricing and often needs partner tooling for other clouds"
-    ]
+    ],
+    "formerName": "Azure Migrate"
    },
-   "pick": "Azure Migrate is the obvious choice for a Windows and SQL Server estate, where licensing savings dominate the business case. Migration Center and Migration Evaluator are close for VMware fleets; the choice follows the target cloud rather than tool quality.",
-   "gotcha": "AWS reshuffled this space: Application Discovery Service and Migration Hub are closed to new customers, so runbooks that name them are stale, and the AWS answer is now Migration Evaluator plus AWS Transform. Azure Migrate and Migration Center remain single, free consoles."
+   "pick": "Azure Catalyst is the obvious choice for a Windows and SQL Server estate, where licensing savings dominate the business case. Migration Center and Migration Evaluator are close for VMware fleets; the choice follows the target cloud rather than tool quality.",
+   "gotcha": "AWS reshuffled this space: Application Discovery Service and Migration Hub are closed to new customers, so runbooks that name them are stale, and the AWS answer is now Migration Evaluator plus AWS Transform. Azure Catalyst and Migration Center remain single, free consoles."
   },
   {
    "id": "servermig",
@@ -7847,13 +7849,13 @@
     "cons": [
      "Physical servers and Hyper-V need a workaround via vSphere or third-party tooling",
      "Replication is snapshot-based, so the cutover data-loss window is minutes not seconds",
-     "Smaller ecosystem of partners and runbooks than MGN or Azure Migrate"
+     "Smaller ecosystem of partners and runbooks than MGN or Azure Catalyst"
     ]
    },
    "azure": {
-    "name": "Azure Migrate",
+    "name": "Azure Catalyst",
     "status": "ga",
-    "note": "The Server Migration tool inside Azure Migrate replicates VMware (agentless via the appliance, or agent-based), Hyper-V, physical and other-cloud servers into Azure VMs, with test migrations and cutover. Discovery, assessment and migration share one project and one appliance.",
+    "note": "The Server Migration tool inside Azure Catalyst replicates VMware (agentless via the appliance, or agent-based), Hyper-V, physical and other-cloud servers into Azure VMs, with test migrations and cutover. Discovery, assessment and migration share one project and one appliance.",
     "pros": [
      "Agentless VMware and Hyper-V replication, no per-server install",
      "Free service, only target storage and compute are billed",
@@ -7863,9 +7865,10 @@
      "Agentless VMware replication has limited concurrency per appliance, large estates need several",
      "Physical and other-cloud servers fall back to the agent-based path with a replication appliance",
      "Large disks and high change rates hit replication limits, forcing agent-based mode"
-    ]
+    ],
+    "formerName": "Azure Migrate"
    },
-   "pick": "The three do the same block-level lift-and-shift and the choice follows the destination. Azure Migrate is smoothest for Hyper-V; Migrate to Virtual Machines is agentless for vSphere; MGN is the most battle-tested for physical servers with agents.",
+   "pick": "The three do the same block-level lift-and-shift and the choice follows the destination. Azure Catalyst is smoothest for Hyper-V; Migrate to Virtual Machines is agentless for vSphere; MGN is the most battle-tested for physical servers with agents.",
    "gotcha": "All three copy blocks; none decides whether the VMs should exist. For a VMware estate that cannot be refactored before the data centre lease ends, the VMware-in-cloud services in the compute family are the escape hatch, and these tools become the later second hop."
   },
   {
@@ -8060,21 +8063,22 @@
     ]
    },
    "azure": {
-    "name": "Azure Migrate",
+    "name": "Azure Catalyst",
     "status": "ga",
-    "note": "Application and code assessment inside Azure Migrate scans .NET and Java apps for Azure readiness; GitHub Copilot's app modernisation agents then upgrade frameworks and rewrite for Azure targets such as App Service, Container Apps and Azure SQL.",
+    "note": "Application and code assessment inside Azure Catalyst scans .NET and Java apps for Azure readiness; GitHub Copilot's app modernisation agents then upgrade frameworks and rewrite for Azure targets such as App Service, Container Apps and Azure SQL.",
     "pros": [
      "Assessment sits in the same hub as server and database migration",
      "Copilot agents upgrade Java and .NET versions and fix build errors iteratively",
      "Targets Azure platform services directly, App Service and Container Apps rather than only VMs"
     ],
     "cons": [
-     "Two products, Azure Migrate and GitHub Copilot, with separate licensing",
+     "Two products, Azure Catalyst and GitHub Copilot, with separate licensing",
      "Copilot modernisation needs paid Copilot seats and a developer in the loop",
      "Copilot upgrades cover Java, .NET and C++; Azure migration scenarios only .NET and Java"
-    ]
+    ],
+    "formerName": "Azure Migrate"
    },
-   "pick": "AWS Transform when the estate is VMware or .NET Framework and AWS is the target. Migrate to Containers when you want VMs into GKE quickly without touching code. Azure Migrate plus Copilot when teams already live in GitHub and .NET.",
+   "pick": "AWS Transform when the estate is VMware or .NET Framework and AWS is the target. Migrate to Containers when you want VMs into GKE quickly without touching code. Azure Catalyst plus Copilot when teams already live in GitHub and .NET.",
    "gotcha": "Modernisation means different depths: Migrate to Containers repackages the VM, Copilot rewrites code, AWS Transform does both plus infrastructure planning. Compare like with like, and remember every one outputs code you must test and own; the agent leaves the day it finishes."
   },
   {
@@ -8404,7 +8408,7 @@
    },
    "azure": {
     "name": "Azure Communication Services",
-    "status": "ga",
+    "status": "retiring",
     "note": "The Email channel of Azure Communication Services sends transactional mail from Azure-managed or custom domains via API or SMTP, with Entra authentication. It is younger than SES and geared to transactional rather than bulk marketing volume.",
     "pros": [
      "One resource also gives you SMS, chat, voice and video",
@@ -8450,7 +8454,7 @@
    },
    "azure": {
     "name": "Azure Communication Services",
-    "status": "ga",
+    "status": "retiring",
     "note": "One service for SMS, voice, video, chat and email with the same media stack as Teams, plus Teams interoperability and Call Automation for IVR. Numbers, calling plans and Direct Routing come from the same resource.",
     "pros": [
      "Teams interop lets your app join and host Teams meetings",
@@ -8637,7 +8641,7 @@
    "plain": "Letting staff or contractors open internal or SaaS websites through a browser the company controls, so data never lands on an unmanaged device.",
    "aws": {
     "name": "Amazon WorkSpaces Secure Browser",
-    "status": "ga",
+    "status": "retiring",
     "formerName": "Amazon WorkSpaces Web",
     "note": "A managed remote Chromium browser streamed from AWS with SAML sign-in, URL and clipboard controls and session logging, billed monthly per active user. Renamed from WorkSpaces Web in 2024 and useful for contractors who never get a desktop.",
     "pros": [
@@ -8936,7 +8940,7 @@
    "plain": "Renting the always-on computers that keep a copy of a blockchain, so your app can read and write to it without hosting nodes yourself.",
    "aws": {
     "name": "Amazon Managed Blockchain",
-    "status": "ga",
+    "status": "retiring",
     "note": "Managed Hyperledger Fabric networks for private consortia plus access to Ethereum and Bitcoin through dedicated nodes or serverless Access endpoints, billed hourly per node and per request. QLDB, the centralised ledger database, closed in July 2025.",
     "pros": [
      "Only one of the three offering managed permissioned Fabric networks",
@@ -9692,7 +9696,7 @@
     "name": "AWS App Mesh",
     "family": "networking",
     "job": "Envoy-based service mesh; support ends 30 September 2026",
-    "status": "retiring",
+    "status": "retired",
     "since": 2019,
     "row": "mesh"
    },
@@ -9772,7 +9776,7 @@
     "name": "AWS Interconnect - multicloud",
     "family": "networking",
     "job": "Private high-bandwidth links between AWS and other cloud providers",
-    "status": "preview",
+    "status": "ga",
     "since": 2025,
     "row": "multicloud-interconnect",
     "formerName": "AWS Interconnect"
@@ -10028,7 +10032,7 @@
     "name": "AWS Security Agent",
     "family": "security",
     "job": "AI agent for threat modelling, code review and penetration testing",
-    "status": "ga",
+    "status": "retired",
     "since": 2025,
     "row": "secagent"
    },
@@ -10036,7 +10040,7 @@
     "name": "AWS Continuum",
     "family": "security",
     "job": "Finds, prioritises and remediates security vulnerabilities using AI",
-    "status": "preview",
+    "status": "ga",
     "since": 2026
    },
    {
@@ -10096,11 +10100,11 @@
     "row": "catalog"
    },
    {
-    "name": "Amazon Quick",
+    "name": "AWS Quick",
     "family": "analytics",
     "job": "AI assistant and BI suite for dashboards, research, automation and apps",
     "status": "ga",
-    "formerName": "Amazon QuickSight; Amazon Quick Suite (2025); also succeeds Amazon Q Business",
+    "formerName": "Amazon Quick",
     "since": 2015,
     "row": "bi"
    },
@@ -10187,7 +10191,7 @@
     "name": "Amazon FinSpace",
     "family": "analytics",
     "job": "Financial data management and analytics; support ends 7 October 2026",
-    "status": "retiring",
+    "status": "retired",
     "since": 2021
    },
    {
@@ -10248,13 +10252,13 @@
     "name": "AWS Context",
     "family": "ai",
     "job": "Knowledge graph service giving agents governed enterprise data relationships",
-    "status": "preview",
+    "status": "ga",
     "since": 2026
    },
    {
     "name": "Amazon Q Business",
     "family": "ai",
-    "job": "Enterprise generative AI assistant; closed to new customers July 2026, succeeded by Amazon Quick",
+    "job": "Enterprise generative AI assistant; closed to new customers July 2026, succeeded by AWS Quick",
     "status": "retiring",
     "since": 2023,
     "row": "enterprisesearch"
@@ -10372,7 +10376,7 @@
     "name": "Amazon Lookout for Equipment",
     "family": "ai",
     "job": "Industrial equipment anomaly detection; support ends 7 October 2026",
-    "status": "retiring",
+    "status": "retired",
     "since": 2020
    },
    {
@@ -10407,7 +10411,7 @@
     "name": "Amazon DevOps Guru",
     "family": "ops",
     "job": "ML-driven detection of operational issues and root causes",
-    "status": "ga",
+    "status": "retiring",
     "since": 2020
    },
    {
@@ -10629,7 +10633,7 @@
     "name": "AWS Infrastructure Composer",
     "family": "devtools",
     "job": "Visual designer for CloudFormation and SAM templates",
-    "status": "ga",
+    "status": "retiring",
     "formerName": "AWS Application Composer",
     "since": 2022,
     "row": "iac"
@@ -10818,18 +10822,19 @@
     "since": 2013
    },
    {
-    "name": "AWS DevOps Agent",
+    "name": "AWS Ops Agent",
     "family": "ops",
     "job": "AI agent that investigates incidents, finds root causes and prevents outages",
     "status": "ga",
     "since": 2025,
-    "row": "aiopsagent"
+    "row": "aiopsagent",
+    "formerName": "AWS DevOps Agent"
    },
    {
     "name": "AWS Proton",
     "family": "devtools",
     "job": "Platform templates for container and serverless apps; support ends 7 October 2026",
-    "status": "retiring",
+    "status": "retired",
     "since": 2020
    },
    {
@@ -11227,7 +11232,7 @@
     "name": "Amazon WorkSpaces Secure Browser",
     "family": "enduser",
     "job": "Managed remote browser for internal and SaaS web apps",
-    "status": "ga",
+    "status": "retiring",
     "formerName": "Amazon WorkSpaces Web",
     "since": 2021,
     "row": "securebrowser"
@@ -11300,7 +11305,7 @@
     "name": "Amazon Connect Talent",
     "family": "specialised",
     "job": "AI agents for high-volume hiring",
-    "status": "preview",
+    "status": "ga",
     "since": 2026
    },
    {
@@ -11353,7 +11358,7 @@
     "name": "Amazon Pinpoint",
     "family": "enduser",
     "job": "Multichannel engagement campaigns; support ends 30 October 2026",
-    "status": "retiring",
+    "status": "retired",
     "since": 2016,
     "row": "push"
    },
@@ -11418,7 +11423,7 @@
     "name": "Amazon Managed Blockchain",
     "family": "specialised",
     "job": "Managed Hyperledger Fabric networks and Ethereum and Bitcoin node access",
-    "status": "ga",
+    "status": "retiring",
     "since": 2018,
     "row": "blockchain"
    },
@@ -11547,11 +11552,12 @@
     "since": 2018
    },
    {
-    "name": "AWS FinOps Agent",
+    "name": "AWS Ops Agent for FinOps",
     "family": "ops",
     "job": "AI agent that answers cost questions and investigates anomalies",
     "status": "preview",
-    "since": 2026
+    "since": 2026,
+    "formerName": "AWS FinOps Agent"
    },
    {
     "name": "AWS Support",
@@ -11620,6 +11626,47 @@
     "status": "ga",
     "since": 2025,
     "row": "oracle"
+   },
+   {
+    "name": "Amazon Ergo",
+    "family": "ai",
+    "job": "An Amazon-built open weight AI model for writing code and running agents quickly and cheaply.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "AWS Assurance",
+    "family": "security",
+    "job": "Keeps checking your AWS setup against audit rules and collects the proof auditors ask for.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "AWS Greenlight",
+    "family": "security",
+    "job": "Turns your business rules into strict checks that stop an AI agent doing anything you have not approved.",
+    "status": "preview",
+    "since": 2026
+   },
+   {
+    "name": "AWS Emulator",
+    "family": "devtools",
+    "job": "A pretend copy of AWS that runs on your own computer so you can test code without a real account.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "AWS Backint Agent for SAP ASE",
+    "family": "storage",
+    "job": "A helper that backs up SAP ASE databases straight into Amazon S3.",
+    "status": "retiring"
+   },
+   {
+    "name": "Amazon Mechanical Turk",
+    "family": "specialised",
+    "job": "A marketplace for paying people to do small online tasks such as labelling data.",
+    "status": "retired",
+    "since": 2005
    }
   ],
   "gcp": [
@@ -11859,7 +11906,7 @@
     "name": "Video Intelligence API",
     "family": "ai",
     "job": "Detect labels, shots, objects, text and speech in video.",
-    "status": "ga",
+    "status": "retiring",
     "since": 2017,
     "row": "vision"
    },
@@ -11916,7 +11963,7 @@
     "name": "Gemini Code Assist",
     "family": "devtools",
     "job": "AI code completion, chat and agents in IDEs and the terminal for developers.",
-    "status": "ga",
+    "status": "retiring",
     "formerName": "Duet AI for Developers",
     "since": 2023,
     "row": "codeassist"
@@ -12191,7 +12238,7 @@
     "name": "Spanner Omni",
     "family": "db",
     "job": "Downloadable Spanner for other clouds, data centres or laptops.",
-    "status": "preview",
+    "status": "ga",
     "since": 2026,
     "row": "globalsql"
    },
@@ -13393,7 +13440,7 @@
     "name": "Policy Controller",
     "family": "containers",
     "job": "Gatekeeper-based policy enforcement for Kubernetes fleets.",
-    "status": "ga",
+    "status": "retiring",
     "since": 2020
    },
    {
@@ -13610,6 +13657,20 @@
     "status": "retired",
     "since": 2017,
     "row": "iot"
+   },
+   {
+    "name": "Cloud Pathways",
+    "family": "ai",
+    "job": "Runs one very large AI training or serving job across many groups of TPU chips as if they were a single machine, and keeps it going when hardware fails.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Agent Substrate",
+    "family": "containers",
+    "job": "Parks idle AI agents by saving their memory and files, then wakes them on any free machine in under half a second, so agents do not hold computers while they wait.",
+    "status": "ga",
+    "since": 2026
    }
   ],
   "azure": [
@@ -13658,14 +13719,6 @@
     "row": "agentplatform"
    },
    {
-    "name": "Foundry IQ",
-    "family": "ai",
-    "job": "Managed knowledge layer that grounds agents on enterprise data sources through agentic retrieval.",
-    "status": "ga",
-    "since": 2025,
-    "row": "enterprisesearch"
-   },
-   {
     "name": "Foundry Control Plane",
     "family": "ai",
     "job": "Central place to observe, evaluate, secure and govern agents wherever they run.",
@@ -13690,11 +13743,11 @@
     "row": "guardrails"
    },
    {
-    "name": "Azure AI Search",
+    "name": "Foundry IQ",
     "family": "ai",
-    "job": "Managed search and vector index for retrieval-augmented generation and app search.",
+    "job": "Managed search, vector index and knowledge layer for retrieval-augmented generation, agents and app search.",
     "status": "ga",
-    "formerName": "Azure Cognitive Search",
+    "formerName": "Azure AI Search",
     "since": 2015,
     "row": "vector"
    },
@@ -13818,23 +13871,23 @@
    {
     "name": "AI Anomaly Detector",
     "family": "ai",
-    "job": "Time-series anomaly detection API; retires 1 October 2026.",
-    "status": "retiring",
+    "job": "Time-series anomaly detection API; retired 1 October 2026.",
+    "status": "retired",
     "since": 2019
    },
    {
     "name": "Azure AI Personalizer",
     "family": "ai",
-    "job": "Reinforcement-learning ranking API for personalisation; retires 1 October 2026.",
-    "status": "retiring",
+    "job": "Reinforcement-learning ranking API for personalisation; retired 25 August 2026.",
+    "status": "retired",
     "since": 2019,
     "row": "recs"
    },
    {
     "name": "Azure AI Metrics Advisor",
     "family": "ai",
-    "job": "Monitors metrics and diagnoses anomalies; retires 1 October 2026.",
-    "status": "retiring",
+    "job": "Monitors metrics and diagnoses anomalies; retired 18 May 2026.",
+    "status": "retired",
     "since": 2021
    },
    {
@@ -13971,7 +14024,7 @@
     "name": "Azure Data Share",
     "family": "analytics",
     "job": "Shares data securely with external organisations with tracked snapshots.",
-    "status": "ga",
+    "status": "retiring",
     "since": 2019,
     "row": "datashare"
    },
@@ -14255,7 +14308,7 @@
     "name": "Azure HorizonDB",
     "family": "db",
     "job": "Scale-out PostgreSQL-compatible database with shared storage and vector search.",
-    "status": "preview",
+    "status": "ga",
     "since": 2025,
     "row": "cloudrdbms"
    },
@@ -14632,8 +14685,8 @@
    {
     "name": "Azure API for FHIR",
     "family": "specialised",
-    "job": "First-generation FHIR server; retires 30 September 2026.",
-    "status": "retiring",
+    "job": "First-generation FHIR server; retired 30 September 2026.",
+    "status": "retired",
     "since": 2019,
     "row": "healthcare"
    },
@@ -14664,7 +14717,7 @@
     "name": "Azure IoT Central",
     "family": "specialised",
     "job": "Application platform for building IoT solutions quickly.",
-    "status": "ga",
+    "status": "retiring",
     "since": 2018
    },
    {
@@ -14879,12 +14932,13 @@
     "row": "media"
    },
    {
-    "name": "Azure Migrate",
+    "name": "Azure Catalyst",
     "family": "migration",
     "job": "Discovery, assessment and migration hub for servers, databases and apps.",
     "status": "ga",
     "since": 2017,
-    "row": "discovery"
+    "row": "discovery",
+    "formerName": "Azure Migrate"
    },
    {
     "name": "Azure Database Migration Service",
@@ -15116,7 +15170,7 @@
     "name": "Azure Multicloud Interconnect",
     "family": "networking",
     "job": "Managed private high-throughput connectivity between Azure and AWS.",
-    "status": "preview",
+    "status": "ga",
     "since": 2026,
     "row": "multicloud-interconnect"
    },
@@ -15387,7 +15441,7 @@
     "name": "Azure Communication Services",
     "family": "enduser",
     "job": "APIs for voice, video, chat, SMS and email.",
-    "status": "ga",
+    "status": "retiring",
     "since": 2021,
     "row": "comms"
    },
@@ -15395,7 +15449,7 @@
     "name": "Azure Fluid Relay",
     "family": "enduser",
     "job": "Managed backend for real-time collaborative Fluid Framework apps.",
-    "status": "ga",
+    "status": "retiring",
     "since": 2022
    },
    {
@@ -15422,6 +15476,69 @@
     "status": "ga",
     "since": 2024,
     "row": "edgezones"
+   },
+   {
+    "name": "Azure AI Gateway",
+    "family": "integration",
+    "job": "One front door that controls, tracks and pays for how your apps and agents call AI models and tools from any provider.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Azure Connector Namespace",
+    "family": "integration",
+    "job": "Ready-made connectors that let your code and AI agents talk to hundreds of business apps without writing the plumbing.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Azure Infrastructure Resiliency Manager",
+    "family": "ops",
+    "job": "Checks how well your apps would survive an outage, suggests fixes and runs practice drills.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Web IQ",
+    "family": "ai",
+    "job": "Lets AI agents look things up on the live web and get short, cited passages back.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Microsoft Perception",
+    "family": "security",
+    "job": "A team of AI security agents that sorts alerts, investigates attacks and tests your defences.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Anyscale on Azure",
+    "family": "ai",
+    "job": "A managed platform that runs large Python and AI jobs across many machines inside your own Kubernetes cluster.",
+    "status": "ga",
+    "since": 2026
+   },
+   {
+    "name": "Agent Grid",
+    "family": "networking",
+    "job": "A network guard that controls which models, tools and websites your AI agents may talk to.",
+    "status": "preview",
+    "since": 2026
+   },
+   {
+    "name": "Azure Adaptive Virtual Patching",
+    "family": "security",
+    "job": "Puts a temporary shield around a weak spot on your Linux machines until the real fix is installed.",
+    "status": "preview",
+    "since": 2026
+   },
+   {
+    "name": "Azure App Service Builder",
+    "family": "compute",
+    "job": "Connect a GitHub project and it builds, deploys and hosts your website or web app for you.",
+    "status": "preview",
+    "since": 2026
    }
   ]
  },
@@ -15478,16 +15595,16 @@
   {
    "provider": "azure",
    "name": "Azure AI Personalizer",
-   "kind": "retiring",
-   "when": "2026-10",
-   "note": "Retires 1 October 2026."
+   "kind": "retired",
+   "when": "2026-08",
+   "note": "Microsoft gives the retirement date as 25 August 2026, not 1 October 2026, so the service is now retired."
   },
   {
    "provider": "azure",
    "name": "Azure AI Metrics Advisor",
-   "kind": "retiring",
-   "when": "2026-10",
-   "note": "Retires 1 October 2026."
+   "kind": "retired",
+   "when": "2026-05",
+   "note": "Microsoft states the service was retired on 18 May 2026, not 1 October 2026."
   },
   {
    "provider": "aws",
@@ -16604,7 +16721,7 @@
    "name": "Amazon Fraud Detector",
    "kind": "retiring",
    "when": "2025-10",
-   "note": "Sunset announced for 7 October 2026."
+   "note": "In maintenance: closed to new customers since 7 November 2025, with no shutdown date announced."
   },
   {
    "provider": "aws",
@@ -17667,6 +17784,394 @@
    "kind": "retired",
    "when": "2024",
    "note": "Contributed to the Eclipse Foundation as Eclipse ThreadX under the MIT licence between January and April 2024; the Azure RTOS brand was retired."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Ergo",
+   "kind": "launched",
+   "when": "2026-12",
+   "note": "Announced at re:Invent on 1 December 2026 and available on Amazon Bedrock and as downloadable open weights; a faster Turbo mode is in limited preview."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Assurance",
+   "kind": "launched",
+   "when": "2026-12",
+   "note": "Reached general availability on 1 December 2026 with 15+ built-in frameworks such as SOC 2 and PCI DSS."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Greenlight",
+   "kind": "preview",
+   "when": "2026-12",
+   "note": "Announced in preview on 1 December 2026 as an automated reasoning service for agents."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Emulator",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Became available on 11 November 2026 at no extra charge, with Linux packages and Docker images."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Quick",
+   "kind": "renamed",
+   "when": "2026-11",
+   "note": "Renamed on 9 November 2026; its business intelligence part Amazon Quick Sight became AWS Quick Sight, with nothing else changed.",
+   "from": "Amazon Quick",
+   "to": "AWS Quick"
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Ops Agent",
+   "kind": "renamed",
+   "when": "2026-12",
+   "note": "Renamed on 2 December 2026 at re:Invent and widened from incident response to code change risk checks and cross-team incidents.",
+   "from": "AWS DevOps Agent",
+   "to": "AWS Ops Agent"
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Ops Agent for FinOps",
+   "kind": "renamed",
+   "when": "2026-12",
+   "note": "Renamed on 2 December 2026 and still in preview; it can now cover a whole AWS Organization.",
+   "from": "AWS FinOps Agent",
+   "to": "AWS Ops Agent for FinOps"
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon DevOps Guru",
+   "kind": "retiring",
+   "when": "2027-09",
+   "note": "Sunset announced on 29 September 2026; support ends 30 September 2027, with CloudWatch and AWS Ops Agent as the suggested replacements."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Managed Blockchain",
+   "kind": "retiring",
+   "when": "2027-09",
+   "note": "Sunset announced on 29 September 2026; support ends 29 September 2027."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Backint Agent for SAP ASE",
+   "kind": "retiring",
+   "when": "2027-09",
+   "note": "Sunset announced on 29 September 2026; support ends 29 September 2027."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Infrastructure Composer",
+   "kind": "retiring",
+   "when": "2026-12",
+   "note": "Announced on 29 September 2026 that the standalone console ends on 7 December 2026; the visual designer stays in the AWS Toolkit for VS Code."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon WorkSpaces Secure Browser",
+   "kind": "retiring",
+   "when": "2026-10",
+   "note": "Moved to maintenance on 29 September 2026 and closed to new customers from 29 October 2026; existing customers stay supported."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Chime SDK SIP Media Application",
+   "kind": "retiring",
+   "when": "2026-10",
+   "note": "Moved to maintenance on 29 September 2026 and closed to new customers from 29 October 2026; the rest of the Chime SDK continues."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Mechanical Turk",
+   "kind": "retired",
+   "when": "2026-09",
+   "note": "Reached end of support and was shut down on 29 September 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS App Mesh",
+   "kind": "retired",
+   "when": "2026-09",
+   "note": "Fully shut down on 30 September 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon FinSpace",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "Fully shut down on 7 October 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Lookout for Equipment",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "Fully shut down on 7 October 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Proton",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "Fully shut down on 7 October 2026; infrastructure already deployed through it stays in place."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS WAF Classic",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "Fully shut down on 7 October 2026; the current AWS WAF continues."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS IoT Greengrass V1",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "Version 1 was fully shut down on 7 October 2026; Greengrass V2 continues."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Pinpoint",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "The engagement features were shut down on 30 October 2026; text, voice and push sending continues in AWS End User Messaging."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Context",
+   "kind": "launched",
+   "when": "2026-12",
+   "note": "Moved from preview to general availability on 1 December 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Continuum",
+   "kind": "launched",
+   "when": "2026-10",
+   "note": "Reached general availability with Continuum for code vulnerabilities on 22 October 2026; penetration testing and threat modelling went GA on 1 December 2026, with newer parts still in preview."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Security Agent",
+   "kind": "retired",
+   "when": "2026-06",
+   "note": "No longer a separate service: since June 2026 it is part of AWS Continuum as Continuum for penetration testing, which went GA for continuous testing and threat modelling on 1 December 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "Amazon Connect Talent",
+   "kind": "launched",
+   "when": "2026-09",
+   "note": "Moved from preview to general availability on 16 September 2026."
+  },
+  {
+   "provider": "aws",
+   "name": "AWS Interconnect - multicloud",
+   "kind": "launched",
+   "when": "2026-04",
+   "note": "Reached general availability on 14 April 2026 with Google Cloud; Oracle followed in July and Microsoft Azure on 17 November 2026."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Catalyst",
+   "kind": "renamed",
+   "when": "2026-11",
+   "note": "Azure Migrate was renamed Azure Catalyst at Ignite 2026 and widened from moving servers to agent-led modernization; existing projects keep working.",
+   "from": "Azure Migrate",
+   "to": "Azure Catalyst"
+  },
+  {
+   "provider": "azure",
+   "name": "Foundry IQ",
+   "kind": "renamed",
+   "when": "2026-11",
+   "note": "Azure AI Search was renamed Foundry IQ in November 2026 and shows as Foundry IQ (Azure AI Search) in the portal; the service itself is unchanged.",
+   "from": "Azure AI Search",
+   "to": "Foundry IQ"
+  },
+  {
+   "provider": "azure",
+   "name": "Azure HorizonDB",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Reached general availability on 17 November 2026 at Ignite, in 15 regions."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Multicloud Interconnect",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Reached general availability at Ignite 2026 for AWS, with Google Cloud added in public preview."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure AI Gateway",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Became a standalone managed Azure service and reached general availability at Ignite 2026, after a preview as a tier of API Management."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Connector Namespace",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Reached general availability at Ignite 2026 after a public preview that began in June 2026."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Infrastructure Resiliency Manager",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Reached general availability at Ignite 2026 after a public preview that began in June 2026."
+  },
+  {
+   "provider": "azure",
+   "name": "Web IQ",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Opened to all Azure customers as an Azure resource at Ignite 2026 after its Build 2026 debut."
+  },
+  {
+   "provider": "azure",
+   "name": "Microsoft Perception",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Renamed from Project Perception and reached general availability at Ignite 2026, with some agents still in preview."
+  },
+  {
+   "provider": "azure",
+   "name": "Anyscale on Azure",
+   "kind": "launched",
+   "when": "2026-10",
+   "note": "Partner-built Azure Native service reached general availability on 7 October 2026."
+  },
+  {
+   "provider": "azure",
+   "name": "Agent Grid",
+   "kind": "preview",
+   "when": "2026-11",
+   "note": "Entered public preview at Ignite 2026."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Adaptive Virtual Patching",
+   "kind": "preview",
+   "when": "2026-11",
+   "note": "Entered public preview at Ignite 2026, starting with Linux virtual machines and scale sets."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure App Service Builder",
+   "kind": "preview",
+   "when": "2026-11",
+   "note": "Entered public preview at Ignite 2026."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Data Share",
+   "kind": "retiring",
+   "when": "2029-11",
+   "note": "Retirement announced on 13 November 2026; retires 12 November 2029, with Microsoft Fabric data sharing as the suggested path."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Fluid Relay",
+   "kind": "retiring",
+   "when": "2027-06",
+   "note": "Retirement announced on 2 November 2026; retires 2 June 2027, and customers move to a self-hosted Fluid service."
+  },
+  {
+   "provider": "azure",
+   "name": "Microsoft Defender for IoT",
+   "kind": "retiring",
+   "when": "2029-10",
+   "note": "Retirement of the OT security part announced on 2 November 2026; it retires in October 2029 while enterprise IoT features in Defender for Endpoint stay."
+  },
+  {
+   "provider": "azure",
+   "name": "Microsoft Dev Box",
+   "kind": "retiring",
+   "when": "2028-09",
+   "note": "Retirement announced on 8 October 2026; retires 18 September 2028, with Windows 365 as the path forward."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Deployment Environments",
+   "kind": "retiring",
+   "when": "2027-02",
+   "note": "Retirement announced on 8 October 2026; retires 22 February 2027."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure IoT Central",
+   "kind": "retiring",
+   "when": "2029-09",
+   "note": "Retirement announced on 29 September 2026; retires 20 September 2029, with IoT Hub and Microsoft Fabric as the suggested path."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure Communication Services",
+   "kind": "retiring",
+   "when": "2028-09",
+   "note": "Retirement announced on 24 September 2026; standalone email, SMS, chat, WhatsApp and other offerings retire 30 September 2028, and calling keeps working only with Microsoft Teams."
+  },
+  {
+   "provider": "azure",
+   "name": "Azure API for FHIR",
+   "kind": "retired",
+   "when": "2026-09",
+   "note": "Retired on 30 September 2026 in public Azure; the Azure Government version retires 29 October 2027."
+  },
+  {
+   "provider": "azure",
+   "name": "AI Anomaly Detector",
+   "kind": "retired",
+   "when": "2026-10",
+   "note": "Retired on 1 October 2026 as scheduled; its documentation is now archived."
+  },
+  {
+   "provider": "gcp",
+   "name": "Cloud Pathways",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Generally available on Google Kubernetes Engine from 10 November 2026; it is the same runtime Google DeepMind uses behind Gemini."
+  },
+  {
+   "provider": "gcp",
+   "name": "Agent Substrate",
+   "kind": "launched",
+   "when": "2026-11",
+   "note": "Reached version 1.0 and became generally available as Agent Substrate on GKE on 6 November 2026; the open-source project was also donated to the CNCF Sandbox."
+  },
+  {
+   "provider": "gcp",
+   "name": "Policy Controller",
+   "kind": "retiring",
+   "when": "2027-12",
+   "note": "Deprecated on 12 November 2026; no new enablements from 31 January 2027, GKE 1.39 and later do not support it, and support ends on 31 December 2027."
+  },
+  {
+   "provider": "gcp",
+   "name": "Gemini Code Assist",
+   "kind": "retiring",
+   "when": "2027-12",
+   "note": "New Standard and Enterprise subscriptions stopped on 9 October 2026; annual renewals end 31 January 2027 and monthly renewals end 31 December 2027, with Antigravity as the replacement."
+  },
+  {
+   "provider": "gcp",
+   "name": "Spanner Omni",
+   "kind": "launched",
+   "when": "2026-10",
+   "note": "Moved from preview to generally available on 1 October 2026."
+  },
+  {
+   "provider": "gcp",
+   "name": "Video Intelligence API",
+   "kind": "retiring",
+   "when": "2027-09",
+   "note": "Deprecated and no longer supported from 14 September 2026, with shutdown on 14 September 2027; Google points users to Gemini models, so the catalogue status should change from ga to retiring."
   }
  ],
  "terms": {
@@ -18133,7 +18638,7 @@
   "IVR": "interactive voice response: the press-one-for-sales phone menu",
   "DTDL": "Digital Twins Definition Language: how Azure Digital Twins describes real-world things",
   "HDFS": "Hadoop Distributed File System: the storage layer of the Hadoop world",
-  "SPICE": "Amazon Quick's in-memory calculation engine",
+  "SPICE": "AWS Quick's in-memory calculation engine",
   "IDPS": "intrusion detection and prevention system",
   "EKM": "external key manager: keeping encryption keys outside the cloud entirely",
   "YARA": "a rule language for spotting malware patterns",
@@ -18477,7 +18982,9 @@
   "hot key": "one partition key getting far more traffic than the others, so its lane is overloaded",
   "Cloud Run": "Google Cloud’s service that runs an app for you and gives it a web address",
   "workflow": "a chain of steps that runs the same way every time",
-  "JavaScript": "the programming language web pages run"
+  "JavaScript": "the programming language web pages run",
+  "ASE": "Adaptive Server Enterprise, SAP's older relational database",
+  "DSS": "Data Security Standard, as in PCI DSS, the card-payment security rules"
  },
  "lookalikes": [
   {

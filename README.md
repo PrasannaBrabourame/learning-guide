@@ -73,14 +73,14 @@ k8s.html          Kubernetes lab: from one Docker server to a fleet that runs
                   read the symptom, three isometric walkthroughs) and the
                   scenario drill
 atlas.html        Three-cloud atlas: every AWS, Google Cloud and Azure
-                  service (786 as of September 2026) mapped onto 175
+                  service (802 as of December 2026) mapped onto 175
                   cross-cloud jobs, each with the three names, plain-English
                   job, pros and cons per provider, when to pick which, and
                   the cross-cloud trap; a home-cloud translator, the full
                   per-provider catalogue with status and former names, a
                   depth map counted live from the catalogue, a build-a-stack
                   composer that swaps clouds in place, a change log of
-                  308 launches, renames and retirements since 2024, and a
+                  362 launches, renames and retirements since 2024, and a
                   look-alikes tab: 27 within-cloud pairs that overlap on a job
                   (Pub/Sub against Eventarc, SQS against SNS, Service Bus
                   against Event Grid), each with the question that decides,

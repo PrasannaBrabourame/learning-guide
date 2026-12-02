@@ -1,11 +1,11 @@
 /* Revision notes for the three-cloud atlas: the printable PDF is built from this
    file (print.html?lab=atlas). The method, the most important jobs per family in
    three-cloud tables, what was renamed, and all 27 look-alike pairs. The full
-   catalogue of 786 services stays in the lab, where it can be searched. */
+   catalogue of 802 services stays in the lab, where it can be searched. */
 (window.NOTES = window.NOTES || {}).atlas = {
   lab: 'The three-cloud atlas',
   title: 'Same jobs, three dictionaries',
-  why: 'Three companies sell roughly the same shop, and each wrote its own dictionary: a bottomless bucket for files is S3 in one, Cloud Storage in the next and Blob Storage in the third. Translation is mostly mechanical once you know one cloud. The part people skip is the small print: two services with the same job are rarely the same shape. These notes teach the method, the jobs that matter most in every family, what was renamed lately, and the look-alikes inside each cloud. The full catalogue of 786 services stays in the lab, where it can be searched.',
+  why: 'Three companies sell roughly the same shop, and each wrote its own dictionary: a bottomless bucket for files is S3 in one, Cloud Storage in the next and Blob Storage in the third. Translation is mostly mechanical once you know one cloud. The part people skip is the small print: two services with the same job are rarely the same shape. These notes teach the method, the jobs that matter most in every family, what was renamed lately, and the look-alikes inside each cloud. The full catalogue of 802 services stays in the lab, where it can be searched.',
   picture: 'Renting a car in three countries. Every rental desk has the same four things: a car, a tank, a key, insurance. The words on the forms differ. What catches you out is the small print: one country’s "full insurance" has an excess, another’s "unlimited mileage" is not.',
   onepage: [
     '<b>Name the job before the product.</b> A bucket is a bucket; what each cloud calls it is the second question.',
@@ -13,7 +13,7 @@
     '<b>The small print is the whole answer</b> when it matters. Ask three things of any pair: what spans a region, what is guaranteed, what you pay per.',
     '<b>Every row reads the same way:</b> the job, three names with a status, honest gaps (no twin), buys you and bills you, pick when, and the trap.',
     '<b>Names carry a habit.</b> A plain noun is usually Google, an invented word usually AWS, "Microsoft X" reaches beyond Azure.',
-    '<b>Vocabularies rot.</b> 308 changes since 2024: 43 renames, 62 retirements and 82 more announced. Check a name before you say it.',
+    '<b>Vocabularies rot.</b> 362 changes since 2024: 48 renames, 75 retirements and 96 more announced. Check a name before you say it.',
     '<b>Look-alikes live inside one cloud.</b> Pub/Sub and Eventarc, SQS and SNS, Service Bus and Event Grid. Memorise the one question that decides, not the names.',
     '<b>Messaging comes in four shapes:</b> router, queue, topic, stream. Most messaging look-alikes are two shapes with similar names.'
   ],
@@ -151,7 +151,7 @@
           ['Data warehouse', 'Amazon Redshift', 'BigQuery', 'Microsoft Fabric'],
           ['Streaming ingest', 'Kinesis Data Streams', 'Pub/Sub', 'Azure Event Hubs'],
           ['ETL and integration', 'AWS Glue', 'Dataflow', 'Azure Data Factory'],
-          ['Business intelligence', 'Amazon Quick', 'Looker', 'Power BI'],
+          ['Business intelligence', 'AWS Quick', 'Looker', 'Power BI'],
           ['End-to-end ML platform', 'Amazon SageMaker AI', 'Gemini Enterprise Agent Platform', 'Azure Machine Learning'],
           ['Foundation model API and hub', 'Amazon Bedrock', 'Model Garden', 'Foundry Models'],
           ['Agent building and runtime', 'Bedrock AgentCore', 'Agent Runtime', 'Foundry Agent Service']
@@ -263,8 +263,8 @@
         title: 'Most-used jobs',
         head: ['Job', 'AWS', 'Google Cloud', 'Azure'],
         rows: [
-          ['Discovery and migration planning', 'Migration Evaluator', 'Migration Center', 'Azure Migrate'],
-          ['Server and VM migration', 'AWS Transform MGN', 'Migrate to Virtual Machines', 'Azure Migrate'],
+          ['Discovery and migration planning', 'Migration Evaluator', 'Migration Center', 'Azure Catalyst'],
+          ['Server and VM migration', 'AWS Transform MGN', 'Migrate to Virtual Machines', 'Azure Catalyst'],
           ['Virtual desktops', 'Amazon WorkSpaces', 'no twin', 'Azure Virtual Desktop'],
           ['Mobile and web app backend', 'AWS Amplify', 'Firebase', 'no twin'],
           ['Static site hosting', 'AWS Amplify', 'Firebase Hosting', 'Azure Static Web Apps'],
@@ -307,7 +307,7 @@
         'The depth map counts services per family per provider. <b>Switch to GA only and some depth evaporates</b>: previews are not a full shelf.',
         'Swap the cloud under a stack and every box relabels in place. The boxes keep their places; <b>the cons change completely</b>, and where a cloud has no twin the box is left hollow.'
       ],
-      numbers: [['786', 'services across the three catalogues'], ['175', 'cross-cloud jobs in the atlas'], ['14', 'families every catalogue is sorted into']],
+      numbers: [['802', 'services across the three catalogues'], ['175', 'cross-cloud jobs in the atlas'], ['14', 'families every catalogue is sorted into']],
       terms: [
         ['catalogue', 'a provider’s own list of everything it sells, as of the atlas date'],
         ['family', 'one of fourteen groupings, such as Storage or Databases'],
@@ -323,6 +323,9 @@
         title: 'Renames worth knowing',
         head: ['Now', 'Was', 'Cloud', 'When'],
         rows: [
+          ['AWS Ops Agent', 'AWS DevOps Agent', 'AWS', '2026'],
+          ['Azure Catalyst', 'Azure Migrate', 'Azure', '2026'],
+          ['Foundry IQ', 'Azure AI Search, earlier Azure Cognitive Search', 'Azure', '2026'],
           ['Gemini Enterprise Agent Platform', 'Vertex AI', 'Google Cloud', '2026'],
           ['Agent Runtime', 'Vertex AI Agent Engine', 'Google Cloud', '2026'],
           ['Agent Search', 'Vertex AI Search', 'Google Cloud', '2026'],
@@ -330,7 +333,7 @@
           ['Managed Service for Apache Airflow', 'Cloud Composer', 'Google Cloud', '2026'],
           ['Cloud Run functions', 'Cloud Functions', 'Google Cloud', '2024'],
           ['AWS Transform MGN', 'AWS Application Migration Service', 'AWS', '2026'],
-          ['Amazon Quick', 'Amazon QuickSight, then Quick Suite', 'AWS', '2025 to 2026'],
+          ['AWS Quick', 'Amazon QuickSight, then Quick Suite, then Amazon Quick', 'AWS', '2025 to 2026'],
           ['Amazon SageMaker AI', 'Amazon SageMaker', 'AWS', '2024'],
           ['Amazon Q Developer', 'Amazon CodeWhisperer', 'AWS', '2024'],
           ['Amazon Data Firehose', 'Amazon Kinesis Data Firehose', 'AWS', '2024'],
@@ -341,7 +344,7 @@
           ['Microsoft Entra ID', 'Azure Active Directory', 'Azure', '2023']
         ]
       }],
-      numbers: [['308', 'changes logged since 2024'], ['95', 'launches'], ['43', 'renames'], ['62', 'retirements'], ['82', 'retirements announced'], ['26', 'new previews']],
+      numbers: [['362', 'changes logged since 2024'], ['113', 'launches'], ['48', 'renames'], ['75', 'retirements'], ['96', 'retirements announced'], ['30', 'new previews']],
       points: [
         'Before using a name from old notes, check it against the change log: if it is in neither the log nor the atlas, it may be gone.',
         'Redis changed its licence in 2024: ElastiCache and Memorystore moved to Valkey, Azure Managed Redis to Redis Enterprise.'
