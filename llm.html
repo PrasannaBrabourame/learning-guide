@@ -93,6 +93,7 @@
     <button class="tab" data-pane="lmkv" role="tab">The KV cache</button>
     <button class="tab" data-pane="lmquant" role="tab">Quantisation</button>
     <button class="tab" data-pane="lmbatch" role="tab">Batching & paging</button>
+    <button class="tab" data-pane="lmspec" role="tab">Reading a spec sheet</button>
     <button class="tab" data-pane="lmexam" role="tab">Exam angle</button>
   </div>
 
@@ -116,6 +117,7 @@
   <section class="pane" id="pane-lmkv"><div id="sec-lmkv"></div></section>
   <section class="pane" id="pane-lmquant"><div id="sec-lmquant"></div></section>
   <section class="pane" id="pane-lmbatch"><div id="sec-lmbatch"></div></section>
+  <section class="pane" id="pane-lmspec"><div id="sec-lmspec"></div></section>
   <section class="pane" id="pane-lmexam"><div id="sec-lmexam"></div></section>
 
   <footer class="lab-foot">
@@ -806,7 +808,7 @@ document.getElementById('sec-lmattn').innerHTML=`
 <div class="card">
   <h2 class="sec">Try it: several heads, several jobs</h2>
   <div class="plain-line"><b>Try this:</b> attention is not run once but many times in parallel, each with its own smaller Q, K and V. Different heads reliably specialise. Switch between them on the same sentence and watch the pattern change completely.</div>
-  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Several people proof-reading the same page: one checks the grammar, one the names, one whether the figures add up. Same page, entirely different marks on it, and you want all of them.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>compare the <b>previous-token</b> head with the <b>coreference</b> head.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>head</b> one of several parallel attention computations</span><span class="sp-w"><b>multi-head</b> several running in parallel, then combined</span><span class="sp-w"><b>specialise</b> heads settling into different jobs during training</span><span class="sp-w"><b>coreference</b> working out which earlier thing a word refers to</span><span class="sp-w"><b>KV</b> key-value: the pairs the attention cache stores for every token so far</span><span class="sp-w"><b>KV cache</b> the stored keys and values for every token so far, so they are not recomputed</span><span class="sp-w"><b>softmax</b> turns raw scores into probabilities that add to one</span></span></div></div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Several people proof-reading the same page: one checks the grammar, one the names, one whether the figures add up. Same page, entirely different marks on it, and you want all of them.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>compare the <b>previous-token</b> head with the <b>coreference</b> head.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>head</b> one of several parallel attention computations</span><span class="sp-w"><b>multi-head</b> several running in parallel, then combined</span><span class="sp-w"><b>specialise</b> heads settling into different jobs during training</span><span class="sp-w"><b>coreference</b> working out which earlier thing a word refers to</span><span class="sp-w"><b>KV</b> key-value: the pairs the attention cache stores for every token so far</span><span class="sp-w"><b>KV cache</b> the stored keys and values for every token so far, so they are not recomputed</span><span class="sp-w"><b>softmax</b> turns raw scores into probabilities that add to one</span><span class="sp-w"><b>first token</b> the moment a reply starts; reading the input comes before it</span></span></div></div>
   <div class="sim-layout">
     <div><div id="lmHeadOut"></div></div>
     <div><div class="segmented" id="lmHeadPick" style="flex-direction:column;align-items:stretch"></div>
@@ -1475,7 +1477,7 @@ document.getElementById('sec-lmquant').innerHTML=`
 <div class="card">
   <h2 class="sec">Try it: trade bits for quality</h2>
   <div class="plain-line"><b>Try this:</b> a 70B model at five precisions. Watch what fits on how many cards, what happens to tokens per second, and what happens to quality, then look at where the curve bends.</div>
-  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Compressing a photograph. The first big saving is invisible. Keep going and you get a usable picture at a fraction of the size. Keep going further and it is blocks.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>compare <b>FP16</b> and <b>4-bit GPTQ</b> on cards needed and decode speed.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>quantisation</b> storing each weight in fewer bits</span><span class="sp-w"><b>calibration</b> a small sample of data used to decide how to round</span><span class="sp-w"><b>outlier</b> a weight or activation far larger than the rest, which rounding damages</span><span class="sp-w"><b>perplexity</b> a standard quality measure, lower is better</span><span class="sp-w"><b>memory-bound</b> limited by reading bytes, not by arithmetic</span><span class="sp-w"><b>AWQ</b> a method for shrinking a model&rsquo;s weights to fewer bits while protecting the ones that matter most</span><span class="sp-w"><b>FP16</b> storing each weight in 16 bits, two bytes: the unrounded starting point</span><span class="sp-w"><b>GPTQ</b> a 4-bit method that rounds one layer at a time and corrects for each rounding using a small sample of text</span></span></div></div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Compressing a photograph. The first big saving is invisible. Keep going and you get a usable picture at a fraction of the size. Keep going further and it is blocks.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>compare <b>FP16</b> and <b>4-bit GPTQ</b> on cards needed and decode speed.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>quantisation</b> storing each weight in fewer bits</span><span class="sp-w"><b>calibration</b> a small sample of data used to decide how to round</span><span class="sp-w"><b>outlier</b> a weight or activation far larger than the rest, which rounding damages</span><span class="sp-w"><b>perplexity</b> a standard quality measure, lower is better</span><span class="sp-w"><b>memory-bound</b> limited by reading bytes, not by arithmetic</span><span class="sp-w"><b>AWQ</b> a method for shrinking a model&rsquo;s weights to fewer bits while protecting the ones that matter most</span><span class="sp-w"><b>FP16</b> storing each weight in 16 bits, two bytes: the unrounded starting point</span><span class="sp-w"><b>GPTQ</b> a 4-bit method that rounds one layer at a time and corrects for each rounding using a small sample of text</span><span class="sp-w"><b>tokens per second</b> how fast a reply streams out for one conversation once it has started</span></span></div></div>
   <div class="sim-layout">
     <div><div id="lmQOut"></div></div>
     <div><div class="segmented" id="lmQPick" style="flex-direction:column;align-items:stretch"></div>
@@ -1708,6 +1710,11 @@ document.getElementById('sec-lmexam').innerHTML=`
 <div class="card">
   <h2 class="sec">The scenarios</h2>
       <div class="plain-line"><b>In plain English:</b> each line is a situation the way a panel or an exam would put it, then the answer that shows you have done it, and the reason the usual answer loses. Use it after the drill, not before, or you are only recognising, not producing.</div>
+  <div class="exam-line"><b>&ldquo;This model has 1.1 trillion parameters. Will it be slow and expensive?&rdquo;</b> &rarr; Not necessarily. Ask for the active parameters per token. A mixture of experts holds every parameter in memory but only a few percent work on each token, so speed and price per token follow the active number, while the memory bill follows the total.</div>
+  <div class="exam-line"><b>&ldquo;What is the difference between the context window and the maximum output?&rdquo;</b> &rarr; The window is everything the model can see at once, input and reply together. The output limit is how long one reply may be, and it sits inside the window, so a long reply leaves less room for documents.</div>
+  <div class="exam-line"><b>&ldquo;Our 600-page document fails with a 128K model.&rdquo;</b> &rarr; 600 pages is about 400,000 tokens, three times the window. Retrieve only the relevant passages, summarise in stages, or choose a model with a larger window, and leave room for the reply.</div>
+  <div class="exam-line"><b>&ldquo;Does turbo inference make the model smarter?&rdquo;</b> &rarr; No. It is the same model on faster hardware, so tokens stream out quicker. It matters most for long replies and agents that call the model many times in a row; for one short chat answer both speeds are faster than anyone reads.</div>
+  <div class="exam-line"><b>&ldquo;Why does the same model show a 1M window on one provider and 128K on another?&rdquo;</b> &rarr; The model card states what it was built for; each provider decides what it serves, because a longer window needs more memory per request. Check the limit where you will actually run it.</div>
   <div class="exam-line"><b>&ldquo;Our per-token cost tripled when we launched in Japan and nothing else changed.&rdquo;</b> &rarr; Tokenisation. A vocabulary learned mostly from English spends far more tokens per character on other scripts, so the same meaning costs more and fills the context faster. Measure tokens per character on real traffic before pricing a market.</div>
   <div class="exam-line"><b>&ldquo;Long conversations get slower and slower. Is the model degrading?&rdquo;</b> &rarr; No, attention is quadratic in context and the KV cache grows linearly, so each new token is attending over more history and the memory per request keeps climbing. It is the expected shape, and the fixes are context trimming, prefix caching or a shorter window.</div>
   <div class="exam-line"><b>&ldquo;We set temperature to 0 and the model still gives confidently wrong answers.&rdquo;</b> &rarr; Temperature controls variability, not correctness. At 0 you get the model&rsquo;s single most likely continuation every time, which makes a systematic error perfectly reproducible rather than absent.</div>
@@ -2045,6 +2052,246 @@ document.getElementById('sec-lmblock').innerHTML += `
   }
   dEl.addEventListener('input',render);
   render();
+})();
+
+/* ================= READING A SPEC SHEET ================= */
+/* The five numbers on a model's spec sheet, each with a simulation. Model facts
+   are as published by each model's makers, rounded; the spec sheet in the
+   picture is a large mixture-of-experts model announced with these figures. */
+const LMSPEC=[
+  {k:'sheet',n:'The spec sheet above',total:1100,active:55,ctx:1000000,ctxs:'1M',ex:'expert count not published'},
+  {k:'kimi',n:'Kimi K2',total:1000,active:32,ctx:128000,ctxs:'128K',ex:'8 of 384 experts per token, plus 1 shared'},
+  {k:'dsv3',n:'DeepSeek-V3',total:671,active:37,ctx:128000,ctxs:'128K',ex:'8 of 256 experts per token, plus 1 shared'},
+  {k:'mav',n:'Llama 4 Maverick',total:400,active:17,ctx:1000000,ctxs:'1M',ex:'1 of 128 experts per token, plus 1 shared'},
+  {k:'l405',n:'Llama 3.1 405B',total:405,active:405,ctx:128000,ctxs:'128K',ex:'dense: no experts, every parameter works on every token'},
+  {k:'qwen',n:'Qwen3-235B-A22B',total:235,active:22,ctx:32768,ctxs:'32K (128K stretched)',ex:'8 of 128 experts per token'},
+  {k:'oss',n:'gpt-oss-120b',total:117,active:5.1,ctx:131072,ctxs:'128K',ex:'4 of 128 experts per token'},
+  {k:'scout',n:'Llama 4 Scout',total:109,active:17,ctx:10000000,ctxs:'10M',ex:'1 of 16 experts per token'},
+  {k:'mix',n:'Mixtral 8x7B',total:46.7,active:12.9,ctx:32768,ctxs:'32K',ex:'2 of 8 experts per token'},
+  {k:'l8',n:'Llama 3.1 8B',total:8,active:8,ctx:128000,ctxs:'128K',ex:'dense: no experts'}
+];
+const bn=v=>v>=1000?(v/1000).toFixed(v%1000?1:0)+' trillion':(v>=10?Math.round(v):v)+' billion';
+const tk=v=>v>=1e6?(v/1e6).toFixed(v%1e6?1:0)+'M':v>=1000?Math.round(v/1000)+'K':String(Math.round(v));
+const secs=s=>s<1?(s*1000).toFixed(0)+' ms':s<90?s.toFixed(s<10?1:0)+' s':s<5400?(s/60).toFixed(1)+' min':(s/3600).toFixed(1)+' h';
+
+document.getElementById('sec-lmspec').innerHTML=`
+<div class="card" style="margin-bottom:16px">
+  <h2 class="sec">Reading a spec sheet: five numbers, in plain words</h2>
+  <div class="plain-line"><b>In plain English:</b> when a new model is announced, the headline is a handful of numbers. A recent one read: <b>1.1T total parameters, 55B active parameters per token, a 1M token context window, 128K maximum output tokens</b>, and a speed of <b>400+ output tokens a second</b> as standard, or <b>2,200</b> with a faster &ldquo;turbo&rdquo; setup still in limited preview. Each number answers a different question you will actually ask, and none of them is &ldquo;how clever is it&rdquo;.</div>
+  <table class="osi"><thead><tr><th>The number</th><th>On the sheet</th><th>What it means</th><th>Picture it</th><th>It answers</th></tr></thead><tbody>
+  <tr><td><b>Total parameters</b></td><td>1.1T</td><td>Every learned number in the model: about 1,100 billion of them. They hold what it learned in training.</td><td>Every book in a library.</td><td>How much memory the servers need, and roughly how much it can know.</td></tr>
+  <tr><td><b>Active parameters per token</b></td><td>55B</td><td>The share of those numbers that actually works on each token. A router picks a few specialist parts, the experts, for each one.</td><td>The few books a librarian opens to answer one question.</td><td>How much work, and so time and money, each token costs.</td></tr>
+  <tr><td><b>Context window</b></td><td>1M tokens</td><td>Everything the model can see at once: instructions, documents, the conversation and the reply so far. 1M tokens is about 750,000 words, roughly ten novels.</td><td>The size of the desk the librarian works at.</td><td>Will my documents and chat fit in one request?</td></tr>
+  <tr><td><b>Maximum output tokens</b></td><td>128K</td><td>The longest single reply it will write: about 96,000 words, one long novel. It sits inside the context window, not on top of it.</td><td>The most pages the librarian will write before putting the pen down.</td><td>Can it write this whole thing in one go?</td></tr>
+  <tr><td><b>Output tokens per second</b></td><td>400+ standard, 2,200 turbo</td><td>How fast the reply streams out once it starts, for one conversation. Turbo runs the same model on faster hardware.</td><td>How fast the librarian writes.</td><td>How long will I, or my agent, wait?</td></tr>
+  </tbody></table>
+  <div class="plain-line" style="margin-top:12px"><b>The one idea to keep.</b> A token is a piece of text about three quarters of a word. The <b>total</b> decides what the servers must hold, the <b>active</b> part decides what each token costs, the <b>window</b> and the <b>output limit</b> decide what fits, and the <b>speed</b> decides how long you wait. A model can be huge and still quick, because only a slice of it works on each token: that design is called a mixture of experts.</div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2 class="sec">Try it: total against active, the library and the books you open</h2>
+  <div class="plain-line"><b>Try this:</b> pick a model and send tokens through it one at a time. Each square is one hundredth of the model. The lit squares are the share that works on that token, and a different set lights up for the next one. Then compare a dense model, where every square lights for every token.</div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A huge library with a sharp librarian. The library holds every book, and you need the whole building to keep them. But one question only needs the librarian to open a few books, so answering it is quick. A library of the same size where every question means reading every book would be painfully slow.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>leave the spec sheet model chosen and press <b>send a token</b> a few times, then pick <b>Llama 3.1 405B</b> and press it again.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>parameter</b> one learned number inside the model; training sets billions of them</span><span class="sp-w"><b>total parameters</b> every learned number in the model, used or not on a given token</span><span class="sp-w"><b>active parameters</b> the ones that actually work on one token</span><span class="sp-w"><b>token</b> a piece of text about three quarters of a word</span><span class="sp-w"><b>mixture of experts</b> a model built from many specialist parts where only a few work on each token</span><span class="sp-w"><b>expert</b> one specialist part of such a model</span><span class="sp-w"><b>router</b> the small part that picks which experts handle each token</span><span class="sp-w"><b>dense</b> a model with no experts, where every parameter works on every token</span><span class="sp-w"><b>GB</b> gigabyte, a thousand million bytes of memory</span></span></div></div>
+  <div class="sim-layout">
+    <div><div id="lmMoeOut"></div></div>
+    <div><div class="segmented" id="lmMoePick" style="flex-direction:column;align-items:stretch"></div>
+      <button class="seg" id="lmMoeGo" style="margin-top:8px;width:100%">send a token</button>
+      <div id="lmMoeNote" class="cidr-out" style="margin-top:12px"></div></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2 class="sec">Try it: will it fit? The context window and the output limit</h2>
+  <div class="plain-line"><b>Try this:</b> fill the desk. The instructions, your documents, the conversation so far and the reply all have to fit in the context window together. The reply also has its own ceiling, the output limit. Pick a model, pile on documents, ask for a long answer, and watch which limit you hit first.</div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A desk and a notebook. Everything you want the librarian to read must be on the desk at once, and the reply is written on the same desk, so a long reply leaves less room for papers. Separately, the notebook has a fixed number of pages, so even on a big desk the reply stops when the notebook is full.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>drag <b>documents</b> to 1,000 pages with Mixtral chosen, then switch to the spec sheet model.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>context window</b> the most tokens the model can see at once: instructions, documents, chat and the reply so far</span><span class="sp-w"><b>output limit</b> the most tokens one reply may contain, set by whoever runs the model</span><span class="sp-w"><b>output tokens</b> the tokens the model writes in its reply</span><span class="sp-w"><b>input tokens</b> the tokens you send: instructions, documents and the conversation</span><span class="sp-w"><b>instructions</b> the standing text sent before every request, telling the model how to behave</span><span class="sp-w"><b>truncated</b> cut off before the end</span></span></div></div>
+  <div class="sim-layout">
+    <div><div id="lmFitOut"></div></div>
+    <div><div class="segmented" id="lmFitPick" style="flex-direction:column;align-items:stretch"></div>
+      <div id="lmFitCtl" style="margin-top:10px"></div>
+      <div id="lmFitNote" class="cidr-out" style="margin-top:12px"></div></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2 class="sec">Try it: standard against turbo, how long you wait</h2>
+  <div class="plain-line"><b>Try this:</b> race the same reply at the standard speed and the turbo speed, beside a person reading it. Then make the reply longer, and make an agent ask several times in a row, and watch where the difference stops being seconds and starts being minutes.</div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Two printers on the same document. For one page the faster one saves you a moment. For a thousand pages, or a queue of jobs one after another, it saves you the afternoon.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>race</b> with a chat answer, then pick <b>the longest reply</b> and <b>20 calls in a row</b> and race again.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>tokens per second</b> how fast the reply streams out for one conversation once it has started</span><span class="sp-w"><b>inference</b> running a trained model to get an answer, as opposed to training it</span><span class="sp-w"><b>turbo inference</b> the same model run on faster hardware, so tokens stream out quicker</span><span class="sp-w"><b>agent</b> a program that calls the model many times in a row, using each answer to decide the next step</span><span class="sp-w"><b>call</b> one request to the model and its reply</span><span class="sp-w"><b>first token</b> the moment the reply starts; reading the input comes before it and is not part of this speed</span></span></div></div>
+  <div class="sim-layout">
+    <div><div id="lmSpdOut"></div></div>
+    <div><div id="lmSpdCtl"></div>
+      <div id="lmSpdNote" class="cidr-out" style="margin-top:12px"></div></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2 class="sec">The same five numbers across models</h2>
+  <div class="plain-line"><b>In plain English:</b> the spec sheet is one model among many. Set side by side, the pattern is clear: the biggest recent models are mixtures of experts, with a total in the hundreds of billions or more and an active share of a few percent. Dense models use everything on every token. Figures are as published by each model&rsquo;s makers, rounded. The output limit and the speed are not in the table because they depend on who runs the model and on what hardware.</div>
+  <table class="osi"><thead><tr><th>Model</th><th>Total</th><th>Active per token</th><th>Active share</th><th>How it is built</th><th>Context window</th></tr></thead><tbody>
+  ${LMSPEC.map(m=>'<tr><td><b>'+m.n+'</b></td><td>'+bn(m.total)+'</td><td>'+bn(m.active)+'</td><td>'+(m.active/m.total*100).toFixed(m.active/m.total<0.1?1:0)+'%</td><td>'+m.ex+'</td><td>'+m.ctxs+' tokens</td></tr>').join('')}
+  </tbody></table>
+</div>
+
+<div class="card">
+  <h2 class="sec">Try it: which number answers the question?</h2>
+  <div class="plain-line"><b>Try this:</b> eight questions people ask about a model. For each, pick the one number on the spec sheet that answers it.</div>
+  <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Reading a car&rsquo;s spec sheet. Boot size, top speed, fuel use and number of seats are all on it; the trick is knowing which one answers &ldquo;will the pram fit&rdquo;.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the first question and press the number you think answers it.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>spec sheet</b> the short list of headline numbers published with a model</span><span class="sp-w"><b>memory</b> where the model&rsquo;s parameters are held while it runs</span><span class="sp-w"><b>agent</b> a program that calls the model many times in a row</span><span class="sp-w"><b>context window</b> the fixed amount of text the model can be handed at once</span><span class="sp-w"><b>output tokens</b> what comes back; usually priced several times higher than input</span><span class="sp-w"><b>tokens per second</b> how fast a reply streams out for one conversation once it has started</span></span></div></div>
+  <div class="sim-layout">
+    <div><div id="lmWhichOut"></div></div>
+    <div><div class="segmented" id="lmWhichCtl" style="flex-direction:column;align-items:stretch"></div>
+      <div id="lmWhichNote" class="cidr-out" style="margin-top:12px"></div></div>
+  </div>
+</div>`;
+
+/* --- SIM: total against active --- */
+(function(){
+  const pick=document.getElementById('lmMoePick'), out=document.getElementById('lmMoeOut'), note=document.getElementById('lmMoeNote'), go=document.getElementById('lmMoeGo');
+  if(!pick) return;
+  let m=LMSPEC[0], sent=0, lit=[];
+  let seed=7; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  pick.innerHTML=LMSPEC.map((x,i)=>'<button class="seg'+(i?'':' on')+'" data-k="'+x.k+'" style="text-align:left">'+x.n+'<small style="display:block;color:var(--muted);font-size:11px">'+bn(x.total)+' total &middot; '+bn(x.active)+' active</small></button>').join('');
+  pick.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ m=LMSPEC.find(x=>x.k===b.dataset.k); sent=0; lit=[]; pick.querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); render(); });
+  go.onclick=()=>{ sent++; const n=share(); const all=[...Array(100).keys()]; for(let i=99;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [all[i],all[j]]=[all[j],all[i]]; } lit=all.slice(0,n); render(); };
+  const share=()=>Math.max(1,Math.round(m.active/m.total*100));
+  function render(){
+    const n=share(), dense=m.active===m.total, work=2*m.active, ref=LMSPEC.find(x=>x.k==='l405');
+    out.innerHTML='<div class="dim" style="font-size:11px;margin-bottom:8px">'+esc(m.n.toUpperCase())+' &middot; EACH SQUARE IS 1% OF THE MODEL</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;max-width:420px">'+
+      [...Array(100).keys()].map(i=>'<i style="display:block;aspect-ratio:1;border-radius:3px;background:'+((dense&&sent)||lit.includes(i)?'var(--amber)':'var(--line2)')+'"></i>').join('')+'</div>'+
+      '<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:6px">'+(sent?'token '+sent+': '+(dense?'every square worked':n+' square'+(n>1?'s':'')+' worked, a fresh set chosen by the router'):'press send a token')+'</div>'+
+      '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px">'+
+      '<div><div style="font-family:var(--display);font-size:26px;line-height:1">'+Math.round(m.total)+' GB</div><div class="dim" style="font-size:11px;margin-top:3px">MEMORY TO HOLD IT<br>at one byte a parameter</div></div>'+
+      '<div><div style="font-family:var(--display);font-size:26px;line-height:1">'+(work>=100?Math.round(work):work.toFixed(work<20?1:0))+' billion</div><div class="dim" style="font-size:11px;margin-top:3px">SMALL SUMS PER TOKEN<br>about 2 per active parameter</div></div>'+
+      '<div><div style="font-family:var(--display);font-size:26px;line-height:1">'+(m.active/m.total*100).toFixed(m.active/m.total<0.1?1:0)+'%</div><div class="dim" style="font-size:11px;margin-top:3px">ACTIVE SHARE</div></div></div>'+
+      '<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:10px">'+esc(m.ex)+'</div>';
+    const vs=ref.active/m.active;
+    note.innerHTML=dense
+      ? '<div class="lzwarn"><b>Dense: every parameter on every token.</b> '+esc(m.n)+' holds '+bn(m.total)+' parameters and uses all of them for each token, about '+Math.round(work)+' billion small sums. '+(m.k==='l405'?'That is the slow end: the spec sheet model holds nearly three times as much and does about a seventh of the work per token.':'Small enough here that using everything is fine.')+'</div>'
+      : '<div class="ok"><b>Holds '+bn(m.total)+', works with '+bn(m.active)+'.</b> The servers must keep all '+Math.round(m.total)+' GB in memory, because the next token may need any expert. But each token only costs the work of the active '+bn(m.active)+(vs>1.2?', about '+(vs>=10?Math.round(vs):vs.toFixed(1))+' times less than the dense 405B model':'')+'. Total sets the memory bill; active sets the speed and the price per token.</div>';
+    note.innerHTML+='<div class="simnote" style="margin-top:10px"><b>The keeper.</b> Two different sizes hide in one model. Ask which one a claim is about: &ldquo;bigger&rdquo; usually means total, &ldquo;cheaper and faster&rdquo; usually means a smaller active share.</div>';
+  }
+  render();
+})();
+
+/* --- SIM: will it fit? --- */
+(function(){
+  const pick=document.getElementById('lmFitPick'), ctl=document.getElementById('lmFitCtl'), out=document.getElementById('lmFitOut'), note=document.getElementById('lmFitNote');
+  if(!pick) return;
+  const FIT=['sheet','mav','scout','dsv3','mix'].map(k=>LMSPEC.find(x=>x.k===k));
+  const CAPS=[4000,8000,32000,128000];
+  let m=FIT[0], pages=50, turns=20, words=1500, cap=128000;
+  const INSTR=2000, PAGE=670, TURN=300;
+  pick.innerHTML=FIT.map((x,i)=>'<button class="seg'+(i?'':' on')+'" data-k="'+x.k+'" style="text-align:left">'+x.n+' <small style="color:var(--muted)">'+x.ctxs+'</small></button>').join('');
+  pick.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ m=FIT.find(x=>x.k===b.dataset.k); pick.querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); render(); });
+  const row=(id,lab,min,max,step,val)=>'<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin:8px 0 3px"><span style="color:var(--muted)">'+lab+'</span><span id="'+id+'V"></span></div><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'" style="width:100%">';
+  ctl.innerHTML=row('lmFitPg','documents, pages',0,3000,10,pages)+row('lmFitTn','conversation so far, turns',0,300,5,turns)+row('lmFitWd','reply asked for, words',100,120000,100,words)+
+    '<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin:10px 0 4px">reply limit set by the provider</div><div class="segmented" id="lmFitCap" style="margin:0">'+CAPS.map(c=>'<button class="seg'+(c===cap?' on':'')+'" data-c="'+c+'">'+tk(c)+'</button>').join('')+'</div>';
+  const $=id=>document.getElementById(id);
+  ['lmFitPg','lmFitTn','lmFitWd'].forEach(id=>$(id).addEventListener('input',()=>{ pages=+$('lmFitPg').value; turns=+$('lmFitTn').value; words=+$('lmFitWd').value; render(); }));
+  $('lmFitCap').querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ cap=+b.dataset.c; $('lmFitCap').querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); render(); });
+  function render(){
+    $('lmFitPgV').textContent=pages.toLocaleString('en-GB')+' pages'; $('lmFitTnV').textContent=turns+' turns'; $('lmFitWdV').textContent=words.toLocaleString('en-GB')+' words';
+    const doc=pages*PAGE, chat=turns*TURN, want=Math.round(words/0.75), reply=Math.min(want,cap), inp=INSTR+doc+chat, total=inp+reply, W=m.ctx, scale=Math.max(W,total);
+    const seg=(v,c,l)=>v>0?'<i title="'+l+'" style="display:block;height:100%;width:'+(v/scale*100)+'%;background:'+c+'"></i>':'';
+    out.innerHTML='<div class="dim" style="font-size:11px;margin-bottom:8px">THE DESK: '+esc(m.n.toUpperCase())+', A '+m.ctxs.toUpperCase()+' TOKEN WINDOW</div>'+
+      '<div style="position:relative;height:34px;border:1px solid var(--line2);border-radius:6px;overflow:hidden;display:flex;background:var(--panel2)">'+
+      seg(INSTR,'var(--violet)','instructions')+seg(doc,'var(--blue)','documents')+seg(chat,'var(--teal)','conversation')+seg(reply,'var(--amber)','reply')+
+      '<span style="position:absolute;top:0;bottom:0;left:'+(W/scale*100)+'%;width:2px;background:var(--red)"></span></div>'+
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:6px">'+
+      '<span><i style="display:inline-block;width:9px;height:9px;background:var(--violet);margin-right:4px"></i>instructions '+tk(INSTR)+'</span>'+
+      '<span><i style="display:inline-block;width:9px;height:9px;background:var(--blue);margin-right:4px"></i>documents '+tk(doc)+'</span>'+
+      '<span><i style="display:inline-block;width:9px;height:9px;background:var(--teal);margin-right:4px"></i>conversation '+tk(chat)+'</span>'+
+      '<span><i style="display:inline-block;width:9px;height:9px;background:var(--amber);margin-right:4px"></i>reply '+tk(reply)+'</span>'+
+      '<span><i style="display:inline-block;width:9px;height:9px;background:var(--red);margin-right:4px"></i>edge of the window</span></div>'+
+      '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px">'+
+      '<div><div style="font-family:var(--display);font-size:26px;line-height:1">'+tk(total)+'</div><div class="dim" style="font-size:11px;margin-top:3px">TOKENS ON THE DESK</div></div>'+
+      '<div><div style="font-family:var(--display);font-size:26px;line-height:1">'+Math.min(999,Math.round(total/W*100))+'%</div><div class="dim" style="font-size:11px;margin-top:3px">OF THE WINDOW</div></div>'+
+      '<div><div style="font-family:var(--display);font-size:26px;line-height:1">'+tk(want)+'</div><div class="dim" style="font-size:11px;margin-top:3px">REPLY ASKED FOR</div></div></div>'+
+      '<div style="font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:8px">a page is about 500 words, about 670 tokens &middot; a token is about three quarters of a word</div>';
+    let v;
+    if(total>W) v='<div class="lzbad"><b>Does not fit: '+tk(total-W)+' tokens over.</b> Instructions, documents, conversation and reply together need '+tk(total)+' and the window holds '+tk(W)+'. The request is refused, or the oldest part is cut and the model never sees it. Send fewer pages, summarise the conversation, or pick a bigger window.</div>';
+    else if(want>cap) v='<div class="lzwarn"><b>Fits, but the reply stops at '+tk(cap)+' tokens.</b> You asked for about '+tk(want)+'. The desk has room; the notebook does not. The reply is truncated mid-sentence, so ask for it in parts or raise the limit.</div>';
+    else v='<div class="ok"><b>Fits, with '+tk(W-total)+' tokens to spare.</b> Everything sits on the desk at once and the reply is under the '+tk(cap)+' limit.</div>';
+    note.innerHTML=v+'<div class="simnote" style="margin-top:10px"><b>The keeper.</b> The reply lives inside the window, so a long answer leaves less room for documents. Two limits, two questions: does everything fit on the desk, and is the notebook long enough.</div>';
+  }
+  render();
+})();
+
+/* --- SIM: standard against turbo --- */
+(function(){
+  const ctl=document.getElementById('lmSpdCtl'), out=document.getElementById('lmSpdOut'), note=document.getElementById('lmSpdNote');
+  if(!ctl) return;
+  const LEN=[{k:'chat',n:'a chat answer',t:400,d:'about 300 words'},{k:'report',n:'a 10-page report',t:6700,d:'about 5,000 words'},{k:'manual',n:'a 100-page manual',t:67000,d:'about 50,000 words'},{k:'max',n:'the longest reply',t:128000,d:'the 128K output limit'}];
+  const CALLS=[1,5,20];
+  const LANES=[{n:'a person reading',r:5,c:'var(--muted)'},{n:'standard, 400 tokens a second',r:400,c:'var(--blue)'},{n:'turbo, 2,200 tokens a second',r:2200,c:'var(--amber)'}];
+  let len=LEN[0], calls=1, timer=0;
+  ctl.innerHTML='<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px">reply length</div><div class="segmented" id="lmSpdLen" style="flex-direction:column;align-items:stretch;margin:0">'+LEN.map((x,i)=>'<button class="seg'+(i?'':' on')+'" data-k="'+x.k+'" style="text-align:left">'+x.n+' <small style="color:var(--muted)">'+x.d+'</small></button>').join('')+'</div>'+
+    '<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin:10px 0 4px">calls in a row</div><div class="segmented" id="lmSpdCalls" style="margin:0">'+CALLS.map(c=>'<button class="seg'+(c===1?' on':'')+'" data-c="'+c+'">'+c+(c===1?' call':' calls in a row')+'</button>').join('')+'</div>'+
+    '<button class="seg" id="lmSpdGo" style="margin-top:10px;width:100%">race</button>';
+  const $=id=>document.getElementById(id);
+  $('lmSpdLen').querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ len=LEN.find(x=>x.k===b.dataset.k); $('lmSpdLen').querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); render(1); });
+  $('lmSpdCalls').querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ calls=+b.dataset.c; $('lmSpdCalls').querySelectorAll('.seg').forEach(x=>x.classList.toggle('on',x===b)); render(1); });
+  $('lmSpdGo').onclick=()=>race();
+  const total=()=>len.t*calls;
+  function render(frac){
+    const T=total();
+    out.innerHTML='<div class="dim" style="font-size:11px;margin-bottom:10px">'+tk(T)+' TOKENS TO WRITE: '+esc(len.n.toUpperCase())+(calls>1?', '+calls+' TIMES':'')+'</div>'+
+      /* the clock runs until the standard lane finishes; each lane covers frac x its speed / 400 of the reply */
+      LANES.map(l=>{ const s=T/l.r, done=Math.min(1,frac*l.r/400); return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin-bottom:4px"><span>'+l.n+'</span><span>'+secs(s)+'</span></div>'+
+        '<div style="height:14px;border-radius:99px;background:var(--panel2);border:1px solid var(--line2);overflow:hidden"><i style="display:block;height:100%;width:'+(Math.min(1,done)*100)+'%;background:'+l.c+'"></i></div></div>'; }).join('');
+    const st=T/400, tu=T/2200, rd=T/5;
+    note.innerHTML=(st<3
+      ? '<div class="ok"><b>Both are faster than you can read.</b> Standard takes '+secs(st)+', turbo '+secs(tu)+', and reading it takes you '+secs(rd)+'. For a short answer to a person, the extra speed barely shows.</div>'
+      : '<div class="lzwarn"><b>Now it shows: '+secs(st)+' against '+secs(tu)+'.</b> Turbo saves '+secs(st-tu)+' on this job. Long documents and agents that call the model again and again are where speed turns from seconds into minutes.</div>')+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> Speed here is per conversation, once the reply has started. Waiting for the first token, while the model reads your input, comes before it and is a separate number.</div>';
+  }
+  function race(){
+    if(timer) cancelAnimationFrame(timer);
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){ render(1); return; }
+    const dur=Math.min(4000,Math.max(800,total()/400*1000)), t0=performance.now();
+    const step=now=>{ const f=Math.min(1,(now-t0)/dur); render(f); if(f<1) timer=requestAnimationFrame(step); else timer=0; };
+    timer=requestAnimationFrame(step);
+  }
+  render(1);
+})();
+
+/* --- SIM: which number answers the question? --- */
+(function(){
+  const ctl=document.getElementById('lmWhichCtl'), out=document.getElementById('lmWhichOut'), note=document.getElementById('lmWhichNote');
+  if(!ctl) return;
+  const N={total:'total parameters',active:'active parameters per token',ctx:'context window',outmax:'maximum output tokens',speed:'output tokens per second'};
+  const Q=[
+    {q:'Will a 400-page contract and my questions about it fit in one request?',a:'ctx',w:'The contract and the questions must all be on the desk at once: about 270,000 tokens, which only a window of that size or more can take.'},
+    {q:'How much memory do the servers need just to hold the model?',a:'total',w:'Every parameter must be held, because the next token may need any expert, so memory follows the total.'},
+    {q:'Why is a 1.1 trillion parameter model about as cheap per token as a 55 billion one?',a:'active',w:'Only the active parameters do work on each token, so the work, and the price, follow the active number.'},
+    {q:'Can it write my 200-page manual in a single reply?',a:'outmax',w:'200 pages is about 130,000 tokens, just over a 128K output limit, so it would be cut off near the end.'},
+    {q:'An agent calls the model 30 times in a row. How long will the user wait?',a:'speed',w:'Thirty replies, one after another, each streaming at the output speed: this is where turbo pays.'},
+    {q:'How long can a chat run before the start of it drops out of view?',a:'ctx',w:'The whole conversation must fit in the window; once it does not, the oldest turns are cut or summarised.'},
+    {q:'Does this model hold more learned knowledge than a 400 billion one?',a:'total',w:'Capacity to store what training taught lives in all the parameters, the total, not just the ones used per token.'},
+    {q:'Will the answer stream faster than I can read it?',a:'speed',w:'A person reads about 5 tokens a second; 400 is already eighty times faster.'}
+  ];
+  let i=0, right=0, answered=false, first=true;
+  function render(){
+    if(i>=Q.length){
+      out.innerHTML='<div class="ok"><b>'+right+' of '+Q.length+' on the first try.</b> Memory: total. Cost per token: active. What fits: the window. How long one reply can be: the output limit. How long you wait: the speed.</div>';
+      ctl.innerHTML='<button class="seg" id="lmWhichAgain" style="width:100%">start again</button>';
+      document.getElementById('lmWhichAgain').onclick=()=>{ i=0; right=0; answered=false; first=true; note.innerHTML=''; render(); };
+      note.innerHTML='<div class="simnote"><b>The keeper.</b> Before trusting a headline number, ask which question it answers.</div>';
+      return;
+    }
+    out.innerHTML='<div class="dim" style="font-size:11px;margin-bottom:8px">QUESTION '+(i+1)+' OF '+Q.length+'</div><div style="font-size:15px;line-height:1.5">'+Q[i].q+'</div>';
+    ctl.innerHTML=Object.keys(N).map(k=>'<button class="seg" data-k="'+k+'" style="text-align:left">'+N[k]+'</button>').join('')+(answered?'<button class="seg" id="lmWhichNext" style="margin-top:8px">next question &rarr;</button>':'');
+    ctl.querySelectorAll('.seg[data-k]').forEach(b=>b.onclick=()=>{
+      const ok=b.dataset.k===Q[i].a;
+      if(ok&&first) right++;
+      first=false; answered=ok;
+      note.innerHTML=ok?'<div class="ok"><b>Yes: '+N[Q[i].a]+'.</b> '+Q[i].w+'</div>':'<div class="lzwarn"><b>Not that one.</b> '+N[b.dataset.k].charAt(0).toUpperCase()+N[b.dataset.k].slice(1)+' answers a different question. Try again.</div>';
+      if(ok) render();
+    });
+    const nx=document.getElementById('lmWhichNext'); if(nx) nx.onclick=()=>{ i++; answered=false; first=true; note.innerHTML=''; render(); };
+  }
+  render();
+  /* the printable notes take every question with its answer */
+  (window.PRINT=window.PRINT||{}).lmWhichOut=()=>'<ol>'+Q.map(x=>'<li><b>'+x.q+'</b> '+N[x.a]+'. '+x.w+'</li>').join('')+'</ol>';
 })();
 </script>
 <script src="assets/anatomy-kit.js"></script>
