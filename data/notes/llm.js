@@ -356,9 +356,78 @@
         ['system prompt', 'the fixed instructions sent ahead of every user message']
       ],
       remember: 'Fill every seat every step, and keep the cache in pages.'
+    },
+    {
+      title: 'Reading a spec sheet: five numbers',
+      idea: 'A model announcement leads with five numbers, and each answers a different question: what the servers must hold, what each token costs, what fits, how long one reply can be, and how long you wait.',
+      picture: 'A huge library with a sharp librarian. The building holds every book (total parameters), but one question only needs a few books opened (active parameters). The desk is the context window, the notebook is the output limit, and how fast the librarian writes is the speed.',
+      tables: [{
+        title: 'The five numbers, on a recent spec sheet',
+        head: ['Number', 'On the sheet', 'Means', 'Answers'],
+        rows: [
+          ['Total parameters', '1.1T', 'every learned number in the model', 'how much memory the servers need; roughly how much it can know'],
+          ['Active parameters per token', '55B', 'the share that works on each token, picked by a router', 'how much work, time and money each token costs'],
+          ['Context window', '1M tokens', 'everything the model sees at once, input and reply together; about 750,000 words', 'will my documents and chat fit?'],
+          ['Maximum output tokens', '128K', 'the longest single reply; about 96,000 words', 'can it write this in one go?'],
+          ['Output tokens per second', '400+ standard, 2,200 turbo', 'how fast one reply streams once it starts', 'how long will I, or my agent, wait?']
+        ]
+      }, {
+        title: 'The same numbers across models (as published, rounded)',
+        head: ['Model', 'Total', 'Active', 'Built as', 'Window'],
+        rows: [
+          ['Kimi K2', '1 trillion', '32 billion (3%)', '8 of 384 experts per token, plus 1 shared', '128K'],
+          ['DeepSeek-V3', '671 billion', '37 billion (6%)', '8 of 256 experts, plus 1 shared', '128K'],
+          ['Llama 4 Maverick', '400 billion', '17 billion (4%)', '1 of 128 experts, plus 1 shared', '1M'],
+          ['Llama 3.1 405B', '405 billion', '405 billion (100%)', 'dense', '128K'],
+          ['Qwen3-235B-A22B', '235 billion', '22 billion (9%)', '8 of 128 experts', '32K, 128K stretched'],
+          ['gpt-oss-120b', '117 billion', '5.1 billion (4%)', '4 of 128 experts', '128K'],
+          ['Llama 4 Scout', '109 billion', '17 billion (16%)', '1 of 16 experts', '10M'],
+          ['Mixtral 8x7B', '47 billion', '13 billion (28%)', '2 of 8 experts', '32K'],
+          ['Llama 3.1 8B', '8 billion', '8 billion (100%)', 'dense', '128K']
+        ]
+      }],
+      points: [
+        'A <b>mixture of experts</b> holds every parameter in memory but sends each token to a few specialist parts, the experts, chosen by a <b>router</b>. A <b>dense</b> model uses every parameter on every token.',
+        '<b>Total sets the memory bill:</b> 1.1 trillion parameters is about 1,100 GB at one byte each, all held because the next token may need any expert.',
+        '<b>Active sets the work:</b> about 2 small sums per active parameter per token, so 55 billion active is about 110 billion sums, roughly a seventh of a dense 405 billion model.',
+        'The reply lives <b>inside</b> the context window, so a long answer leaves less room for documents. A page is about 500 words, about 670 tokens.',
+        '<b>Turbo</b> is the same model on faster hardware: not smarter, just quicker. It pays off on long replies and on agents that call the model many times in a row.',
+        'Speed here is per conversation once the reply has started. The wait for the first token, while the model reads your input, is a separate number.',
+        'A model card states what the model was built for; each provider decides what it serves. The same model can show 1M on one provider and 128K on another.'
+      ],
+      numbers: [
+        ['1,100 GB', 'to hold 1.1T parameters at one byte each'],
+        ['~110 billion', 'small sums per token with 55B active'],
+        ['1M tokens', 'about 750,000 words, roughly ten novels'],
+        ['128K tokens', 'about 96,000 words, one long novel'],
+        ['5.3 min vs 58 s', 'a 128K reply at 400 against 2,200 tokens a second'],
+        ['~5 tokens/s', 'how fast a person reads']
+      ],
+      traps: [
+        ['A trillion-parameter model must be slow and expensive per token.', 'Ask for the active number: a mixture of experts works with a few percent of itself on each token.'],
+        ['The output limit is extra room on top of the window.', 'It sits inside the window. Input plus reply must fit together.'],
+        ['Turbo inference gives better answers.', 'Same model, same answers, faster hardware.'],
+        ['The window on the model card is what I will get.', 'Check the limit where you actually run it; providers often serve less.']
+      ],
+      terms: [
+        ['parameter', 'one learned number inside the model'],
+        ['total parameters', 'every learned number in the model'],
+        ['active parameters', 'the ones that work on one token'],
+        ['mixture of experts', 'a model of many specialist parts where only a few work on each token'],
+        ['expert', 'one specialist part of a mixture-of-experts model'],
+        ['router', 'the part that picks which experts handle each token'],
+        ['dense model', 'a model with no experts; every parameter works on every token'],
+        ['output limit', 'the most tokens one reply may contain'],
+        ['tokens per second', 'how fast one reply streams once it has started'],
+        ['turbo inference', 'the same model on faster hardware']
+      ],
+      remember: 'Total is what it holds, active is what each token costs, the window is what fits, and speed is how long you wait.'
     }
   ],
   check: [
+    ['A model has 1.1 trillion parameters. Will it be slow and expensive per token?', 'Not necessarily: ask for the active parameters per token. A mixture of experts holds everything in memory but works with a few percent on each token.'],
+    ['What is the difference between the context window and the maximum output?', 'The window is everything seen at once, input and reply together; the output limit is the longest single reply, and it sits inside the window.'],
+    ['Does turbo inference make the model smarter?', 'No. Same model on faster hardware; it matters for long replies and for agents making many calls in a row.'],
     ['What is the only thing a language model does?', 'Given text, it scores every possible next token. Sampling, appending and looping happen outside it.'],
     ['Per-token cost tripled when launching in Japan. Why?', 'Tokenisation: an English-heavy vocabulary spends more tokens per character on other scripts. Measure tokens per character first.'],
     ['How does byte-pair encoding build a vocabulary?', 'Start from bytes and repeatedly merge the most frequent adjacent pair until the vocabulary is the chosen size; then only apply the table, in order.'],

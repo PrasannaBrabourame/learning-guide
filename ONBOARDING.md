@@ -1,7 +1,7 @@
 # Onboarding: the Learning Guide
 
 A static, self-contained learning guide for Technical Lead and AI Engineer
-topics. **304 topics**, **32 hands-on labs**, **485 in-browser simulations**,
+topics. **304 topics**, **32 hands-on labs**, **489 in-browser simulations**,
 and a revision cheatsheet, served straight from the folder: no build step, no
 dependencies, no external requests.
 
@@ -134,6 +134,12 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **Reading a spec sheet** (`llm.html`, new tab before the exam). The five
+  headline numbers on a model announcement in plain words: total against
+  active parameters (a mixture of experts holds everything, works with a few
+  percent), the context window against the maximum output, and output tokens
+  per second, standard against turbo. Four simulations and a table of ten
+  models side by side, figures as published by each model's makers.
 - **The PDFs are revision notes now.** Each lab's PDF is built from a written
   notes file, `data/notes/<lab>.js`, instead of the page itself: the lab on one
   page, then a chapter per idea with key points, steps, tables, numbers worth

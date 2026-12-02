@@ -193,7 +193,9 @@ llm.html          LLM internals lab, the generation loop, tokenisation and
                   without residuals, sampling, tool and function calling
                   (the model proposes, your code disposes), the KV cache and
                   its arithmetic, quantisation (GPTQ/AWQ/naive), continuous
-                  batching and paged attention
+                  batching and paged attention, and reading a model's spec
+                  sheet: total against active parameters, the context window
+                  against the output limit, and tokens per second
 serving.html      LLM serving lab, what an inference engine does that a model
                   does not: prefill vs decode, iteration-level scheduling and
                   preemption, prefix caching, speculative decoding, CUDA
@@ -330,7 +332,7 @@ cheatsheet.html   Revision cheatsheet: every lab's must-remember points
 data/topics.json  The 304 topics as plain JSON (incl. per-topic difficulty)
 ```
 
-There are 485 simulations across the thirty-two labs. Every one carries a
+There are 489 simulations across the thirty-two labs. Every one carries a
 plain-English on-ramp above its controls: an everyday analogy for the mechanism, one concrete first action,
 and a short glossary of only the jargon that appears on that screen. The
 glossary is per-simulation rather than per-page, because someone lost in
