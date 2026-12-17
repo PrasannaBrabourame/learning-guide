@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The model atlas: every AI model, what it is for, and when it retires</title>
+<link rel="stylesheet" href="assets/lab.css">
+<link rel="stylesheet" href="assets/anatomy.css">
+<link rel="stylesheet" href="assets/walk.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+  /* page-specific: status and kind chips, the catalogue rows, the heat grid,
+     the comparison bars, the timeline. Everything else comes from lab.css. */
+  .stc{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;border:1px solid transparent;white-space:nowrap}
+  .stc.current{color:var(--green);background:var(--n-teal)} .stc.preview{color:var(--amber);background:var(--n-amber)}
+  .stc.legacy{color:var(--muted);border-color:var(--line2)} .stc.deprecated{color:var(--red);border-color:var(--red)}
+  .stc.retired{color:var(--dim);background:var(--dot);text-decoration:line-through}
+  .knd{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;padding:1px 7px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+  .opn{display:inline-block;font-family:var(--mono);font-size:9.5px;padding:1px 6px;border-radius:4px;color:var(--violet);border:1px solid var(--violet);margin-left:6px;vertical-align:middle}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{cursor:pointer;font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted)}
+  .chip.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+  .chip .n{opacity:.6;margin-left:4px}
+  .ctlrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+  .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .stamp{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.04em;margin:4px 0 10px}
+  .mrow{border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.8fr);gap:10px;font-size:13px;align-items:baseline}
+  .mrow:hover,.mrow.open{background:var(--sel)}
+  .mrow b{font-weight:600} .mrow small{display:block;color:var(--muted);font-size:11.5px;line-height:1.45}
+  .mrow .io{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .mdet{background:var(--panel2);padding:12px 14px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.6}
+  .mdet .kv2{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 12px;margin-top:6px}
+  .mdet .kv2 span:nth-child(odd){font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+  .pgrp{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 0 2px;display:flex;justify-content:space-between}
+  @media (max-width:760px){.mrow{grid-template-columns:1fr}.mdet .kv2{grid-template-columns:1fr}}
+  .heatm{display:grid;gap:3px;font-size:11.5px;overflow-x:auto}
+  .heatm .h{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--dim);writing-mode:vertical-rl;transform:rotate(180deg);padding:4px 2px;white-space:nowrap}
+  .heatm .p{padding:4px 6px;white-space:nowrap;color:var(--text)}
+  .heatm .c{cursor:pointer;border-radius:4px;text-align:center;font-family:var(--mono);font-size:11px;padding:4px 0;border:1px solid transparent;color:var(--text)}
+  .heatm .c:hover,.heatm .c.on{border-color:var(--accent)} .heatm .c.z{color:var(--dim)}
+  .cmpt{width:100%;border-collapse:collapse;font-size:12.5px}
+  .cmpt th,.cmpt td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}
+  .cmpt th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:400;width:120px}
+  .bar{height:10px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:4px;max-width:260px}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .tlc{display:flex;align-items:center;gap:2px;height:170px;margin-top:6px;overflow-x:auto}
+  .tlm{flex:1 0 10px;display:flex;flex-direction:column;justify-content:center;height:100%;cursor:pointer;position:relative}
+  .tlm .up{background:var(--green);border-radius:2px 2px 0 0;margin-top:auto} .tlm .dn{background:var(--red);border-radius:0 0 2px 2px;margin-bottom:auto}
+  .tlm .dp{background:var(--amber)}
+  .tlm.on{outline:1px solid var(--accent)}
+  .tlaxis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:4px}
+  .tli{font-size:12.5px;line-height:1.55;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .tli .when{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-right:8px}
+  .rowwords{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
+  .rowwords b{color:var(--text);font-weight:600}
+  abbr[title]{text-decoration:underline dotted;text-decoration-color:var(--line2);text-decoration-thickness:1px;cursor:help}
+  .fcard{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel)}
+  .fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+  .fcard h4{font-size:13.5px;margin-bottom:4px;line-height:1.3}
+  .fcard small{display:block;color:var(--muted);font-size:11.5px;line-height:1.5}
+  .qq{font-size:15px;line-height:1.5;margin:4px 0 10px}
+  .obar{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--line2)}
+  .obar i{display:block;height:100%}
+  .orow{display:grid;grid-template-columns:120px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+  .orow span:last-child{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right}
+  input.search{width:100%;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:13px}
+  select.msel{padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:12.5px;max-width:100%}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <nav class="topnav" aria-label="Lab navigation">
+      <a class="tn" href="index.html">&larr; guide</a>
+      <a class="tn tn-accent" href="qa.html#lab=models">&#9636; related topics</a>
+      <span class="labwrap" id="labsWrap"><button class="tn" id="labsBtn" type="button"
+        aria-expanded="false" aria-haspopup="true">&#8862; all labs</button></span>
+      <span class="tnspace"></span>
+      <a class="tn tn-quiet" href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame &#8599;</a>
+      <button class="tn tn-quiet" id="themeBtn" type="button" title="Toggle light / dark">&#127769; theme</button>
+      <button class="tn tn-quiet" id="findBtn" type="button" title="Find a section on this page">&#8981; find</button>
+    </nav>
+    <div class="eyebrow">the kinds &middot; the catalogue &middot; side by side &middot; lifecycle &middot; open and closed</div>
+    <h1>The model atlas: <span class="thin">every AI model, what it is for, and when it retires</span></h1>
+    <p class="track" id="trackLine"></p>
+    <p class="sub">&ldquo;AI&rdquo; is not one product. Behind every chat window, photo tool, voice line and search box sits a model: a program trained to do one kind of job, such as writing text, seeing pictures, drawing, listening or speaking. There are hundreds of them, from dozens of companies, and they come and go every month. This lab is the whole shelf: every model the main providers offer, what each is for, what goes in and what comes out, how much it can read and write at once, and which ones are being switched off. It needs no background: if you can read a shop&rsquo;s product list, you can use it.</p>
+    <div class="note" style="margin-top:14px"><b>Neighbours.</b> Reading one model&rsquo;s spec sheet, its total and active parameters, context window and speed, is the <a href="llm.html#pane-lmspec">LLM lab&rsquo;s spec sheet tab</a>. The same idea for cloud services is the <a href="atlas.html">three-cloud atlas</a>. Testing whether a model&rsquo;s answers are any good is the <a href="aieval.html">AI evaluation lab</a>, and working with one model day to day is the <a href="claude.html">Claude lab</a>.</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-pane="mstart" role="tab">Start here</button>
+    <button class="tab" data-pane="mkinds" role="tab">The kinds</button>
+    <button class="tab" data-pane="mcat" role="tab">The catalogue</button>
+    <button class="tab" data-pane="mcmp" role="tab">Side by side</button>
+    <button class="tab" data-pane="mlife" role="tab">Lifecycle</button>
+    <button class="tab" data-pane="mopen" role="tab">Open and closed</button>
+    <button class="tab" data-pane="mfam" role="tab">Families</button>
+    <button class="tab" data-pane="mexam" role="tab">Exam angle</button>
+  </div>
+
+  <!-- ================= 1 · START HERE ================= -->
+  <section class="pane on" id="pane-mstart">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">A model is a worker with one trade, and there are hundreds of them</h2>
+      <div class="plain-line"><b>In plain English:</b> a model is a program that learned its job from a huge number of examples, instead of being told every rule. A chat model learned from text, so it writes text. An image model learned from pictures with captions, so it draws. A speech model learned from recordings with transcripts, so it writes down what people say. Each one is good at its own trade and useless at the others, which is why a single business often uses five or six.</div>
+      <div class="plain-line">Three things change all the time, and this lab tracks all three: <b>which models exist</b> (new ones arrive every month), <b>what each one can do</b> (what goes in, what comes out, how much it can read at once), and <b>which ones are being switched off</b>. Every number on these pages is as published by each provider.</div>
+      <div id="mStartSum" data-needs-data></div>
+    </div>
+
+    <!-- walk:start -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: one bakery, six jobs, six kinds of model</h2>
+      <div class="plain-line"><b>In plain English:</b> a small bakery wants help with six jobs. Each job needs a different kind of model, because each job takes in and gives out something different: text, a photo, a voice, a list of numbers. This walk hands each job to the kind that fits, using real current models from the catalogue.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Hiring for a shop. You would not ask the baker to fix the van or the van driver to decorate cakes. Each worker has a trade; the skill is matching the job to the trade.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to hand the six jobs over one at a time. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>model</b> a program that learned its job from examples, such as writing, drawing or listening</span><span class="sp-w"><b>chat model</b> a model that reads and writes text, the everyday assistant</span><span class="sp-w"><b>vision model</b> a model that can also read pictures and documents; also called a VLM</span><span class="sp-w"><b>VLM</b> vision-language model: one that understands both pictures and words</span><span class="sp-w"><b>image model</b> a model that draws or edits pictures from a description</span><span class="sp-w"><b>speech to text</b> a model that writes down what was said in a recording</span><span class="sp-w"><b>text to speech</b> a model that reads text aloud in a natural voice</span><span class="sp-w"><b>embedding</b> a list of numbers that stands for the meaning of a text, so similar meanings sit close together</span><span class="sp-w"><b>moderation</b> checking text or pictures for harmful content</span><span class="sp-w"><b>OCR</b> optical character recognition: reading the text inside a picture or scan</span><span class="sp-w"><b>PDF</b> a document file that keeps its page layout</span></span></div></div>
+      <div class="walk" data-walk="models" tabindex="0" aria-label="A step-by-step walkthrough, 9 steps: one bakery hands six jobs to six kinds of AI model and sees which kind fits which job."></div>
+    </div>
+    <!-- walk:end -->
+
+    <div class="card">
+      <h2 class="sec">Try it: true, or a myth?</h2>
+      <div class="plain-line"><b>Try this:</b> eight things people say about AI models. Decide whether each is true or a myth, then read why. Most of the myths come from thinking of &ldquo;AI&rdquo; as one product that only ever gets better.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Buying a phone. Newer is not always cheaper, the cheapest is not always worst, and the model you bought three years ago eventually stops getting updates. Models have the same life.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the first statement and press <b>True</b> or <b>A myth</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>model</b> a program that learned its job from examples</span><span class="sp-w"><b>open weights</b> a model whose learned numbers can be downloaded and run on your own computers</span><span class="sp-w"><b>retired</b> switched off by its provider; requests to it no longer work</span><span class="sp-w"><b>preview</b> offered to try before it is final; it may change or disappear</span><span class="sp-w"><b>provider</b> the company that makes or sells the model</span><span class="sp-w"><b>embedding</b> a list of numbers standing for the meaning of a text</span><span class="sp-w"><b>cloud</b> renting computers from a large company over the internet</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mMythOut"></div></div>
+        <div><div class="segmented" id="mMythCtl" style="flex-direction:column;align-items:stretch"></div><div id="mMythNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2 · THE KINDS ================= -->
+  <section class="pane" id="pane-mkinds">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">The kinds of model, by what goes in and what comes out</h2>
+      <div class="plain-line"><b>In plain English:</b> the quickest way to tell models apart is to ask two questions: <b>what do I give it</b> (text, a photo, a recording, a video) and <b>what does it give back</b> (text, a picture, a voice, a list of numbers). The table counts the models in each kind that are offered today, with two examples of each.</div>
+      <div id="mKindTable" data-needs-data></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: which kind for which job?</h2>
+      <div class="plain-line"><b>Try this:</b> twelve real jobs. Pick the kind of model that does each one. Several jobs sound alike and need different kinds: that is the lesson.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A toolbox. A hammer, a saw and a screwdriver all &ldquo;fix things&rdquo;, but each fits one kind of job, and the wrong one makes a mess even when it is an excellent tool.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the first job and press the kind you think fits.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>chat</b> reads and writes text</span><span class="sp-w"><b>reasoning</b> thinks in steps before answering, for hard problems</span><span class="sp-w"><b>vision</b> reads pictures and documents as well as text</span><span class="sp-w"><b>VLM</b> vision-language model: one that understands both pictures and words</span><span class="sp-w"><b>embedding</b> turns text into numbers for search by meaning</span><span class="sp-w"><b>reranker</b> re-orders search results so the best come first</span><span class="sp-w"><b>speech to text</b> writes down what was said</span><span class="sp-w"><b>text to speech</b> reads text aloud</span><span class="sp-w"><b>live voice</b> holds a spoken conversation in real time</span><span class="sp-w"><b>moderation</b> checks content for harm</span><span class="sp-w"><b>small</b> small enough to run on a phone or a laptop</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mJobOut"></div></div>
+        <div><div class="segmented" id="mJobCtl" style="flex-direction:column;align-items:stretch"></div><div id="mJobNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: what goes in, what comes out</h2>
+      <div class="plain-line"><b>Try this:</b> tick what you want to give a model and what you want back. The page finds the kinds that match and the models offered today that do exactly that, as published by each provider.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A plug and a socket. Whatever the brand, a model only fits a job when its input is what you have and its output is what you need.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>tick <b>image</b> under &ldquo;give it&rdquo; and <b>text</b> under &ldquo;get back&rdquo;, then swap to <b>text</b> in and <b>image</b> out.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>input</b> what you give the model</span><span class="sp-w"><b>output</b> what the model gives back</span><span class="sp-w"><b>vector</b> a list of numbers; an embedding model's output</span><span class="sp-w"><b>multimodal</b> taking more than one kind of input, such as text and pictures</span><span class="sp-w"><b>VLM</b> vision-language model: one that understands both pictures and words</span><span class="sp-w"><b>PDF</b> a document file that keeps its page layout</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mIoOut" data-needs-data></div></div>
+        <div><div id="mIoCtl"></div><div id="mIoNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3 · THE CATALOGUE ================= -->
+  <section class="pane" id="pane-mcat">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: every model, from every provider</h2>
+      <div class="plain-line"><b>Try this:</b> the whole shelf. It opens on the models offered today, grouped by provider, newest first. Narrow it by kind, status or open weights, or search any name. Click a row for the details: what it is for, what goes in and comes out, how much it reads and writes at once, where you can get it, and its shutdown date or replacement.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A shop&rsquo;s full stock list with the &ldquo;discontinued&rdquo; and &ldquo;last few&rdquo; stickers still on. It tells you what you can buy today and what to stop relying on.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick <b>image</b> under kind, then switch status to <b>deprecated</b> and open a row.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>provider</b> the company that makes or sells the model</span><span class="sp-w"><b>status</b> current, preview, legacy, deprecated or retired</span><span class="sp-w"><b>legacy</b> still works, but a newer model has replaced it</span><span class="sp-w"><b>deprecated</b> a shutdown date has been announced</span><span class="sp-w"><b>context window</b> the most text the model can read at once, counted in tokens</span><span class="sp-w"><b>token</b> a piece of text about three quarters of a word</span><span class="sp-w"><b>max output</b> the longest single reply it will write</span><span class="sp-w"><b>API</b> the way a program sends requests to a model over the internet</span><span class="sp-w"><b>model id</b> the exact name a program uses to ask for the model</span></span></div></div>
+      <div id="mCatStamp" class="stamp"></div>
+      <div class="ctlrow"><input class="search" id="mCatQ" placeholder="search: claude, gemini, flash, embed, voice, whisper, llama&hellip;" aria-label="Search the models" style="flex:1;min-width:200px"><select class="msel" id="mCatProv" aria-label="Provider"></select></div>
+      <div class="ctlrow"><span class="lbl">kind</span><div class="chips" id="mCatKind" style="margin:0"></div></div>
+      <div class="ctlrow"><span class="lbl">status</span><div class="chips" id="mCatSt" style="margin:0"></div><span class="lbl" style="margin-left:8px">weights</span><div class="chips" id="mCatOpen" style="margin:0"></div></div>
+      <div id="mCatOut" data-needs-data style="margin-top:6px"></div>
+      <div id="mCatWords"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: who makes what</h2>
+      <div class="plain-line"><b>Try this:</b> every provider against every kind, counting the models offered today. A few companies make almost every kind; most specialise in one or two. Click a square to see the models in it.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A high street. A department store sells a bit of everything; the bakery, the optician and the record shop each do one thing well. Both kinds of shop have their place.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>find the row with the most filled squares, then click a square in a row that has only one.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>provider</b> the company that makes or sells the model</span><span class="sp-w"><b>kind</b> the job a model does, such as chat, image or speech</span><span class="sp-w"><b>specialist</b> a company that makes one or two kinds of model only</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mHeatOut" data-needs-data></div></div>
+        <div><div id="mHeatNote" class="cidr-out"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 4 · SIDE BY SIDE ================= -->
+  <section class="pane" id="pane-mcmp">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: two or three models, side by side</h2>
+      <div class="plain-line"><b>Try this:</b> pick up to three models and read them across. The bars show how much each can read at once and how long a reply it can write. What the numbers mean, one by one, is in the <a href="llm.html#pane-lmspec">LLM lab&rsquo;s spec sheet tab</a>.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Comparing three cars on a dealer&rsquo;s sheet: boot size, fuel use, top speed. No car wins every line, so the job decides which line matters.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>leave the three starting models, then change the third to a small model and watch which numbers move.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>context window</b> the most text the model can read at once</span><span class="sp-w"><b>max output</b> the longest single reply it will write</span><span class="sp-w"><b>token</b> a piece of text about three quarters of a word</span><span class="sp-w"><b>released</b> the month the model was first generally available</span><span class="sp-w"><b>open weights</b> its learned numbers can be downloaded and run anywhere</span><span class="sp-w"><b>Bedrock</b> Amazon's cloud service for using other companies' models</span><span class="sp-w"><b>Vertex</b> Google Cloud's service for using models</span><span class="sp-w"><b>Azure</b> Microsoft's cloud, which also sells other companies' models</span></span></div></div>
+      <div class="ctlrow" id="mCmpCtl"></div>
+      <div id="mCmpOut" data-needs-data></div>
+      <div id="mCmpNote" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: find me a model</h2>
+      <div class="plain-line"><b>Try this:</b> say what the job needs. The page keeps only the models offered today that meet every need, as published by each provider. It is a shortlist, not a ranking: the winner is whichever does best on your own examples, which is what the <a href="aieval.html">AI evaluation lab</a> teaches.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Filtering flats to rent: two bedrooms, a garden, near the station. The filters leave a handful worth visiting; the visit decides.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>tick <b>reads images</b>, set the window to <b>1M</b>, then require <b>open weights</b> and watch the list shrink.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>context window</b> the most text the model can read at once</span><span class="sp-w"><b>shortlist</b> the few that meet every need, before any testing</span><span class="sp-w"><b>open weights</b> its learned numbers can be downloaded and run anywhere</span><span class="sp-w"><b>own API</b> sold directly by its maker over the internet</span><span class="sp-w"><b>open download</b> the model itself can be downloaded</span><span class="sp-w"><b>M</b> million, as in 1M tokens</span><span class="sp-w"><b>K</b> thousand, as in 128K tokens</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mFindOut" data-needs-data></div></div>
+        <div><div id="mFindCtl"></div><div id="mFindNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5 · LIFECYCLE ================= -->
+  <section class="pane" id="pane-mlife">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Born, replaced, switched off: the life of a model</h2>
+      <div class="plain-line"><b>In plain English:</b> models are not kept forever. Running an old one costs the provider computers and staff, so once a better one is out, the old one is first marked legacy, then given a shutdown date (deprecated), then switched off (retired). After that day, every program that still asks for it gets an error. Anything built on a model has to plan for the day it goes.</div>
+      <div id="mLifeTable" data-needs-data></div>
+    </div>
+
+    <!-- walk:start -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: a help desk lives through its model&rsquo;s retirement</h2>
+      <div class="plain-line"><b>In plain English:</b> a shop&rsquo;s help desk has answered customers with GPT-4o since 2024. OpenAI has announced it will be switched off on 14 January 2027, and named GPT-6 Luna as the replacement. On 17 December 2026 that leaves 28 days. This walk follows the team from the notice to the switch.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A supplier writing to say an ingredient is discontinued next month, and suggesting another. You could swap it in blind. A good kitchen bakes a test batch first, because the new one behaves a little differently.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow the 28 days from the notice to the switch. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>deprecated</b> a shutdown date has been announced</span><span class="sp-w"><b>retired</b> switched off; requests no longer work</span><span class="sp-w"><b>replacement</b> the model the provider suggests moving to</span><span class="sp-w"><b>test set</b> a fixed list of real questions with known good answers, used to compare models</span><span class="sp-w"><b>prompt</b> the instructions and question sent to the model</span><span class="sp-w"><b>context window</b> the most text the model can read at once</span><span class="sp-w"><b>token</b> a piece of text about three quarters of a word</span><span class="sp-w"><b>switch</b> a setting that sends traffic to one model or the other without changing the code</span><span class="sp-w"><b>API</b> the way a program sends requests to a model over the internet</span></span></div></div>
+      <div class="walk" data-walk="models-retire" tabindex="0" aria-label="A step-by-step walkthrough, 8 steps: a help desk moves from GPT-4o to GPT-6 Luna before the shutdown date."></div>
+    </div>
+    <!-- walk:end -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: three years of launches and shutdowns</h2>
+      <div class="plain-line"><b>Try this:</b> every launch, shutdown notice and switch-off recorded since January 2024, month by month. Green bars rise for launches, amber for shutdown notices, red falls for models switched off. Pick a provider, then click a month to read what happened.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A shop&rsquo;s year of stock changes on one page: what arrived, what was marked down and what left the shelf. The busy months stand out at a glance.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>click the tallest green bar, then switch the provider and compare.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>launched</b> made available for anyone to use</span><span class="sp-w"><b>deprecated</b> given a shutdown date</span><span class="sp-w"><b>retired</b> switched off by its provider; requests no longer work</span><span class="sp-w"><b>updated</b> changed in place, with the same name</span><span class="sp-w"><b>renamed</b> given a new name</span></span></div></div>
+      <div class="ctlrow"><span class="lbl">provider</span><select class="msel" id="mTlProv" aria-label="Provider"></select></div>
+      <div id="mTlOut" data-needs-data></div>
+      <div id="mTlList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: still alive, or switched off?</h2>
+      <div class="plain-line"><b>Try this:</b> ten real models, picked from the catalogue. For each, say where it stands today. Names that sound recent are not always alive, and old names are not always gone.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Checking a recipe book written a few years ago. Some ingredients are still on the shelf, some have a &ldquo;last few&rdquo; sticker, and some were discontinued. You only know by looking.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the first model name and pick its status.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>current</b> offered and recommended today</span><span class="sp-w"><b>preview</b> offered to try, not final</span><span class="sp-w"><b>legacy</b> still works, replaced by a newer model</span><span class="sp-w"><b>deprecated</b> a shutdown date has been announced</span><span class="sp-w"><b>retired</b> switched off by its provider; requests no longer work</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mAliveOut" data-needs-data></div></div>
+        <div><div class="segmented" id="mAliveCtl" style="flex-direction:column;align-items:stretch"></div><div id="mAliveNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: plan a move before the shutdown</h2>
+      <div class="plain-line"><b>Try this:</b> pick a model that has a shutdown date. The page counts the days left from 17 December 2026, shows the replacement its provider names, sets the two side by side, and lists the steps to move in time.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A lease running out. The date is fixed, the new place is named, and the move goes smoothly only if the boxes are packed before the last week.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick the model with the fewest days left, then one with more than a year.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>shutdown date</b> the day the provider switches the model off</span><span class="sp-w"><b>replacement</b> the model the provider suggests moving to</span><span class="sp-w"><b>test set</b> a fixed list of real questions with known good answers</span><span class="sp-w"><b>context window</b> the most text the model can read at once</span><span class="sp-w"><b>max output</b> the longest single reply it will write</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mMigOut" data-needs-data></div></div>
+        <div><div id="mMigCtl"></div><div id="mMigNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 6 · OPEN AND CLOSED ================= -->
+  <section class="pane" id="pane-mopen">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Open weights and closed models: rent the service, or own the recipe</h2>
+      <div class="plain-line"><b>In plain English:</b> a model is, underneath, a very large file of learned numbers called its weights. A <b>closed</b> model keeps that file private: you send your text to the maker over the internet and get the answer back. An <b>open-weights</b> model lets anyone download the file and run it on their own computers or on any cloud. Neither is better in general; they trade different things.</div>
+      <table class="osi"><thead><tr><th>Question</th><th>Closed model, used through its maker</th><th>Open weights, run yourself</th></tr></thead><tbody>
+      <tr><td><b>Where does my data go?</b></td><td>To the maker&rsquo;s computers, under their terms</td><td>Nowhere you do not choose; it can stay inside your own building</td></tr>
+      <tr><td><b>Who keeps it running?</b></td><td>The maker: no servers to look after</td><td>You: computers with graphics chips, updates, monitoring</td></tr>
+      <tr><td><b>Cost</b></td><td>Pay per use; cheap to start, grows with traffic</td><td>Pay for the computers whether busy or idle; cheaper only at large, steady volume</td></tr>
+      <tr><td><b>Top quality</b></td><td>Usually where the very strongest models are</td><td>Close behind, and often enough for the job</td></tr>
+      <tr><td><b>Can I change it?</b></td><td>Only through the settings the maker offers</td><td>Fully: you can train it further on your own examples</td></tr>
+      <tr><td><b>Can it be taken away?</b></td><td>Yes: the maker sets the shutdown date</td><td>No: the copy you downloaded keeps working</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: open and closed, provider by provider</h2>
+      <div class="plain-line"><b>Try this:</b> for every provider, how many of the models it offers today have downloadable weights. Switch between all kinds and one kind; the pattern changes a lot by kind.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Restaurants that publish their recipes and restaurants that keep them secret. Some do both: the house special stays secret, the everyday dishes are in the cookbook.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>look at the full picture, then pick <b>chat</b> and then <b>embedding</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>open weights</b> the model's learned numbers can be downloaded</span><span class="sp-w"><b>closed</b> the weights stay with the maker; you use it over the internet</span><span class="sp-w"><b>weights</b> the learned numbers that make up a model</span><span class="sp-w"><b>embedding</b> a list of numbers standing for the meaning of a text</span></span></div></div>
+      <div class="ctlrow"><span class="lbl">kind</span><div class="chips" id="mOpenKind" style="margin:0"></div></div>
+      <div id="mOpenOut" data-needs-data></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: should we rent or run our own?</h2>
+      <div class="plain-line"><b>Try this:</b> answer five questions about your situation. The page says whether a closed model through its maker, an open model on a cloud, or an open model on your own computers fits best, and why.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Renting a van against buying one. Renting is simple and ready today; buying pays off only if you drive every day and have somewhere to keep it and someone to service it.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>answer the questions as a small business would, then as a hospital that cannot let records leave the building.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>open weights</b> the model's learned numbers can be downloaded</span><span class="sp-w"><b>closed</b> used only through its maker</span><span class="sp-w"><b>self-host</b> run the model on computers you control</span><span class="sp-w"><b>graphics chip</b> the kind of processor models run fastest on; also called a GPU</span><span class="sp-w"><b>GPU</b> graphics processing unit: a chip built for many sums at once</span><span class="sp-w"><b>fine-tune</b> train a model further on your own examples</span><span class="sp-w"><b>cloud</b> renting computers from a large company over the internet</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mRentOut"></div></div>
+        <div><div id="mRentCtl"></div><div id="mRentNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7 · FAMILIES ================= -->
+  <section class="pane" id="pane-mfam">
+    <div class="card">
+      <h2 class="sec">Try it: one family, several sizes</h2>
+      <div class="plain-line"><b>Try this:</b> most providers sell a family in sizes: a big one for hard work, a middle one for everyday work, a small one (often called mini, nano, flash, lite or haiku) for cheap, fast, high-volume work. Pick a family and read its members side by side. The usual mistake is reaching for the biggest by habit when a smaller sibling does the job for a fraction of the cost.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Coffee sizes. Same coffee, small, medium and large. You do not order a large to taste whether you like it, and you do not order a small for a long drive.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick a family with three or more members and compare the biggest with the smallest.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>family</b> models from one provider sold under one line name, in different sizes or versions</span><span class="sp-w"><b>mini</b> a provider's word for a smaller, cheaper version</span><span class="sp-w"><b>flash</b> Google's word for its fast, cheaper size</span><span class="sp-w"><b>lite</b> a lighter, cheaper version</span><span class="sp-w"><b>context window</b> the most text the model can read at once</span><span class="sp-w"><b>max output</b> the longest single reply it will write</span></span></div></div>
+      <div class="ctlrow"><span class="lbl">family</span><select class="msel" id="mFamPick" aria-label="Family"></select></div>
+      <div id="mFamOut" data-needs-data></div>
+    </div>
+  </section>
+
+  <!-- ================= 8 · EXAM ANGLE ================= -->
+  <section class="pane" id="pane-mexam">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the scenario drill</h2>
+      <div class="plain-line"><b>Try this:</b> the questions below, shuffled, with the wrong answers taken from other questions on this page so they are plausible by construction.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards: a question on one side, the answer on the other, and the wrong choices borrowed from neighbouring cards. The list underneath is the revision guide.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer to the first scenario, then press <b>next scenario</b>, before reading the list below.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a short situation, the way a colleague or a panel would put it</span><span class="sp-w"><b>distractor</b> a wrong answer that is plausible because it is the right answer to a different question</span></span></div></div>
+      <div id="drillHost"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">When someone asks&hellip; the short answer</h2>
+      <div class="plain-line"><b>In plain English:</b> each line is a question as a colleague, a client or a panel would put it, then the answer that shows you know the shelf.</div>
+      <div class="exam-line"><b>&ldquo;Which AI model should we use?&rdquo;</b> &rarr; First ask what goes in and what must come out. Text to text is a chat model, a photo to text is a vision model, text to a picture is an image model, a recording to text is speech to text. Then shortlist by the job&rsquo;s needs and test the shortlist on your own examples.</div>
+      <div class="exam-line"><b>&ldquo;What is the difference between an LLM and a VLM?&rdquo;</b> &rarr; An LLM, a large language model, reads and writes text. A VLM, a vision-language model, also reads pictures, screenshots and documents. Most current flagship chat models are both.</div>
+      <div class="exam-line"><b>&ldquo;Is a reasoning model always better?&rdquo;</b> &rarr; No. It thinks in steps before answering, which helps maths, code and multi-step problems, and costs more time and money per answer. For short everyday replies a chat model is faster and cheaper.</div>
+      <div class="exam-line"><b>&ldquo;What does an embedding model do if it does not write anything?&rdquo;</b> &rarr; It turns text into a list of numbers so that texts with similar meaning get similar numbers. That is what makes search by meaning work, and it is the first half of most systems that answer from your own documents.</div>
+      <div class="exam-line"><b>&ldquo;Our model provider sent a deprecation notice. What now?&rdquo;</b> &rarr; Note the shutdown date and the named replacement, find every place the old model is used, run your test set on the replacement, fix what differs, switch with a setting you can flip back, and finish well before the date.</div>
+      <div class="exam-line"><b>&ldquo;What is the difference between legacy, deprecated and retired?&rdquo;</b> &rarr; Legacy still works but has a newer replacement. Deprecated has an announced shutdown date. Retired is switched off and requests fail.</div>
+      <div class="exam-line"><b>&ldquo;Why would we choose an open-weights model?&rdquo;</b> &rarr; When data must not leave your control, when you need to train it further on your own examples, when traffic is large and steady enough to pay for your own computers, or when you cannot accept a provider switching it off.</div>
+      <div class="exam-line"><b>&ldquo;Why not just always use the biggest model?&rdquo;</b> &rarr; Most families come in sizes, and the small one often does everyday work just as well at a fraction of the cost and with faster replies. Start small, measure, and move up only where the results need it.</div>
+      <div class="exam-line"><b>&ldquo;The same model shows a different shutdown date on our cloud. Which is right?&rdquo;</b> &rarr; Both can be. A model hosted by a cloud company is often kept running there after its maker switches it off, or switched off earlier. Check the date where you actually call it.</div>
+      <div class="exam-line"><b>&ldquo;What is a context window, and do we need a big one?&rdquo;</b> &rarr; It is the most text the model can read at once, counted in tokens, with the reply included. You need a big one only when you send long documents or long conversations; otherwise it costs nothing to have and nothing to ignore.</div>
+      <div class="exam-line"><b>&ldquo;Can one model do speech, pictures and text?&rdquo;</b> &rarr; Some flagship models take several kinds of input at once. Specialist models for speech to text, text to speech, images and music are still common because they are cheaper, faster or better at that one trade.</div>
+      <div class="exam-line"><b>&ldquo;Is a preview model safe to build on?&rdquo;</b> &rarr; For trying out, yes. For anything customers rely on, treat it as temporary: it can change or be withdrawn without the notice a deprecation gives.</div>
+      <div class="exam-line"><b>&ldquo;Why does every provider rename and replace models so often?&rdquo;</b> &rarr; Newer models are usually better and cheaper to run, and keeping old ones costs computers and staff. Build so the model is a setting, not something written through the code, and test before every switch.</div>
+      <div class="exam-line"><b>&ldquo;What is a reranker for?&rdquo;</b> &rarr; After a quick search returns, say, fifty passages, a reranker reads each against the question and puts the best few first, so the chat model answers from the right text.</div>
+      <div class="exam-line"><b>&ldquo;How do we keep track of all this?&rdquo;</b> &rarr; Keep a list of every model you use, where, and its status; check providers&rsquo; deprecation pages on a timetable; and keep a test set so any switch can be checked in a day.</div>
+      <div class="plain-line" style="margin-top:12px">Words in these lines. <b>LLM</b>: large language model, one that reads and writes text. <b>VLM</b>: vision-language model, one that also reads pictures. <b>Reasoning model</b>: one that thinks in steps before answering. <b>Embedding</b>: a list of numbers standing for meaning. <b>Reranker</b>: re-orders search results. <b>Open weights</b>: the model file can be downloaded. <b>Context window</b>: the most it can read at once. <b>Token</b>: about three quarters of a word. <b>Test set</b>: real questions with known good answers. <b>Deprecated</b>: a shutdown date is set. <b>Retired</b>: switched off.</div>
+    </div>
+  </section>
+
+  <footer class="lab-foot">
+    Built by <a href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame</a>
+    &middot; <a href="index.html">learning guide</a> &middot; <a href="cheatsheet.html">cheatsheet</a> &middot; <a href="llm.html">LLM lab</a> &middot; <a href="atlas.html">three-cloud atlas</a> &middot; <a href="aieval.html">AI evaluation lab</a>
+  </footer>
+</div>
+
+<script src="assets/anatomy-kit.js"></script>
+<script>
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('pane-'+t.dataset.pane).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const leaves=el=>{ const a=[]; if(!el) return ''; const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) a.push(n.textContent); return a.join(' '); };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(arr,rnd)=>{const b=arr.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const AS_OF='2026-12-17';
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const month=s=>{ if(!s) return 'not published'; const [y,m]=s.split('-'); return m?MON[+m-1]+' '+y:y; };
+const dayDate=s=>{ if(!s) return ''; const [y,m,d]=s.split('-'); return (d?(+d)+' ':'')+MON[+m-1]+' '+y; };
+const tok=n=>n==null?'not published':n>=1e6?(n/1e6).toFixed(n%1e6?2:0).replace(/\.?0+$/,'')+'M':n>=1000?Math.round(n/1000)+'K':String(n);
+const daysTo=s=>Math.round((Date.parse(s+'T00:00:00Z')-Date.parse(AS_OF+'T00:00:00Z'))/864e5);
+const stc=s=>'<span class="stc '+s+'">'+s+'</span>';
+const LIVE=m=>m.status==='current'||m.status==='preview';
+const IOW={text:'text',image:'image',audio:'audio',video:'video',pdf:'PDF',vector:'numbers'};
+const io=m=>(m.inputs||[]).map(x=>IOW[x]||x).join(' + ')+' &rarr; '+(m.outputs||[]).map(x=>IOW[x]||x).join(' + ');
+
+/* plain definitions for every term the data-driven views may print: acronym-like keys match whole
+   tokens case-sensitively, the rest match as whole words; shown under each view as "words on this view" */
+const TERMS={
+ 'API':'application programming interface: the way a program sends requests to a model over the internet',
+ 'LLM':'large language model: a model that reads and writes text',
+ 'VLM':'vision-language model: a model that understands both pictures and words',
+ 'AI':'artificial intelligence: machines doing jobs that would take thinking if a person did them',
+ 'GPU':'graphics processing unit: the chip models run fastest on',
+ 'TTS':'text to speech: reading text aloud',
+ 'STT':'speech to text: writing down what was said',
+ 'ASR':'automatic speech recognition: another name for speech to text',
+ 'OCR':'optical character recognition: reading the text inside a picture or scan',
+ 'PDF':'a document file that keeps its page layout',
+ 'SQL':'the language used to ask questions of a database',
+ 'RAG':'retrieval-augmented generation: fetching your own documents and handing them to a model before it answers',
+ 'SDK':'software development kit: ready-made code for using a service from a program',
+ 'CLI':'command-line interface: a program you type commands into',
+ 'GA':'generally available: sold and supported, no longer a test',
+ 'SFX':'sound effects',
+ 'MoE':'mixture of experts: a model built from many specialist parts where only a few work on each token',
+ 'EU':'European Union',
+ 'US':'United States',
+ 'UK':'United Kingdom',
+ 'HD':'high definition: a sharper, more detailed version',
+ 'IDE':'integrated development environment: the program developers write code in',
+ 'MCP':'Model Context Protocol: a standard way for a model to reach tools and data',
+ 'JSON':'a plain-text format for structured data that programs read easily',
+ 'GUI':'graphical user interface: windows, buttons and menus',
+ 'CSAM':'child sexual abuse material, which safety classifiers are built to detect',
+ 'PII':'personally identifiable information: details that identify a person',
+ 'FLUX':'Black Forest Labs’ family of image and video models',
+ 'open weights':'the model’s learned numbers can be downloaded and run on your own computers',
+ 'context window':'the most text the model can read at once, counted in tokens, the reply included',
+ 'token':'a piece of text about three quarters of a word',
+ 'embedding':'a list of numbers standing for the meaning of a text or picture, so similar meanings sit close together',
+ 'reranker':'a model that re-orders search results so the most relevant come first',
+ 'reasoning':'thinking in steps before answering, for maths, code and hard problems',
+ 'multimodal':'taking more than one kind of input, such as text, pictures and sound',
+ 'fine-tune':'train a model further on your own examples',
+ 'fine-tuning':'training a model further on your own examples',
+ 'agent':'a program that uses a model to take steps on its own, such as calling tools, until a job is done',
+ 'agentic':'working on its own through many steps, calling tools along the way',
+ 'on-device':'running on the phone or laptop itself, without sending data to a server',
+ 'moderation':'checking text or pictures for harmful or unsafe content',
+ 'classifier':'a model that sorts an input into labels, such as safe or unsafe',
+ 'preview':'offered to try before it is final; it may change or be withdrawn',
+ 'legacy':'still works, but a newer model has replaced it',
+ 'deprecated':'a shutdown date has been announced',
+ 'retired':'switched off by its provider; requests to it no longer work',
+ 'Bedrock':'Amazon’s cloud service for using other companies’ models',
+ 'Vertex':'Google Cloud’s service for using models, now part of its Gemini platform',
+ 'Azure':'Microsoft’s cloud, which also sells other companies’ models',
+ 'transcribe':'write down what was said in a recording',
+ 'transcription':'a written copy of what was said in a recording',
+ 'diarization':'marking which speaker said each part of a recording',
+ 'realtime':'answering while the conversation is still going on, with no noticeable wait',
+ 'latency':'how long you wait for a reply',
+ 'distilled':'trained to copy a bigger model, so it is smaller and cheaper while keeping much of its skill',
+ 'parameters':'the learned numbers inside a model; more usually means more capacity',
+ 'benchmark':'a fixed public test used to compare models',
+ 'quantized':'stored with fewer digits per number, so it needs less memory and runs on smaller computers',
+ 'licence':'the legal terms that say how the model may be used',
+ 'GPT':'generative pre-trained transformer: the name OpenAI gives its main model line',
+ 'ChatGPT':'OpenAI\u2019s chat app for the public, separate from its API for developers',
+ 'VL':'vision-language: a model that reads pictures as well as text',
+ 'SVG':'a picture format made of lines and shapes rather than dots, so it stays sharp at any size',
+ 'GIF':'a short looping animated picture',
+ 'CT':'a computed tomography scan: a detailed X-ray picture of the inside of the body',
+ 'MRI':'magnetic resonance imaging: a scan that pictures the inside of the body with magnets',
+ 'ML':'machine learning: programs that learn their job from examples',
+ 'HDR':'high dynamic range: pictures or video with brighter brights and darker darks',
+ 'WebRTC':'a standard way for browsers and apps to stream live sound and video',
+ 'WebSocket':'a connection that stays open so a program and a server can keep talking both ways',
+ 'ID':'an identifier: the exact name a program uses for something',
+ 'GB':'gigabyte: about a thousand million bytes of memory',
+ 'AWS':'Amazon Web Services, Amazon\u2019s cloud',
+ 'MT':'machine translation: translating text from one language to another',
+ 'PC':'a personal computer',
+ 'E2B':'a size code: about 2 billion parameters in effect, small enough for a phone',
+ 'E4B':'a size code: about 4 billion parameters in effect, small enough for a laptop or phone',
+ 'A3B':'a size code: about 3 billion parameters active on each token, out of a larger total',
+ 'A4B':'a size code: about 4 billion parameters active on each token, out of a larger total',
+ 'A17B':'a size code: about 17 billion parameters active on each token, out of a larger total',
+ 'A95B':'a size code: about 95 billion parameters active on each token, out of a larger total'
+};
+let ACR=null, PHR=null;
+function splitTerms(){
+  if(ACR) return; ACR=new Set(); PHR=[];
+  const rx=x=>x.replace(/[.*+?^${}()|[\]\\\/-]/g,'\\$&');
+  Object.keys(TERMS).forEach(k=>{
+    const caps=(k.match(/[A-Z]/g)||[]).length;
+    if(caps>=2&&!k.includes(' ')) ACR.add(k);
+    else PHR.push({k,re:new RegExp('(?<![A-Za-z0-9])'+rx(k)+'(?:e?s)?(?![A-Za-z0-9])','i'),rg:new RegExp('(?<![A-Za-z0-9])'+rx(k)+'(?:e?s)?(?![A-Za-z0-9])','gi')});
+  });
+  PHR.sort((a,b)=>b.k.length-a.k.length);
+}
+function findTerms(text){
+  splitTerms();
+  const found=[], seen=new Set(); let work=String(text||'');
+  PHR.forEach(p=>{ const m=p.re.exec(work); if(!m) return; if(!seen.has(p.k)){ seen.add(p.k); found.push({k:p.k,pos:m.index}); } work=work.replace(p.rg,' '); });
+  work.split(/[^A-Za-z0-9+#]+/).forEach(w=>{
+    if(w.length<2) return;
+    const sing=w.replace(/s$/,''); const k=(sing!==w&&ACR.has(sing))?sing:(ACR.has(w)?w:null);
+    if(!k||seen.has(k)) return; seen.add(k); found.push({k,pos:Math.max(0,work.indexOf(w))});
+  });
+  return found.sort((a,b)=>a.pos-b.pos).map(f=>f.k);
+}
+function words(texts,label){
+  const ks=findTerms(texts.join(' '));
+  if(!ks.length) return '';
+  return '<div class="rowwords"><span class="lbl">'+(label||'words on this view')+'</span><br>'+ks.map(k=>'<b>'+esc(k)+'</b> '+esc(TERMS[k])).join(' &nbsp;&middot;&nbsp; ')+'</div>';
+}
+const viewWords=el=>words([leaves(el)]);
+
+/* ---- data: one same-origin read, then every view fills in ---- */
+let DATA=null, MOD=[], KIND={}, KORDER=[], STAT={}, BYNAME={};
+const waiting=[]; const onData=f=>DATA?f(DATA):waiting.push(f);
+function failData(){ document.querySelectorAll('[data-needs-data]').forEach(el=>{ el.innerHTML='<div class="lzwarn"><b>The model data did not load.</b> This page reads data/models.json from the same folder, so it must be served over HTTP rather than opened as a file.</div>'; }); }
+fetch('data/models.json').then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); }).then(d=>{
+  DATA=d; MOD=d.models; d.kinds.forEach(k=>{ KIND[k.id]=k; KORDER.push(k.id); }); d.statuses.forEach(s=>STAT[s.id]=s);
+  MOD.forEach(m=>BYNAME[m.name]=m);
+  waiting.splice(0).forEach(f=>f(d));
+}).catch(failData);
+const stamp=()=>'<div class="stamp">As of 17 December 2026, as published by each provider.</div>';
+const kname=k=>KIND[k]?KIND[k].name:k;
+
+/* ---- a small question-and-answer engine, shared by the sorters ---- */
+function quiz(cfg){
+  const out=$(cfg.out), ctl=$(cfg.ctl), note=$(cfg.note);
+  let items, i, right, first;
+  const start=()=>{ items=cfg.items(); i=0; right=0; first=true; draw(); };
+  function draw(){
+    if(i>=items.length){
+      out.innerHTML='<div class="ok"><b>'+right+' of '+items.length+' on the first try.</b> '+cfg.done+'</div>';
+      ctl.innerHTML='<button class="seg" data-again="1">start again</button>';
+      ctl.querySelector('[data-again]').onclick=start;
+      note.innerHTML='<div class="simnote"><b>The keeper.</b> '+cfg.keeper+'</div>'; return;
+    }
+    const it=items[i];
+    out.innerHTML='<div class="lbl">'+(cfg.label||'question')+' '+(i+1)+' of '+items.length+'</div><div class="qq">'+it.q+'</div>'+(it.sub?'<div style="font-size:12.5px;color:var(--muted)">'+it.sub+'</div>':'');
+    ctl.innerHTML=cfg.options(it).map(o=>'<button class="seg" data-a="'+esc(o[0])+'" style="text-align:left">'+esc(o[1])+'</button>').join('');
+    ctl.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+      const ok=b.dataset.a===it.a;
+      if(ok&&first) right++;
+      if(!ok){ first=false; b.disabled=true; note.innerHTML='<div class="lzwarn"><b>Not that one.</b> Try again.</div>'; return; }
+      note.innerHTML='<div class="ok"><b>Yes.</b> '+it.why+'</div>';
+      ctl.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);
+      const nx=document.createElement('button'); nx.className='seg'; nx.textContent='next →'; nx.style.marginTop='8px';
+      nx.onclick=()=>{ i++; first=true; note.innerHTML=''; draw(); }; ctl.appendChild(nx);
+    });
+  }
+  start();
+  return ()=>items;
+}
+
+/* ================= 1 · START HERE ================= */
+onData(d=>{
+  const live=MOD.filter(LIVE), prov=new Set(MOD.map(m=>m.provider)), byS={}; MOD.forEach(m=>byS[m.status]=(byS[m.status]||0)+1);
+  const el=$('mStartSum');
+  el.innerHTML=stamp()+'<div style="display:flex;gap:22px;flex-wrap:wrap">'+
+    [[MOD.length,'models in the atlas'],[prov.size,'providers'],[live.length,'offered today'],[byS.deprecated||0,'with a shutdown date'],[byS.retired||0,'already switched off'],[MOD.filter(m=>m.open).length,'with open weights']]
+    .map(x=>'<div><div style="font-family:var(--display);font-size:28px;line-height:1">'+x[0].toLocaleString('en-GB')+'</div><div class="lbl" style="margin-top:4px">'+x[1]+'</div></div>').join('')+'</div>'+
+    '<div class="plain-line" style="margin-top:12px">The atlas covers '+prov.size+' providers, from the big all-rounders (OpenAI, Google, Anthropic, Meta, Amazon, Microsoft, Mistral AI) to specialists in voice, pictures, video, music and search. '+(d.changes.length).toLocaleString('en-GB')+' launches, shutdown notices and switch-offs since January 2024 are logged on the Lifecycle tab.</div>';
+  el.insertAdjacentHTML('beforeend',viewWords(el));
+});
+quiz({out:'mMythOut',ctl:'mMythCtl',note:'mMythNote',label:'statement',
+  items:()=>[
+   {q:'One AI model can do every job a business has.',a:'m',why:'Each model has a trade. Even the biggest chat models are usually paired with separate speech, image, search and safety models, because those are cheaper, faster or better at that one job.'},
+   {q:'A model can be switched off while companies still depend on it.',a:'t',why:'Providers give a shutdown date, usually months ahead, and on that day requests fail. Anything built on a model has to plan for it.'},
+   {q:'Open weights means it costs nothing to use.',a:'m',why:'The file is free to download, but running it needs computers with graphics chips, and someone to look after them. At small volume, paying per use is often cheaper.'},
+   {q:'An embedding model never writes a sentence.',a:'t',why:'It turns text into a list of numbers so that similar meanings get similar numbers. That powers search by meaning; another model writes the answer.'},
+   {q:'A newer model always costs more than the one it replaces.',a:'m',why:'Often the opposite: newer models are frequently cheaper per token than the ones they replace, because they run more efficiently.'},
+   {q:'A preview model can change or disappear without the usual notice.',a:'t',why:'Preview means not final. It is for trying out; anything customers rely on should sit on a generally available model.'},
+   {q:'The same model can have a different shutdown date on a different cloud.',a:'t',why:'Clouds that host other companies’ models set their own dates. Several models in this atlas are retired at their maker but still served on a cloud, or the other way round.'},
+   {q:'A small model is just a worse version of the big one.',a:'m',why:'It is cheaper and faster, and for everyday tasks often just as good. The big one earns its price on hard problems.'}],
+  options:()=>[['t','True'],['m','A myth']],
+  done:'Models are many, each with a trade, and each with a lifespan.',
+  keeper:'Treat a model like a supplier: it has a speciality, a price and a contract end date.'});
+
+/* ================= 2 · THE KINDS ================= */
+onData(()=>{
+  const live=MOD.filter(LIVE);
+  const commonIO=k=>{ const ms=MOD.filter(m=>m.kind===k); const c=(f)=>{ const n={}; ms.forEach(m=>(m[f]||[]).forEach(x=>n[x]=(n[x]||0)+1)); return Object.keys(n).sort((a,b)=>n[b]-n[a]).filter(x=>n[x]>=ms.length*0.3).map(x=>IOW[x]||x).join(', '); }; return [c('inputs'),c('outputs')]; };
+  const el=$('mKindTable');
+  el.innerHTML=stamp()+'<table class="osi"><thead><tr><th>Kind</th><th>What it does</th><th>Usually in</th><th>Usually out</th><th>Offered today</th><th>Two examples</th></tr></thead><tbody>'+
+    KORDER.map(k=>{ const [i,o]=commonIO(k); const ex=live.filter(m=>m.kind===k).sort((a,b)=>(b.released||'').localeCompare(a.released||'')).slice(0,2);
+      return '<tr><td><b>'+esc(kname(k))+'</b></td><td>'+esc(KIND[k].plain)+'</td><td>'+esc(i)+'</td><td>'+esc(o)+'</td><td>'+live.filter(m=>m.kind===k).length+'</td><td>'+ex.map(m=>esc(m.name)+' <small style="color:var(--dim)">('+esc(m.provider)+')</small>').join('<br>')+'</td></tr>'; }).join('')+'</tbody></table>';
+  el.insertAdjacentHTML('beforeend',viewWords(el));
+});
+const JOBS=[
+ ['Answer customers’ written questions about delivery and returns','chat'],
+ ['Work through a tricky pricing spreadsheet problem step by step','reasoning'],
+ ['Read photos of handwritten delivery notes and type them up','vision'],
+ ['Make a product photo of a cake on a marble table','image'],
+ ['Turn a still photo of the shop into a five-second clip','video'],
+ ['Write down what callers said on the phone line','speech-to-text'],
+ ['Read the opening hours aloud on the phone line','text-to-speech'],
+ ['Take phone orders in a spoken back-and-forth conversation','voice-realtime'],
+ ['Find the right recipe in 400 old documents by meaning, not exact words','embedding'],
+ ['Put the best three of fifty search results at the top','reranker'],
+ ['Check every customer review for abuse before it goes on the website','moderation'],
+ ['Suggest replies on the shop’s tablet with no internet','small']];
+onData(()=>quiz({out:'mJobOut',ctl:'mJobCtl',note:'mJobNote',label:'job',
+  items:()=>shuffle(JOBS,mulberry32(11)).map(([q,a])=>({q,a,why:'A '+({'chat':'chat','reasoning':'reasoning','vision':'vision','image':'image','video':'video','speech-to-text':'speech to text','text-to-speech':'text to speech','voice-realtime':'live voice','embedding':'embedding','reranker':'reranker','moderation':'moderation','small':'small, on-device'})[a]+' model. '+(KIND[a]?KIND[a].plain:'')})),
+  options:it=>{ const ks=['chat','reasoning','vision','image','video','speech-to-text','text-to-speech','voice-realtime','embedding','reranker','moderation','small']; return ks.map(k=>[k,({'chat':'chat','reasoning':'reasoning','vision':'vision (VLM)','image':'makes images','video':'makes video','speech-to-text':'speech to text','text-to-speech':'text to speech','voice-realtime':'live voice','embedding':'embeddings','reranker':'reranker','moderation':'moderation','small':'small, on-device'})[k]]); },
+  done:'Match what goes in and what must come out, and the kind follows.',
+  keeper:'Before naming a model, name the kind: what goes in, what comes out.'}));
+onData(()=>{
+  const ctl=$('mIoCtl'), out=$('mIoOut'), note=$('mIoNote');
+  const IN=['text','image','audio','video','pdf'], OUT=['text','image','audio','video','vector'];
+  let ins=new Set(['image']), outs=new Set(['text']);
+  const row=(lab,list,set,key)=>'<div class="lbl" style="margin:6px 0 4px">'+lab+'</div><div class="chips" style="margin:0">'+list.map(x=>'<button class="chip'+(set.has(x)?' on':'')+'" data-'+key+'="'+x+'">'+IOW[x]+'</button>').join('')+'</div>';
+  function draw(){
+    ctl.innerHTML=row('give it',IN,ins,'i')+row('get back',OUT,outs,'o');
+    ctl.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ ins.has(b.dataset.i)?ins.delete(b.dataset.i):ins.add(b.dataset.i); draw(); });
+    ctl.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ outs.has(b.dataset.o)?outs.delete(b.dataset.o):outs.add(b.dataset.o); draw(); });
+    const fits=MOD.filter(m=>LIVE(m)&&[...ins].every(x=>(m.inputs||[]).includes(x))&&[...outs].every(x=>(m.outputs||[]).includes(x)));
+    const kinds={}; fits.forEach(m=>kinds[m.kind]=(kinds[m.kind]||0)+1);
+    out.innerHTML=stamp()+'<div style="font-family:var(--display);font-size:26px;line-height:1">'+fits.length+'</div><div class="lbl" style="margin:4px 0 10px">models offered today that take '+([...ins].map(x=>IOW[x]).join(' and ')||'anything')+' and give back '+([...outs].map(x=>IOW[x]).join(' and ')||'anything')+'</div>'+
+      (Object.keys(kinds).length?'<div class="chips">'+Object.keys(kinds).sort((a,b)=>kinds[b]-kinds[a]).map(k=>'<span class="knd">'+esc(kname(k))+' '+kinds[k]+'</span>').join('')+'</div>':'')+
+      fits.sort((a,b)=>(b.released||'').localeCompare(a.released||'')).slice(0,12).map(m=>'<div class="tli"><b>'+esc(m.name)+'</b> <small style="color:var(--dim)">'+esc(m.provider)+'</small><br><span style="color:var(--muted)">'+esc(m.uses)+'</span></div>').join('');
+    out.insertAdjacentHTML('beforeend',viewWords(out));
+    note.innerHTML=(!fits.length?'<div class="lzwarn"><b>Nothing offered today does exactly that.</b> Two models in a row usually do: one to turn the input into text, another to turn text into the output.</div>':
+      '<div class="ok"><b>'+Object.keys(kinds).length+' kind'+(Object.keys(kinds).length>1?'s':'')+' fit.</b> '+(ins.has('image')&&outs.has('text')?'Pictures in and text out is a vision model, a VLM; most flagship chat models do it too.':'The kind is decided by the plug and the socket, not the brand.')+'</div>')+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> What goes in and what comes out narrows hundreds of models to a few dozen before you read a single name.</div>';
+  }
+  draw();
+});
+
+/* ================= 3 · THE CATALOGUE ================= */
+onData(()=>{
+  const q=$('mCatQ'), pv=$('mCatProv'), kc=$('mCatKind'), sc=$('mCatSt'), oc=$('mCatOpen'), out=$('mCatOut');
+  $('mCatStamp').textContent='As of 17 December 2026, as published by each provider. '+MOD.length+' models.';
+  const provs=[...new Set(MOD.map(m=>m.provider))].sort((a,b)=>a.localeCompare(b));
+  pv.innerHTML='<option value="">every provider</option>'+provs.map(p=>'<option>'+esc(p)+'</option>').join('');
+  let kind='all', st=new Set(['current','preview']), open='any', show=80, openRow=null;
+  const chips=(el,list,isOn,attr)=>{ el.innerHTML=list.map(([v,l])=>'<button class="chip'+(isOn(v)?' on':'')+'" data-'+attr+'="'+v+'">'+l+'</button>').join(''); };
+  function controls(){
+    chips(kc,[['all','all']].concat(KORDER.map(k=>[k,kname(k)])),v=>v===kind,'k');
+    chips(sc,['current','preview','legacy','deprecated','retired'].map(s=>[s,s]),v=>st.has(v),'s');
+    chips(oc,[['any','any'],['open','open'],['closed','closed']],v=>v===open,'o');
+    kc.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; show=80; controls(); render(); });
+    sc.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; st.has(s)&&st.size>1?st.delete(s):st.add(s); show=80; controls(); render(); });
+    oc.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ open=b.dataset.o; show=80; controls(); render(); });
+  }
+  q.addEventListener('input',()=>{ show=80; render(); }); pv.addEventListener('change',()=>{ show=80; render(); });
+  function det(m){
+    return '<div class="mdet"><div>'+esc(m.uses)+'</div>'+(m.note?'<div style="color:var(--muted);margin-top:4px">'+esc(m.note)+'</div>':'')+'<div class="kv2">'+
+      [['kind',kname(m.kind)],['model id',m.id||'not published'],['family',m.family||''],['goes in and out',io(m)],['context window',m.context?tok(m.context)+' tokens':'not published'],['max output',m.maxOutput?tok(m.maxOutput)+' tokens':'not published'],['released',month(m.released)],['where',(m.where||[]).join(', ')||'not published'],['weights',m.open?'open: can be downloaded':'closed: used through its maker']]
+      .concat(m.retires?[['shuts down',dayDate(m.retires)+(daysTo(m.retires)>0?' ('+daysTo(m.retires)+' days after 17 December 2026)':'')]]:[])
+      .concat(m.retired?[['switched off',dayDate(m.retired)]]:[])
+      .concat(m.replacedBy?[['replacement',m.replacedBy]]:[])
+      .map(([k,v])=>'<span>'+esc(k)+'</span><span>'+esc(v)+'</span>').join('')+'</div></div>';
+  }
+  function render(){
+    const term=q.value.trim().toLowerCase(), p=pv.value;
+    const list=MOD.filter(m=>st.has(m.status)&&(kind==='all'||m.kind===kind)&&(open==='any'||(open==='open')===!!m.open)&&(!p||m.provider===p)&&(!term||(m.name+' '+(m.id||'')+' '+m.provider+' '+(m.family||'')+' '+m.uses+' '+kname(m.kind)).toLowerCase().includes(term)));
+    const order={current:0,preview:1,legacy:2,deprecated:3,retired:4};
+    list.sort((a,b)=>a.provider.localeCompare(b.provider)||order[a.status]-order[b.status]||(b.released||'').localeCompare(a.released||''));
+    const shown=list.slice(0,show); let html='<div class="lbl" style="margin:4px 0">'+list.length+' model'+(list.length===1?'':'s')+'</div>', lastP='';
+    shown.forEach((m,ix)=>{
+      if(m.provider!==lastP){ lastP=m.provider; html+='<div class="pgrp"><span>'+esc(m.provider)+'</span><span>'+list.filter(x=>x.provider===m.provider).length+'</span></div>'; }
+      const key=m.provider+'|'+m.name;
+      html+='<div class="mrow'+(openRow===key?' open':'')+'" data-key="'+esc(key)+'"><div><b>'+esc(m.name)+'</b>'+stc(m.status)+(m.open?'<span class="opn">open</span>':'')+'<small>'+esc(m.uses)+'</small></div><div><span class="knd">'+esc(kname(m.kind))+'</span><div class="io" style="margin-top:4px">'+io(m)+'</div></div><div class="io">'+(m.context?tok(m.context)+' in':'')+(m.maxOutput?' &middot; '+tok(m.maxOutput)+' out':'')+'<br>'+esc(month(m.released))+'</div></div>'+(openRow===key?det(m):'');
+    });
+    if(!list.length) html+='<div class="simnote">Nothing matches those filters. Try fewer, or a shorter search word.</div>';
+    if(list.length>show) html+='<button class="seg" id="mCatMore" style="margin-top:10px">show '+Math.min(80,list.length-show)+' more of '+(list.length-show)+'</button>';
+    out.innerHTML=html;
+    out.querySelectorAll('.mrow').forEach(r=>r.onclick=()=>{ openRow=openRow===r.dataset.key?null:r.dataset.key; render(); });
+    const mo=$('mCatMore'); if(mo) mo.onclick=()=>{ show+=80; render(); };
+    $('mCatWords').innerHTML=viewWords(out);
+  }
+  controls(); render();
+  /* the printable notes take a summary by provider and kind, not every row */
+  (window.PRINT=window.PRINT||{}).mCatOut=()=>'<p>As of 17 December 2026: '+MOD.length+' models, '+MOD.filter(LIVE).length+' offered today. The full catalogue stays in the lab, where it can be searched.</p>';
+});
+onData(()=>{
+  const out=$('mHeatOut'), note=$('mHeatNote');
+  const live=MOD.filter(LIVE), provs=[...new Set(live.map(m=>m.provider))];
+  const n=(p,k)=>live.filter(m=>m.provider===p&&m.kind===k).length;
+  provs.sort((a,b)=>KORDER.filter(k=>n(b,k)).length-KORDER.filter(k=>n(a,k)).length||a.localeCompare(b));
+  let sel=null; const mx=Math.max(...provs.flatMap(p=>KORDER.map(k=>n(p,k))));
+  function draw(){
+    out.innerHTML=stamp()+'<div class="heatm" style="grid-template-columns:minmax(110px,150px) repeat('+KORDER.length+',minmax(24px,1fr))"><div></div>'+KORDER.map(k=>'<div class="h">'+esc(kname(k))+'</div>').join('')+
+      provs.map(p=>'<div class="p">'+esc(p)+'</div>'+KORDER.map(k=>{ const v=n(p,k); return '<div class="c'+(v?'':' z')+(sel&&sel[0]===p&&sel[1]===k?' on':'')+'" data-p="'+esc(p)+'" data-k="'+k+'" style="background:'+(v?'color-mix(in srgb, var(--accent) '+Math.round(15+70*v/mx)+'%, transparent)':'transparent')+'">'+(v||'&middot;')+'</div>'; }).join('')).join('')+'</div>';
+    out.querySelectorAll('.c').forEach(c=>c.onclick=()=>{ sel=[c.dataset.p,c.dataset.k]; draw(); });
+    const all=provs.filter(p=>KORDER.filter(k=>n(p,k)).length>=8);
+    if(sel){ const ms=live.filter(m=>m.provider===sel[0]&&m.kind===sel[1]);
+      note.innerHTML='<div class="lbl">'+esc(sel[0])+' &middot; '+esc(kname(sel[1]))+'</div>'+(ms.length?ms.map(m=>'<div class="tli"><b>'+esc(m.name)+'</b>'+stc(m.status)+'<br><span style="color:var(--muted)">'+esc(m.uses)+'</span></div>').join(''):'<div class="simnote">Nothing of this kind offered today.</div>');
+      note.insertAdjacentHTML('beforeend',viewWords(note));
+    } else note.innerHTML='<div class="ok"><b>'+all.length+' providers offer eight or more kinds today:</b> '+all.map(esc).join(', ')+'. The rest specialise.</div>';
+    note.insertAdjacentHTML('beforeend','<div class="simnote" style="margin-top:10px"><b>The keeper.</b> A one-stop provider is simpler to buy from; a specialist is often better at its one trade. Most real systems mix both.</div>');
+  }
+  draw();
+});
+
+/* ================= 4 · SIDE BY SIDE ================= */
+onData(()=>{
+  const ctl=$('mCmpCtl'), out=$('mCmpOut'), note=$('mCmpNote');
+  const pick=MOD.filter(m=>m.status!=='retired').sort((a,b)=>a.provider.localeCompare(b.provider)||a.name.localeCompare(b.name));
+  let cur=['Claude Sonnet 5.5','GPT-6.3 Astra','Gemini 4 Neon'].filter(n=>BYNAME[n]);
+  const opts=sel=>'<option value="">(none)</option>'+pick.map(m=>'<option'+(m.name===sel?' selected':'')+' value="'+esc(m.name)+'">'+esc(m.provider+': '+m.name)+'</option>').join('');
+  function draw(){
+    ctl.innerHTML=[0,1,2].map(i=>'<select class="msel" data-i="'+i+'" aria-label="Model '+(i+1)+'">'+opts(cur[i]||'')+'</select>').join('');
+    ctl.querySelectorAll('select').forEach(s=>s.onchange=()=>{ cur[+s.dataset.i]=s.value; draw(); });
+    const ms=cur.filter(Boolean).map(n=>BYNAME[n]).filter(Boolean);
+    if(!ms.length){ out.innerHTML='<div class="simnote">Pick a model.</div>'; note.innerHTML=''; return; }
+    const mc=Math.max(...ms.map(m=>m.context||0),1), mo=Math.max(...ms.map(m=>m.maxOutput||0),1);
+    const row=(lab,f)=>'<tr><th>'+lab+'</th>'+ms.map(m=>'<td>'+f(m)+'</td>').join('')+'</tr>';
+    const bar=(v,mx)=>v?tok(v)+' tokens<div class="bar"><i style="width:'+Math.max(2,v/mx*100)+'%"></i></div>':'not published';
+    out.innerHTML=stamp()+'<div style="overflow-x:auto"><table class="cmpt"><tr><th></th>'+ms.map(m=>'<td><b>'+esc(m.name)+'</b><br><small style="color:var(--dim)">'+esc(m.provider)+'</small></td>').join('')+'</tr>'+
+      row('kind',m=>esc(kname(m.kind)))+row('status',m=>stc(m.status)+(m.retires?'<br><small>shuts down '+esc(dayDate(m.retires))+'</small>':''))+row('released',m=>esc(month(m.released)))+
+      row('goes in and out',m=>io(m))+row('context window',m=>bar(m.context,mc))+row('max output',m=>bar(m.maxOutput,mo))+
+      row('weights',m=>m.open?'open':'closed')+row('where',m=>esc((m.where||[]).join(', ')))+row('what it is for',m=>esc(m.uses))+'</table></div>';
+    out.insertAdjacentHTML('beforeend',viewWords(out));
+    const big=ms.filter(m=>m.context).sort((a,b)=>b.context-a.context);
+    note.innerHTML=(big.length>1&&big[0].context>big[big.length-1].context?'<div class="ok"><b>'+esc(big[0].name)+' reads the most at once: '+tok(big[0].context)+' tokens.</b> That matters only if the job sends long documents or long conversations. For short questions every model here has room to spare.</div>':'<div class="ok"><b>Read across, not down.</b> No model wins every line; the job decides which line matters.</div>')+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> A spec sheet tells you what a model can take; only a test on your own examples tells you how well it does the job.</div>';
+  }
+  draw();
+});
+onData(()=>{
+  const ctl=$('mFindCtl'), out=$('mFindOut'), note=$('mFindNote');
+  const f={img:false,aud:false,pdf:false,ctx:0,outk:0,open:false,where:'any'};
+  const CTX=[[0,'any'],[128000,'128K'],[400000,'400K'],[1000000,'1M']], OUTK=[[0,'any'],[32000,'32K'],[64000,'64K'],[128000,'128K']];
+  const WH=['any','own API','Bedrock','Vertex','Azure','open download'];
+  function draw(){
+    const ck=(k,l)=>'<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0"><input type="checkbox" data-c="'+k+'"'+(f[k]?' checked':'')+'> '+l+'</label>';
+    const seg=(k,list)=>'<div class="chips" style="margin:2px 0 6px">'+list.map(([v,l])=>'<button class="chip'+(f[k]===v?' on':'')+'" data-'+k+'="'+v+'">'+l+'</button>').join('')+'</div>';
+    ctl.innerHTML='<div class="lbl">it must</div>'+ck('img','read images')+ck('aud','hear audio')+ck('pdf','read PDF files')+ck('open','have open weights')+
+      '<div class="lbl" style="margin-top:6px">context window at least</div>'+seg('ctx',CTX)+'<div class="lbl">reply at least</div>'+seg('outk',OUTK)+
+      '<div class="lbl">available on</div><select class="msel" id="mFindWh">'+WH.map(w=>'<option'+(f.where===w?' selected':'')+'>'+w+'</option>').join('')+'</select>';
+    ctl.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{ f[c.dataset.c]=c.checked; draw(); });
+    ctl.querySelectorAll('[data-ctx]').forEach(b=>b.onclick=()=>{ f.ctx=+b.dataset.ctx; draw(); });
+    ctl.querySelectorAll('[data-outk]').forEach(b=>b.onclick=()=>{ f.outk=+b.dataset.outk; draw(); });
+    $('mFindWh').onchange=e=>{ f.where=e.target.value; draw(); };
+    const TEXTOUT=['chat','reasoning','vision','code','small'];
+    const list=MOD.filter(m=>LIVE(m)&&TEXTOUT.includes(m.kind)&&(!f.img||(m.inputs||[]).includes('image'))&&(!f.aud||(m.inputs||[]).includes('audio'))&&(!f.pdf||(m.inputs||[]).includes('pdf'))&&(!f.open||m.open)&&(!f.ctx||(m.context||0)>=f.ctx)&&(!f.outk||(m.maxOutput||0)>=f.outk)&&(f.where==='any'||(m.where||[]).includes(f.where)));
+    list.sort((a,b)=>(b.context||0)-(a.context||0)||(b.released||'').localeCompare(a.released||''));
+    out.innerHTML=stamp()+'<div style="font-family:var(--display);font-size:26px;line-height:1">'+list.length+'</div><div class="lbl" style="margin:4px 0 10px">text-writing models offered today that meet every need</div>'+
+      list.slice(0,15).map(m=>'<div class="tli"><b>'+esc(m.name)+'</b> <small style="color:var(--dim)">'+esc(m.provider)+' &middot; '+(m.context?tok(m.context)+' in':'window not published')+(m.open?' &middot; open':'')+'</small><br><span style="color:var(--muted)">'+esc(m.uses)+'</span></div>').join('')+(list.length>15?'<div class="simnote">and '+(list.length-15)+' more</div>':'');
+    out.insertAdjacentHTML('beforeend',viewWords(out));
+    note.innerHTML=(list.length===0?'<div class="lzbad"><b>No model meets every need.</b> Drop the least important one, or split the job between two models.</div>':list.length<=5?'<div class="ok"><b>A shortlist of '+list.length+'.</b> Small enough to test each one on twenty of your own real examples.</div>':'<div class="lzwarn"><b>'+list.length+' still fit.</b> Add the need that matters most to your job until the list is short enough to test.</div>')+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> Filters make the shortlist; your own examples pick the winner.</div>';
+  }
+  draw();
+});
+
+/* ================= 5 · LIFECYCLE ================= */
+onData(d=>{
+  const el=$('mLifeTable'), byS={}; MOD.forEach(m=>byS[m.status]=(byS[m.status]||0)+1);
+  el.innerHTML=stamp()+'<table class="osi"><thead><tr><th>Status</th><th>What it means</th><th>Models</th><th>What to do</th></tr></thead><tbody>'+
+    [['current','Use it.'],['preview','Try it; do not build anything customers rely on.'],['legacy','Plan a move when convenient.'],['deprecated','Plan the move now, with a date.'],['retired','Requests fail; move at once.']]
+    .map(([s,todo])=>'<tr><td>'+stc(s)+'</td><td>'+esc(STAT[s].plain)+'</td><td>'+(byS[s]||0)+'</td><td>'+todo+'</td></tr>').join('')+'</tbody></table>';
+  el.insertAdjacentHTML('beforeend',viewWords(el));
+});
+onData(d=>{
+  const pv=$('mTlProv'), out=$('mTlOut'), list=$('mTlList');
+  const provs=[...new Set(d.changes.map(c=>c.provider))].sort((a,b)=>a.localeCompare(b));
+  pv.innerHTML='<option value="">every provider</option>'+provs.map(p=>'<option>'+esc(p)+'</option>').join('');
+  const months=[]; for(let y=2024;y<=2026;y++) for(let m=1;m<=12;m++) months.push(y+'-'+String(m).padStart(2,'0'));
+  let sel=null;
+  function draw(){
+    const ch=d.changes.filter(c=>!pv.value||c.provider===pv.value);
+    const cnt=mo=>{ const c=ch.filter(x=>x.when===mo); return {l:c.filter(x=>x.kind==='launched').length,p:c.filter(x=>x.kind==='deprecated').length,r:c.filter(x=>x.kind==='retired').length}; };
+    const vals=months.map(cnt), mx=Math.max(1,...vals.map(v=>Math.max(v.l,v.p+v.r)));
+    out.innerHTML=stamp()+'<div class="tlc">'+months.map((mo,i)=>{ const v=vals[i]; return '<div class="tlm'+(sel===mo?' on':'')+'" data-m="'+mo+'" title="'+month(mo)+': '+v.l+' launched, '+v.p+' given a shutdown date, '+v.r+' switched off"><div style="height:50%;display:flex;flex-direction:column;justify-content:flex-end"><div class="up" style="height:'+(v.l/mx*100)+'%"></div></div><div style="height:50%;display:flex;flex-direction:column"><div class="dp" style="height:'+(v.p/mx*100)+'%"></div><div class="dn" style="height:'+(v.r/mx*100)+'%"></div></div></div>'; }).join('')+'</div>'+
+      '<div class="tlaxis"><span>Jan 2024</span><span>Jan 2025</span><span>Jan 2026</span><span>Dec 2026</span></div>'+
+      '<div style="font-size:12.5px;color:var(--muted);margin-top:8px">'+ch.filter(c=>c.kind==='launched').length+' launches, '+ch.filter(c=>c.kind==='deprecated').length+' shutdown notices, '+ch.filter(c=>c.kind==='retired').length+' switch-offs, '+ch.filter(c=>c.kind==='updated').length+' updates and '+ch.filter(c=>c.kind==='renamed').length+' renames'+(pv.value?' for '+esc(pv.value):'')+'.</div>';
+    out.querySelectorAll('.tlm').forEach(b=>b.onclick=()=>{ sel=b.dataset.m; draw(); });
+    const m=sel||months.slice().reverse().find(mo=>ch.some(c=>c.when===mo));
+    const items=ch.filter(c=>c.when===m);
+    list.innerHTML='<div class="lbl">'+esc(month(m))+(sel?'':' (the latest month with changes)')+' &middot; '+items.length+' change'+(items.length===1?'':'s')+'</div>'+items.slice(0,30).map(c=>'<div class="tli"><span class="when">'+esc(c.kind)+'</span><b>'+esc(c.name)+'</b> <small style="color:var(--dim)">'+esc(c.provider)+'</small><br><span style="color:var(--muted)">'+esc(c.note)+'</span></div>').join('')+(items.length>30?'<div class="simnote">and '+(items.length-30)+' more this month</div>':'');
+    list.insertAdjacentHTML('beforeend',viewWords(list));
+  }
+  pv.onchange=()=>{ sel=null; draw(); };
+  draw();
+});
+onData(()=>{
+  quiz({out:'mAliveOut',ctl:'mAliveCtl',note:'mAliveNote',label:'model',
+    items:()=>{ const rnd=mulberry32(29); const pickN=(s,n)=>shuffle(MOD.filter(m=>m.status===s&&m.released),rnd).slice(0,n);
+      return shuffle([].concat(pickN('current',3),pickN('legacy',2),pickN('deprecated',2),pickN('retired',3)),rnd).map(m=>({q:esc(m.name),sub:esc(m.provider)+', released '+esc(month(m.released)),a:m.status,
+        why:'<b>'+esc(m.name)+'</b> is '+m.status+': '+esc(STAT[m.status].plain)+'.'+(m.retires?' It shuts down on '+esc(dayDate(m.retires))+'.':'')+(m.retired?' It was switched off on '+esc(dayDate(m.retired))+'.':'')+(m.replacedBy?' Its maker points to '+esc(m.replacedBy)+'.':'')})); },
+    options:()=>['current','preview','legacy','deprecated','retired'].map(s=>[s,s+': '+STAT[s].plain]),
+    done:'Names do not tell you whether a model is alive. Only the provider’s list does.',
+    keeper:'Check the status of every model you depend on, on a timetable, not when something breaks.'});
+});
+onData(()=>{
+  const ctl=$('mMigCtl'), out=$('mMigOut'), note=$('mMigNote');
+  const dep=MOD.filter(m=>m.status==='deprecated'&&m.retires).sort((a,b)=>a.retires.localeCompare(b.retires));
+  let cur=dep[0]?dep[0].provider+'|'+dep[0].name:'';
+  function draw(){
+    ctl.innerHTML='<div class="lbl">a model with a shutdown date</div><select class="msel" id="mMigSel" style="width:100%">'+dep.map(m=>{ const k=m.provider+'|'+m.name; return '<option value="'+esc(k)+'"'+(k===cur?' selected':'')+'>'+esc(m.name+' ('+m.provider+'), '+dayDate(m.retires))+'</option>'; }).join('')+'</select>';
+    $('mMigSel').onchange=e=>{ cur=e.target.value; draw(); };
+    const m=dep.find(x=>x.provider+'|'+x.name===cur); if(!m) return;
+    const rep=m.replacedBy?MOD.find(x=>x.name===m.replacedBy&&x.provider===m.provider)||BYNAME[m.replacedBy]:null;
+    const left=daysTo(m.retires);
+    const line=(lab,a,b)=>'<tr><th>'+lab+'</th><td>'+a+'</td><td>'+b+'</td></tr>';
+    out.innerHTML=stamp()+'<div style="display:flex;gap:22px;flex-wrap:wrap;margin-bottom:10px"><div><div style="font-family:var(--display);font-size:30px;line-height:1;color:'+(left<60?'var(--red)':left<180?'var(--amber)':'var(--green)')+'">'+Math.max(0,left)+'</div><div class="lbl" style="margin-top:4px">'+(left<0?'days left: the date has passed, check the provider':'days left')+'</div></div><div><div style="font-family:var(--display);font-size:20px;line-height:1.2">'+esc(dayDate(m.retires))+'</div><div class="lbl" style="margin-top:4px">shutdown date</div></div></div>'+
+      (rep?'<table class="cmpt"><tr><th></th><td><b>'+esc(m.name)+'</b><br><small>now</small></td><td><b>'+esc(rep.name)+'</b><br><small>replacement</small></td></tr>'+line('status',stc(m.status),stc(rep.status))+line('kind',esc(kname(m.kind)),esc(kname(rep.kind)))+line('goes in and out',io(m),io(rep))+line('context window',tok(m.context),tok(rep.context))+line('max output',tok(m.maxOutput),tok(rep.maxOutput))+line('what it is for',esc(m.uses),esc(rep.uses))+'</table>'
+        :'<div class="lzwarn"><b>'+(m.replacedBy?'The named replacement, '+esc(m.replacedBy)+', is not in the atlas.':'Its provider names no replacement.')+'</b> Shortlist one yourself on the Side by side tab.</div>');
+    out.insertAdjacentHTML('beforeend',viewWords(out));
+    const steps=['List every place the model is used, including scripts and test code.','Run your test set on '+(rep?esc(rep.name):'the candidates')+' and compare answers, length and cost.','Fix prompts and settings where answers differ.','Switch a small share of traffic with a setting you can flip back.','Move everything, then remove the old name from the code.'];
+    note.innerHTML=(left<60?'<div class="lzbad"><b>Under two months.</b> Start today: testing and fixing usually take longer than the switch itself.</div>':left<180?'<div class="lzwarn"><b>A few months.</b> Plan the move this quarter.</div>':'<div class="ok"><b>Plenty of time.</b> Plan it, but do not wait for the last month.</div>')+
+      '<div class="lbl" style="margin-top:10px">the move, in order</div><ol style="font-size:12.5px;line-height:1.6;padding-left:18px">'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> A shutdown date is a deadline for testing, not for switching.</div>';
+  }
+  draw();
+});
+
+/* ================= 6 · OPEN AND CLOSED ================= */
+onData(()=>{
+  const kc=$('mOpenKind'), out=$('mOpenOut'); let kind='all';
+  function draw(){
+    kc.innerHTML=[['all','all']].concat(KORDER.map(k=>[k,kname(k)])).map(([v,l])=>'<button class="chip'+(v===kind?' on':'')+'" data-k="'+v+'">'+l+'</button>').join('');
+    kc.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ kind=b.dataset.k; draw(); });
+    const live=MOD.filter(m=>LIVE(m)&&(kind==='all'||m.kind===kind));
+    const provs=[...new Set(live.map(m=>m.provider))].map(p=>{ const ms=live.filter(m=>m.provider===p); return {p,o:ms.filter(m=>m.open).length,c:ms.filter(m=>!m.open).length}; }).sort((a,b)=>(b.o+b.c)-(a.o+a.c));
+    const mx=Math.max(1,...provs.map(x=>x.o+x.c)), to=live.filter(m=>m.open).length;
+    out.innerHTML=stamp()+'<div style="font-size:12.5px;margin-bottom:8px"><span style="color:var(--violet)">&#9632;</span> open weights &nbsp; <span style="color:var(--line2)">&#9632;</span> closed &nbsp;&middot;&nbsp; '+to+' of '+live.length+' offered today are open</div>'+
+      provs.map(x=>'<div class="orow"><span>'+esc(x.p)+'</span><div class="obar" style="width:'+((x.o+x.c)/mx*100)+'%"><i style="width:'+(x.o/(x.o+x.c)*100)+'%;background:var(--violet)"></i></div><span>'+x.o+' / '+(x.o+x.c)+'</span></div>').join('')+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> Open and closed is a choice per job, not per company: several providers sell both.</div>';
+    out.insertAdjacentHTML('beforeend',viewWords(out));
+  }
+  draw();
+});
+(function(){
+  const ctl=$('mRentCtl'), out=$('mRentOut'), note=$('mRentNote');
+  const Q=[['data','Must the data stay inside our own building or country?'],['team','Do we have engineers to run servers with graphics chips?'],['top','Do we need the very strongest model available?'],['tune','Do we need to train the model further on our own examples?'],['volume','Is our usage large and steady, every day?']];
+  const a={data:false,team:false,top:false,tune:false,volume:false};
+  function draw(){
+    ctl.innerHTML=Q.map(([k,q])=>'<div style="margin-bottom:8px;font-size:13px">'+q+'<div class="chips" style="margin:3px 0 0"><button class="chip'+(a[k]?' on':'')+'" data-k="'+k+'" data-v="1">yes</button><button class="chip'+(!a[k]?' on':'')+'" data-k="'+k+'" data-v="0">no</button></div></div>').join('');
+    ctl.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ a[b.dataset.k]=b.dataset.v==='1'; draw(); });
+    let verdict, why=[], cls='ok';
+    if(a.data&&a.team){ verdict='Open weights, on your own computers'; why.push('The data never leaves your control, and you have the people to run it.'); }
+    else if(a.data){ verdict='Open weights on a cloud you choose, or a closed model in your own region'; cls='lzwarn'; why.push('The data must stay put but nobody can run servers, so rent the computers in your region, or use a provider that guarantees where the data is processed.'); }
+    else if(a.tune&&a.team){ verdict='Open weights, trained further on your examples'; why.push('Full control over training needs the weights.'); }
+    else if(a.volume&&a.team&&!a.top){ verdict='Open weights, run yourself'; why.push('At large, steady volume your own computers can cost less than paying per use.'); }
+    else { verdict='A closed model through its maker'; why.push('Nothing to run, pay only for use, and the strongest models are usually here.'); }
+    if(a.top&&verdict.startsWith('Open')){ why.push('The very top models are usually closed; check whether an open one is good enough on your own examples.'); cls='lzwarn'; }
+    if(a.tune&&!a.team) why.push('Some closed providers offer training on your examples as a service; check whether yours does.');
+    if(!a.team&&verdict.startsWith('Open weights,')) why.push('Without engineers, a managed service that hosts open models is the middle way.');
+    out.innerHTML='<div class="lbl">best fit</div><div style="font-family:var(--display);font-size:22px;line-height:1.25;margin:4px 0 10px">'+verdict+'</div><ul style="font-size:13px;line-height:1.6;padding-left:18px">'+why.map(w=>'<li>'+w+'</li>').join('')+'</ul>';
+    note.innerHTML='<div class="'+cls+'"><b>'+(cls==='ok'?'A clear fit.':'A trade-off to check.')+'</b> Either way, keep the model a setting in your code, so you can change your mind later.</div><div class="simnote" style="margin-top:10px"><b>The keeper.</b> Rent until you have a reason to own: data that must stay put, training you need, or volume that pays for the computers.</div>';
+  }
+  draw();
+})();
+
+/* ================= 7 · FAMILIES ================= */
+onData(()=>{
+  const pk=$('mFamPick'), out=$('mFamOut');
+  const fam={}; MOD.filter(LIVE).forEach(m=>{ const k=m.provider+'|'+(m.family||m.name); (fam[k]=fam[k]||[]).push(m); });
+  const keys=Object.keys(fam).filter(k=>fam[k].length>=2).sort((a,b)=>fam[b].length-fam[a].length||a.localeCompare(b));
+  pk.innerHTML=keys.map(k=>'<option value="'+esc(k)+'">'+esc(k.replace('|',': '))+' ('+fam[k].length+')</option>').join('');
+  function draw(){
+    const ms=(fam[pk.value]||[]).slice().sort((a,b)=>(b.context||0)-(a.context||0)||(b.released||'').localeCompare(a.released||''));
+    const mc=Math.max(1,...ms.map(m=>m.context||0));
+    out.innerHTML=stamp()+'<div class="fcards">'+ms.map(m=>'<div class="fcard"><h4>'+esc(m.name)+stc(m.status)+(m.open?'<span class="opn">open</span>':'')+'</h4><small>'+esc(kname(m.kind))+' &middot; '+esc(month(m.released))+'</small><small>'+io(m)+'</small><small>'+(m.context?tok(m.context)+' tokens in':'window not published')+(m.maxOutput?', '+tok(m.maxOutput)+' out':'')+'</small>'+(m.context?'<div class="bar"><i style="width:'+Math.max(2,m.context/mc*100)+'%"></i></div>':'')+'<div style="font-size:12.5px;margin-top:6px;line-height:1.5">'+esc(m.uses)+'</div></div>').join('')+'</div>'+
+      '<div class="ok" style="margin-top:10px"><b>'+ms.length+' members.</b> Start with the smallest that does the job on your own examples; move up only where its answers fall short.</div>'+
+      '<div class="simnote" style="margin-top:10px"><b>The keeper.</b> Same family, same habits; the size sets the price and the speed.</div>';
+    out.insertAdjacentHTML('beforeend',viewWords(out));
+  }
+  pk.onchange=draw; draw();
+});
+
+</script>
+<!-- walk-live:start -->
+<script src="assets/walk.js" defer></script>
+<script src="data/walks/models.js" defer></script>
+<script src="data/walks/models-retire.js" defer></script>
+<!-- walk-live:end -->
+<script src="assets/version.js"></script>
+<script src="assets/lab.js"></script>
+</body>
+</html>

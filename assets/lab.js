@@ -376,6 +376,7 @@
       ['train.html',   'Wrong, then less wrong: watch a model learn'],
       ['classic.html', 'Before the network: four little machines'],
       ['llm.html',     'One token at a time'],
+      ['models.html',  'The model atlas: every AI model, what it is for, and when it retires'],
       ['serving.html', 'The engine, not the model'],
       ['fleet.html',   'Twenty engines, one endpoint'] ] }
   ];
