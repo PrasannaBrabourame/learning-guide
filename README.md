@@ -205,6 +205,16 @@ llm.html          LLM internals lab, the generation loop, tokenisation and
                   batching and paged attention, and reading a model's spec
                   sheet: total against active parameters, the context window
                   against the output limit, and tokens per second
+models.html       The model atlas: every AI model, what it is for, and when
+                  it retires (data/models.json, 737 models from 34
+                  providers as of 17 December 2026: the kinds by what goes
+                  in and comes out, which kind for which job, the full
+                  catalogue with filters, who makes what, side by side,
+                  find me a model, three years of launches and shutdowns,
+                  still alive or switched off, plan a move before the
+                  shutdown, open and closed by provider, rent or run your
+                  own, one family in several sizes, two isometric
+                  walkthroughs) and the scenario drill
 serving.html      LLM serving lab, what an inference engine does that a model
                   does not: prefill vs decode, iteration-level scheduling and
                   preemption, prefix caching, speculative decoding, CUDA
@@ -341,7 +351,7 @@ cheatsheet.html   Revision cheatsheet: every lab's must-remember points
 data/topics.json  The 304 topics as plain JSON (incl. per-topic difficulty)
 ```
 
-There are 507 simulations across the thirty-three labs. Every one carries a
+There are 523 simulations across the thirty-four labs. Every one carries a
 plain-English on-ramp above its controls: an everyday analogy for the mechanism, one concrete first action,
 and a short glossary of only the jargon that appears on that screen. The
 glossary is per-simulation rather than per-page, because someone lost in
@@ -424,7 +434,7 @@ Data, styling, and behaviour are split into separate files so each can be
 edited and diffed independently, e.g. adding a topic only touches
 `data/topics.json`.
 
-The thirty-one lab pages are self-contained, but the chrome around the content
+The thirty-two lab pages are self-contained, but the chrome around the content
 is not copied into each one: it lives in `assets/lab.css` and `assets/lab.js`,
 which every lab links. That split exists because the copies drifted, a callout
 that needed a size rule needed thirteen separate patches, and one lab shipped
