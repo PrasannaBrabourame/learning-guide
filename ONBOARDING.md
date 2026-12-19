@@ -1,7 +1,7 @@
 # Onboarding: the Learning Guide
 
 A static, self-contained learning guide for Technical Lead and AI Engineer
-topics. **304 topics**, **34 hands-on labs**, **523 in-browser simulations**,
+topics. **304 topics**, **35 hands-on labs**, **548 in-browser simulations**,
 and a revision cheatsheet, served straight from the folder: no build step, no
 dependencies, no external requests.
 
@@ -17,7 +17,7 @@ Two kinds of content, one site:
   technical answer, a plain-English take, use cases, a worked example, follow-ups,
   red flags, and a one-line memory aid. Rendered in the Q&A bank
   (`qa.html` + `assets/app.js`); the home page shows only how many each lab covers.
-- **The labs** (`*.html`): 32 self-contained pages, each a tabbed set of
+- **The labs** (`*.html`): 33 self-contained pages, each a tabbed set of
   interactive simulations you can operate and break on purpose. They share their
   chrome through `assets/lab.css` and `assets/lab.js` (header, tabs, theme,
   section-find, labs menu, version footer, bookmark control).
@@ -50,7 +50,7 @@ print.html         Printable A4 revision notes for any lab (?lab=devops), from
                    data/notes/<lab>.js; the deploy prints each to pdf/<lab>.pdf
 cheatsheet.html    Revision cheatsheet: filter, Test-yourself recall, and a
                    Mental-models band of technical diagrams + a roofline sim
-<lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, ai, ml, dl, gpu, train, classic, llm, models, serving,
+<lab>.html         One lab each (cloud, devops, k8s, claude, atlas, hotseat, fde1, fde2, fde3, fde4, vibe, ai, ml, dl, gpu, train, classic, llm, models, ontology, serving,
                    fleet, adk, frames, agentcore, agentbuild, aieval, evals, metrics,
                    govern, gemini, peakweek, design)
 ```
@@ -136,6 +136,7 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **Ontology lab.** `ontology.html`, Under the hood after the model atlas: one company whose sales, billing and warehouse systems disagree on what a customer is, fixed with one shared meaning. The ladder from glossary to knowledge graph, classes, instances, properties and rules, triples and pattern queries, a reasoner, open and closed world, mapping columns, matching records, actions with permissions, grounding AI answers and agents in the graph, and design mistakes. Twenty-five simulations including two walkthroughs and the drill.
 - **The model atlas.** `models.html`, data-driven like the three-cloud atlas: 737 AI models from 34 providers in `data/models.json` (as of 17 December 2026, as published by each provider), covering chat, reasoning, vision, image, video, speech, voice, music, embeddings, rerankers and moderation. The kinds, a filterable catalogue, side by side, a shortlist finder, the lifecycle with a timeline and a migration planner, open against closed, and model families. Sixteen simulations, two walkthroughs and the drill. Refresh `data/models.json` as models launch and retire.
 - **AI evaluation lab.** `aieval.html`: AI evaluation from scratch in plain words, before the evaluation lab in the agent track. One shop's help chatbot: the seven kinds of wrong answer, five ways to check (exact match, rules, similarity, a judge model, a person) and how to stack them, rubrics that keep marks steady, DeepEval (test cases, metrics, thresholds, how faithfulness and G-Eval score, what a run costs), and red teaming with false refusals. Eighteen simulations, two walkthroughs and the drill.
 - **Reading a spec sheet** (`llm.html`, new tab before the exam). The five
