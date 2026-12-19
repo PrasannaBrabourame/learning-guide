@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ontology lab, teaching machines what things mean</title>
+<link rel="stylesheet" href="assets/lab.css">
+<link rel="stylesheet" href="assets/anatomy.css">
+<link rel="stylesheet" href="assets/walk.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+  /* page-specific: the three systems, the ladder, the model builder, triples, the reasoner, the matcher and the agent steps */
+  .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .pill4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+  @media (max-width:760px){.pill4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pill{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:12.5px;line-height:1.5}
+  .pill h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+  .pill small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+  .stmt{border:1px solid var(--line2);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--panel2)}
+  .segmented.col{flex-direction:column;align-items:stretch}
+  .segmented.col .seg{text-align:left;font-size:12px;line-height:1.4;white-space:normal}
+  .segmented.col .seg small{display:block;font-family:var(--sans);font-size:11px;color:var(--dim);margin-top:2px}
+  .rv{display:flex;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .rv i{font-style:normal;color:var(--dim)}
+  .meter{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:8px 0}
+  .meter .big{font-family:var(--display);font-size:28px;letter-spacing:-.02em;line-height:1}
+  .meter .big small{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-top:4px}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  .tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+  .tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+  .tbl td:first-child{font-weight:600;overflow-wrap:normal}
+  .tblwrap{overflow-x:auto}
+  @media (max-width:560px){.tbl.wide{min-width:540px}}
+  .mini{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chips .seg{white-space:normal;text-align:left;font-size:11.5px;line-height:1.35}
+  .chat{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel2);font-size:13px;line-height:1.55;margin:6px 0}
+  .chat b{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px;font-weight:500}
+  .chat.bot{border-left:3px solid var(--accent)}
+  .chat.src{border-left:3px solid var(--green);background:var(--panel)}
+  .chat.bad{border-left:3px solid var(--red)}
+  .code{font-family:var(--mono);font-size:11.5px;line-height:1.6;border:1px solid var(--line2);border-radius:9px;padding:10px 12px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:anywhere}
+  .code i{font-style:normal;color:var(--dim)} .code b{color:var(--accent);font-weight:600} .code em{font-style:normal;color:var(--amber)}
+  .step{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.45}
+  .step i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);font-family:var(--mono);font-size:10.5px;text-align:center;line-height:18px}
+  .step.on i{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+  .step.badst i{background:var(--red);border-color:var(--red);color:var(--bg)}
+  .step.dim{opacity:.4}
+  .v.yes{color:var(--green)} .v.no{color:var(--red)} .v.idk{color:var(--amber)}
+  .v{font-family:var(--mono);font-size:11px;white-space:nowrap}
+  /* three systems side by side */
+  .sys3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+  @media (max-width:560px){.sys3{grid-template-columns:minmax(0,1fr)}}
+  .sys{border:1px solid var(--line2);border-radius:9px;padding:8px 10px;background:var(--panel2);font-size:12px;line-height:1.45;min-height:92px}
+  .sys b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+  .sys .n{font-family:var(--display);font-size:22px;line-height:1.2;color:var(--text)}
+  .sys.hid .n{color:var(--dim)}
+  .sys.one{border-color:var(--accent);background:var(--accent-soft)}
+  /* trees and lists */
+  .tree{font-family:var(--mono);font-size:11.5px;line-height:1.7;border:1px solid var(--line2);border-radius:9px;padding:10px 12px;background:var(--panel2);overflow-wrap:anywhere}
+  .tree div{padding-left:calc(var(--d,0) * 18px)}
+  .tree i{font-style:normal;color:var(--dim)}
+  .tree b{color:var(--accent);font-weight:600}
+  .tree em{font-style:normal;color:var(--amber)}
+  .qrow{display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:12.5px;line-height:1.45;padding:5px 0;border-bottom:1px solid var(--line)}
+  .qrow .mk{font-family:var(--mono);font-weight:700}
+  .qrow .mk.y{color:var(--green)} .qrow .mk.n{color:var(--red)}
+  .qrow small{display:block;color:var(--dim);font-size:11px}
+  .tog .seg{font-size:11.5px}
+  .tog .seg.off{opacity:.6}
+  /* triples */
+  .tri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;font-family:var(--mono);font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .tri span:nth-child(2){color:var(--accent)}
+  .tri.new{background:color-mix(in srgb,var(--green) 10%,transparent)}
+  .tri.hit{background:color-mix(in srgb,var(--amber) 14%,transparent)}
+  .tri.head span{color:var(--dim);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+  .rec{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.4}
+  .rec .v{text-align:right;white-space:normal}
+  select.osel{font:inherit;font-size:11.5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:7px;padding:4px 6px;max-width:100%}
+  .clu{border:1px solid var(--line2);border-radius:9px;padding:6px 10px;margin:6px 0;background:var(--panel2);font-size:12px;line-height:1.5}
+  .clu.badc{border-color:var(--red)}
+  .clu b{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+  .logl{font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--muted);border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;overflow-wrap:anywhere}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <nav class="topnav" aria-label="Lab navigation">
+      <a class="tn" href="index.html">&larr; guide</a>
+      <a class="tn tn-accent" href="qa.html#lab=ontology">&#9636; related topics</a>
+      <span class="labwrap" id="labsWrap"><button class="tn" id="labsBtn" type="button"
+        aria-expanded="false" aria-haspopup="true">&#8862; all labs</button></span>
+      <span class="tnspace"></span>
+      <a class="tn tn-quiet" href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame &#8599;</a>
+      <button class="tn tn-quiet" id="themeBtn" type="button" title="Toggle light / dark">&#127769; theme</button>
+      <button class="tn tn-quiet" id="findBtn" type="button" title="Find a section on this page">&#8981; find</button>
+    </nav>
+    <div class="eyebrow">the ladder &middot; building blocks &middot; triples &middot; reasoning &middot; at work &middot; with AI</div>
+    <h1>Ontology: <span class="thin">teaching machines what things mean</span></h1>
+    <p class="track" id="trackLine"></p>
+    <p class="sub">Ask three systems in one company &ldquo;how many customers do we have?&rdquo; and you get three different numbers, because each system means something different by &ldquo;customer&rdquo;. An ontology fixes that. It is a shared dictionary plus a rulebook: it names the things a business cares about, says how they connect, and writes down the rules, in a form both people and computers can read. This lab follows Copperleaf, a delivery-and-retail company whose sales, billing and warehouse systems disagree, from that mess to one shared meaning that people, dashboards and AI agents all use. It needs no background: if you have ever sorted a drawer and labelled it, you can run it.</p>
+    <div class="note" style="margin-top:14px"><b>Neighbours.</b> How a language model writes one word at a time, and why it can make things up, is the <a href="llm.html">LLM lab</a>. Checking whether an AI answer is right is the <a href="aieval.html">AI evaluation lab</a>. Building an agent that calls tools is the <a href="adk.html">ADK lab</a>, and what kind of AI does which job is the <a href="ai.html">AI lab</a>.</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-pane="onstart" role="tab">Start here</button>
+    <button class="tab" data-pane="onladder" role="tab">The ladder</button>
+    <button class="tab" data-pane="onblocks" role="tab">Building blocks</button>
+    <button class="tab" data-pane="ontriples" role="tab">Triples and graphs</button>
+    <button class="tab" data-pane="onreason" role="tab">Reasoning</button>
+    <button class="tab" data-pane="onwork" role="tab">Ontology at work</button>
+    <button class="tab" data-pane="onai" role="tab">Ontology meets AI</button>
+    <button class="tab" data-pane="ondesign" role="tab">Design it well</button>
+    <button class="tab" data-pane="onexam" role="tab">Exam angle</button>
+  </div>
+
+  <!-- ================= 1 · START HERE ================= -->
+  <section class="pane on" id="pane-onstart">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">An ontology is a shared dictionary plus a rulebook</h2>
+      <div class="plain-line"><b>In plain English:</b> Copperleaf sells lamps, chairs and fans online and delivers them. Its sales system calls a buyer a <b>client</b>. Its billing system calls them an <b>account</b>. Its warehouse only knows a <b>ship-to</b> address. Each system is right on its own terms, so every report disagrees. An ontology writes down, once, what a customer, an order and a product are, how they connect, and the rules they follow. Every system, dashboard and AI agent then reads from that one meaning.</div>
+      <div class="plain-line" style="margin-top:8px"><b>The picture for the whole lab.</b> A well-labelled kitchen. A <b>glossary</b> is a list of what the jars are called. A <b>taxonomy</b> puts them on shelves: spices here, grains there. An <b>ontology</b> adds the rules: flour goes in bread, bread needs an oven, nothing raw goes next to cooked. A <b>knowledge graph</b> is the actual kitchen today, every jar on every shelf. And a <b>reasoner</b> is the cook who works out what is missing before anyone writes a list.</div>
+      <div class="pill4">
+        <div class="pill"><h4>Name it</h4>From a word list to a tree to rules: what each step lets you answer.<small>The ladder.</small></div>
+        <div class="pill"><h4>Build it</h4>Classes, things, properties, links and rules, and checking data against them.<small>Building blocks, triples.</small></div>
+        <div class="pill"><h4>Reason with it</h4>Work out facts nobody typed in, and catch contradictions.<small>Reasoning.</small></div>
+        <div class="pill"><h4>Use it</h4>One meaning for systems, actions and AI agents, designed to last.<small>At work, with AI, design.</small></div>
+      </div>
+    </div>
+
+    <!-- walk:start -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: three systems, one meaning</h2>
+      <div class="plain-line"><b>In plain English:</b> the board asks how many customers Copperleaf has and gets three answers. This walk follows the fix: agree what a customer is, write it down as an ontology, map each system onto it, match the duplicate records, and see one number that every report, and the new AI help agent, can trust.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Three branches of a family each keep a birthday list. One lists cousins by nickname, one by married name, one by house. Before the big party someone makes one list with one name per person and notes the nicknames beside it. Now the invitations add up.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow Copperleaf from three numbers to one. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>ontology</b> a written, shared description of the things a business cares about, how they connect and the rules they follow, readable by people and computers</span><span class="sp-w"><b>CRM</b> customer relationship management: the sales team&rsquo;s system for people they talk to</span><span class="sp-w"><b>billing system</b> the system that sends invoices and takes payments</span><span class="sp-w"><b>warehouse system</b> the system that picks, packs and ships parcels</span><span class="sp-w"><b>mapping</b> a note saying which column in a system means which thing in the ontology</span><span class="sp-w"><b>record</b> one row about one thing in one system</span><span class="sp-w"><b>duplicate</b> two records that describe the same real thing</span><span class="sp-w"><b>agent</b> an AI program that answers questions and can take actions using tools</span><span class="sp-w"><b>postcode</b> the short code for an area of streets in an address</span></span></div></div>
+      <div class="walk" data-walk="ontology" tabindex="0" aria-label="A step-by-step walkthrough, 9 steps: Copperleaf's three systems give three customer counts, and an agreed ontology, mappings and matching turn them into one number."></div>
+    </div>
+    <!-- walk:end -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: ask three systems the same question</h2>
+      <div class="plain-line"><b>Try this:</b> pick a question the managers ask every week. Open each system&rsquo;s answer in turn and read what that system actually counted. Then press <b>one shared meaning</b> to see the answer once &ldquo;customer&rdquo;, &ldquo;order&rdquo; and &ldquo;late&rdquo; are defined once, for everyone.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Asking three friends how far it is to the station. One counts walking minutes, one counts bus stops, one counts miles. All three are honest and none of the answers can be added together until you agree what &ldquo;far&rdquo; means.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>keep <b>how many customers</b>, press each of the three systems, then <b>one shared meaning</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>CRM</b> customer relationship management: the sales team&rsquo;s system for people they talk to</span><span class="sp-w"><b>client</b> the sales system&rsquo;s word: anyone the sales team ever spoke to</span><span class="sp-w"><b>account</b> the billing system&rsquo;s word: one per way of paying</span><span class="sp-w"><b>ship-to</b> the warehouse&rsquo;s word: one per delivery address</span><span class="sp-w"><b>definition</b> one agreed sentence saying exactly what counts and what does not</span><span class="sp-w"><b>parcel</b> one box sent out; one order can travel as several parcels</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="meOut"></div></div>
+        <div><div id="meCtl"></div><div id="meNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: true, or a myth?</h2>
+      <div class="plain-line"><b>Try this:</b> eight things people say about ontologies. Decide whether each is true or a myth. Most myths come from thinking an ontology is either just a word list or a giant database.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>The rules of a board game against the box of pieces. The rules say what a knight is and how it moves; the pieces are the knights on the board tonight. You need both, and they are not the same thing.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the statement, decide, then read why.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>glossary</b> a list of words, each with a short meaning</span><span class="sp-w"><b>database</b> a store of records, such as every order ever placed</span><span class="sp-w"><b>rule</b> a statement the data must obey, such as &ldquo;every order has exactly one customer&rdquo;</span><span class="sp-w"><b>infer</b> to work out a fact from other facts and rules, without anyone typing it in</span><span class="sp-w"><b>ontology</b> a written, shared description of things, links and rules that people and computers can both read</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="myOut"></div></div>
+        <div><div id="myCtl"></div><div id="myNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2 · THE LADDER ================= -->
+  <section class="pane" id="pane-onladder">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">The ladder: from a word list to a web of facts</h2>
+      <div class="plain-line"><b>In plain English:</b> describing meaning is a ladder, and each rung adds one thing. A <b>glossary</b> lists words. A <b>controlled vocabulary</b> picks one word per thing. A <b>taxonomy</b> arranges them in a tree. A <b>thesaurus</b> adds other names and related ideas. An <b>ontology</b> adds links between kinds of thing and rules about them. A <b>knowledge graph</b> fills the ontology with real things and real links. Climb only as high as your questions need.</div>
+      <div class="tblwrap"><table class="tbl wide"><thead><tr><th>Rung</th><th>What it adds</th><th>A question it can answer</th><th>Everyday example</th></tr></thead><tbody>
+        <tr><td>Glossary</td><td>Words with meanings</td><td>What does &ldquo;ship-to&rdquo; mean?</td><td>The back of a textbook</td></tr>
+        <tr><td>Controlled vocabulary</td><td>One agreed word per thing</td><td>Is &ldquo;client&rdquo; the same as &ldquo;customer&rdquo;?</td><td>A drop-down that only allows set values</td></tr>
+        <tr><td>Taxonomy</td><td>A tree: broader and narrower</td><td>Is a lamp a product?</td><td>A shop&rsquo;s menu: Lighting &gt; Desk lamps</td></tr>
+        <tr><td>Thesaurus</td><td>Other names and related ideas</td><td>What else relates to an order?</td><td>Search that knows sofa means couch</td></tr>
+        <tr><td>Ontology</td><td>Links between kinds, and rules</td><td>Can one order belong to two customers?</td><td>The rules of the game</td></tr>
+        <tr><td>Knowledge graph</td><td>Real things and real links, following the ontology</td><td>Which address did Asha&rsquo;s lamp go to?</td><td>The game in play tonight</td></tr>
+      </tbody></table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: climb the ladder with twelve words</h2>
+      <div class="plain-line"><b>Try this:</b> the same twelve Copperleaf words sit on every rung. Move up one rung at a time and watch how they are arranged, and which of six questions a computer can now answer on its own.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Moving into a new house. First you write a list of what is in the boxes. Then you agree what goes in which room. Then the shelves. Then the rules (&ldquo;knives never in the children&rsquo;s drawer&rdquo;). Then you unpack, and the house itself is the answer to &ldquo;where is the kettle?&rdquo;.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>start on <b>glossary</b>, then press each rung upward and count the green ticks.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>glossary</b> a list of words, each with a short meaning</span><span class="sp-w"><b>controlled vocabulary</b> an agreed list with one preferred word per thing, other words pointing to it</span><span class="sp-w"><b>taxonomy</b> words arranged in a tree, from broad to narrow</span><span class="sp-w"><b>thesaurus</b> a taxonomy plus other names (synonyms) and related ideas</span><span class="sp-w"><b>synonym</b> another word for the same thing</span><span class="sp-w"><b>knowledge graph</b> real things joined by real links, following an ontology</span><span class="sp-w"><b>class</b> a kind of thing, such as Customer or Lamp</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="ldOut"></div></div>
+        <div><div id="ldCtl"></div><div id="ldNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: which rung is this?</h2>
+      <div class="plain-line"><b>Try this:</b> eight things you have probably used. Name the rung each one sits on. The clue is always the same: does it only name things, arrange them, relate them, add rules, or hold the real things themselves?</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Telling a street map, a bus timetable and the bus itself apart. All three are about buses. Only one of them will get you to work.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the example and press the rung it belongs on.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>controlled vocabulary</b> an agreed list with one preferred word per thing</span><span class="sp-w"><b>taxonomy</b> words arranged in a tree, from broad to narrow</span><span class="sp-w"><b>thesaurus</b> a taxonomy plus synonyms and related ideas</span><span class="sp-w"><b>knowledge graph</b> real things joined by real links, following an ontology</span><span class="sp-w"><b>preferred term</b> the one word everyone agrees to use for a thing</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="rgOut"></div></div>
+        <div><div id="rgCtl"></div><div id="rgNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3 · BUILDING BLOCKS ================= -->
+  <section class="pane" id="pane-onblocks">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Building blocks: kinds, things, values, links and rules</h2>
+      <div class="plain-line"><b>In plain English:</b> every ontology is built from five kinds of block. A <b>class</b> is a kind of thing: Customer, Order, Product. An <b>instance</b> is one real thing of that kind: Asha Rao, order 1001. A <b>data property</b> gives a thing a value: an order&rsquo;s promised date. A <b>relationship</b> (engineers say object property) links two things: Asha <i>places</i> order 1001. A <b>rule</b> limits what is allowed: every order has exactly one customer.</div>
+      <div class="tblwrap"><table class="tbl wide"><thead><tr><th>Block</th><th>Plain meaning</th><th>Copperleaf example</th></tr></thead><tbody>
+        <tr><td>Class</td><td>A kind of thing</td><td>Customer, Order, Product, Parcel, Address</td></tr>
+        <tr><td>Subclass</td><td>A narrower kind that inherits everything from the broader one</td><td>Business customer is a kind of Customer</td></tr>
+        <tr><td>Instance</td><td>One real thing of a kind</td><td>Asha Rao; order 1001; parcel P-77</td></tr>
+        <tr><td>Data property</td><td>A value about a thing</td><td>Order: promised date; Product: price</td></tr>
+        <tr><td>Relationship</td><td>A link from one thing to another</td><td>Customer <i>places</i> Order; Order <i>ships as</i> Parcel</td></tr>
+        <tr><td>Domain and range</td><td>What kind may sit at each end of a link</td><td><i>places</i> goes from a Customer (domain) to an Order (range)</td></tr>
+        <tr><td>Cardinality</td><td>How many links are allowed</td><td>An order has exactly one customer; a customer has any number of orders</td></tr>
+        <tr><td>Constraint</td><td>Any other rule the data must obey</td><td>A total is never below zero; a date is a real date</td></tr>
+      </tbody></table></div>
+      <div class="plain-line" style="margin-top:12px"><b>Inheritance.</b> Say once that a Business customer is a kind of Customer, and everything true of every Customer (they place orders, they have an email) is now true of every Business customer too, without being written again.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: build a small ontology, one block at a time</h2>
+      <div class="plain-line"><b>Try this:</b> switch blocks on and off. The panel shows the model you have built and which of six real Copperleaf questions it can now answer. A link needs both of its classes, so switching a class off greys out the links that use it.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A building kit. Bricks alone make a wall. Add a door and windows and you have a room. Each piece you add lets the building do one more job, and some pieces only fit once the pieces they sit on are there.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>empty</b>, then add Customer, Order and <b>places</b> and watch the first question turn green.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>class</b> a kind of thing, such as Customer or Order</span><span class="sp-w"><b>relationship</b> a link from one thing to another, such as places</span><span class="sp-w"><b>data property</b> a value about a thing, such as a date or a price</span><span class="sp-w"><b>subclass</b> a narrower kind that inherits everything from the broader one</span><span class="sp-w"><b>cardinality</b> how many links of one kind are allowed</span><span class="sp-w"><b>competency question</b> a real question the ontology must be able to answer, used to decide what goes in</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="bdOut"></div></div>
+        <div><div id="bdCtl"></div><div id="bdNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the rules catch bad data</h2>
+      <div class="plain-line"><b>Try this:</b> eight order records arrive from the old systems. Six break a rule; two are fine. Switch rules on and see which bad records each one catches. Then switch off <b>understands subclasses</b> and watch a good record get flagged by mistake.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A form that will not let you type letters in the phone box or leave your name empty. Each small check stops one kind of mistake at the door, before anyone has to fix it later.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>switch on <b>exactly one customer</b> only, then add the others one by one.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>constraint</b> a rule the data must obey</span><span class="sp-w"><b>domain</b> the kind of thing allowed at the start of a link</span><span class="sp-w"><b>range</b> the kind of thing (or value) allowed at the end of a link</span><span class="sp-w"><b>cardinality</b> how many links of one kind are allowed</span><span class="sp-w"><b>data type</b> the kind of value allowed, such as a date or a number</span><span class="sp-w"><b>false alarm</b> a good record flagged by mistake</span><span class="sp-w"><b>subclass</b> a narrower kind that inherits everything from the broader one</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="ckOut"></div></div>
+        <div><div id="ckCtl"></div><div id="ckNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: class, instance, link or value?</h2>
+      <div class="plain-line"><b>Try this:</b> ten pieces of Copperleaf&rsquo;s world. Sort each into the block it is. The most common slip in real projects is making a single real thing into a class.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>&ldquo;Dog&rdquo; is a kind; &ldquo;Rex&rdquo; is one dog; &ldquo;owned by&rdquo; links Rex to a person; &ldquo;four years old&rdquo; is a value about Rex. Mixing them up is like giving Rex his own breed.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the item and press the block it is.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>class</b> a kind of thing</span><span class="sp-w"><b>instance</b> one real thing of a kind</span><span class="sp-w"><b>relationship</b> a link from one thing to another</span><span class="sp-w"><b>data property</b> a value about a thing</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="kiOut"></div></div>
+        <div><div id="kiCtl"></div><div id="kiNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 4 · TRIPLES AND GRAPHS ================= -->
+  <section class="pane" id="pane-ontriples">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Triples: every fact is a tiny three-word sentence</h2>
+      <div class="plain-line"><b>In plain English:</b> the commonest way to store an ontology and its facts is as <b>triples</b>: subject, predicate, object. &ldquo;Asha places order 1001.&rdquo; &ldquo;Order 1001 ships as parcel P-77.&rdquo; Each triple is one arrow between two dots, and all the arrows together form a <b>graph</b>. The standard way of writing triples is called <b>RDF</b>, and the standard way of asking them questions is called <b>SPARQL</b>.</div>
+      <div class="plain-line" style="margin-top:8px"><b>Names that never clash.</b> Every thing gets a unique identifier that looks like a web address, called an <b>IRI</b>, for example <span class="mini">copperleaf.example/customer/C-88</span>. Two systems that use the same identifier are talking about the same thing, so their triples simply join together. That is why graphs merge easily where tables do not.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: turn a table row into triples</h2>
+      <div class="plain-line"><b>Try this:</b> one row from the orders table. Tick columns to turn them into triples, and add the type triple that says what kind of thing the row is. Then add a row about the same order from billing and see the facts join onto the same dot instead of making a second copy.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Cutting a spreadsheet row into sticky notes, one fact per note, each with the order number written at the top. Notes from another department with the same order number go straight onto the same pile.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>tick <b>customer</b> and <b>promised</b>, then press <b>add the billing row</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>triple</b> one fact in three parts: subject, predicate, object</span><span class="sp-w"><b>subject</b> the thing the fact is about</span><span class="sp-w"><b>predicate</b> the link or property, the verb of the fact</span><span class="sp-w"><b>object</b> the other thing, or the value, at the end of the fact</span><span class="sp-w"><b>IRI</b> a unique identifier that looks like a web address, so names never clash</span><span class="sp-w"><b>type triple</b> the fact saying which class a thing belongs to</span><span class="sp-w"><b>RDF</b> the standard way of writing facts as triples</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="trOut"></div></div>
+        <div><div id="trCtl"></div><div id="trNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: ask the graph a question by pattern</h2>
+      <div class="plain-line"><b>Try this:</b> a graph question is a pattern of triples with blanks in it, written <b>?c</b> or <b>?o</b>. The computer finds every way to fill the blanks so that every line is a real fact. Pick a question and press <b>match the next line</b> to watch the candidate answers grow and shrink, one line at a time.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A crossword clue with letters already in place. Each new clue you solve rules out words that do not fit. By the last clue only the answers that fit every line are left.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick <b>who had a late parcel</b> and press <b>match the next line</b> three times.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>pattern</b> a triple with one or more blanks to fill</span><span class="sp-w"><b>variable</b> a blank in a pattern, written with a question mark, such as ?c</span><span class="sp-w"><b>match</b> a way of filling the blanks so the line is a real fact</span><span class="sp-w"><b>SPARQL</b> the standard language for asking questions of triples</span><span class="sp-w"><b>join</b> keeping only the matches that agree on a shared blank across two lines</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="qyOut"></div></div>
+        <div><div id="qyCtl"></div><div id="qyNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: two ways to draw a graph</h2>
+      <div class="plain-line"><b>Try this:</b> the same facts stored two ways. <b>RDF</b> keeps everything as triples with shared identifiers and standard rules. A <b>property graph</b> lets you hang details straight on the dots and on the arrows. Pick a fact and a style and count the pieces it takes.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Writing a family tree on index cards, one fact per card, against drawing it on a whiteboard with notes written along the lines (&ldquo;married 1998&rdquo;). The cards are easy to share and check; the whiteboard is quicker to read.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick <b>details on the link</b> and switch between the two styles.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>RDF</b> the standard way of writing facts as triples with web-style identifiers</span><span class="sp-w"><b>property graph</b> a graph where dots and arrows can each carry their own details</span><span class="sp-w"><b>node</b> a dot in a graph: one thing</span><span class="sp-w"><b>edge</b> an arrow in a graph: one link</span><span class="sp-w"><b>reification</b> turning a link into a thing of its own so you can say more about it</span><span class="sp-w"><b>triple</b> one fact in three parts: subject, predicate, object</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="pgOut"></div></div>
+        <div><div id="pgCtl"></div><div id="pgNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5 · REASONING ================= -->
+  <section class="pane" id="pane-onreason">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Reasoning: facts nobody typed in</h2>
+      <div class="plain-line"><b>In plain English:</b> because an ontology writes its rules down, a program called a <b>reasoner</b> can follow them and work out new facts. If a Business customer is a kind of Customer, and Lina is a Business customer, then Lina is a Customer: nobody had to type that. The standard rule language for this is <b>OWL</b>, the Web Ontology Language. It builds on RDF and adds words for subclasses, opposites, &ldquo;cannot be both&rdquo; and &ldquo;exactly one&rdquo;.</div>
+      <div class="tblwrap"><table class="tbl wide"><thead><tr><th>Kind of rule</th><th>Plain meaning</th><th>What it works out</th></tr></thead><tbody>
+        <tr><td>Subclass</td><td>Every member of the narrow kind is a member of the broad kind</td><td>Lina is a Business customer, so Lina is a Customer</td></tr>
+        <tr><td>Transitive</td><td>A link that chains: if A to B and B to C, then A to C</td><td>Shelf 4 is part of the Leeds hub, which is part of the North region, so shelf 4 is part of the North region</td></tr>
+        <tr><td>Inverse</td><td>A link read backwards has its own name</td><td>Asha places order 1001, so order 1001 is placed by Asha</td></tr>
+        <tr><td>Symmetric</td><td>A link that runs both ways</td><td>Asha shares an address with Ben, so Ben shares one with Asha</td></tr>
+        <tr><td>Disjoint</td><td>Two kinds that can never overlap</td><td>Nothing is both a Parcel and a Customer</td></tr>
+      </tbody></table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: run the reasoner, one round at a time</h2>
+      <div class="plain-line"><b>Try this:</b> eight stated facts and four kinds of rule. Press <b>apply one round</b> and the reasoner adds every fact the rules allow, in green, with the rule that gave it. Keep going until nothing new appears. Then switch a rule off and start again: the facts that depended on it never arrive.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A detective&rsquo;s notebook. The butler was in the kitchen; the kitchen is in the east wing; so the butler was in the east wing. Each new line comes from two old ones and a rule, and some conclusions need two rounds of thinking.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>press <b>apply one round</b> until it says nothing new, then switch <b>transitive</b> off and press <b>start again</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>reasoner</b> a program that follows an ontology&rsquo;s rules to work out new facts and spot contradictions</span><span class="sp-w"><b>stated fact</b> a fact someone typed in or loaded</span><span class="sp-w"><b>inferred fact</b> a fact the reasoner worked out</span><span class="sp-w"><b>transitive</b> a link that chains from A to B to C</span><span class="sp-w"><b>inverse</b> the same link read backwards, with its own name</span><span class="sp-w"><b>symmetric</b> a link that runs both ways</span><span class="sp-w"><b>round</b> one pass applying every rule to every fact</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="rsOut"></div></div>
+        <div><div id="rsCtl"></div><div id="rsNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: &ldquo;no&rdquo; or &ldquo;not known&rdquo;?</h2>
+      <div class="plain-line"><b>Try this:</b> five questions about what Copperleaf has recorded. A database assumes that anything not recorded is false: the <b>closed world</b>. An ontology assumes it is simply not known: the <b>open world</b>. Switch between them, then add the rules, and see which answers change.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A train timetable against a guest list you were handed by a stranger. If a train is not in the timetable, there is no train. If a name is not on the stranger&rsquo;s list, you cannot say that person is not coming: the list may just be incomplete.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the answers in the <b>closed world</b>, switch to the <b>open world</b>, then switch on <b>add the rules</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>closed world</b> the assumption that whatever is not recorded is false, as in most databases</span><span class="sp-w"><b>open world</b> the assumption that whatever is not recorded is simply not known, as in OWL ontologies</span><span class="sp-w"><b>disjoint</b> two kinds that can never overlap</span><span class="sp-w"><b>cardinality</b> how many links of one kind are allowed</span><span class="sp-w"><b>not known</b> neither proved true nor proved false</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="owOut"></div></div>
+        <div><div id="owCtl"></div><div id="owNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: catch a contradiction</h2>
+      <div class="plain-line"><b>Try this:</b> four rules are in place. Add new facts one at a time and the reasoner checks the whole set after each one. Some facts clash with a rule; one surprising fact makes the reasoner decide two names are the same customer instead of complaining.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A seating plan with rules: these two cannot sit together, every table seats exactly eight. Each name you add is checked against every rule, and the plan tells you the moment it no longer works.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>add <b>Lina is a person customer</b>, read the clash, remove it, then add the two <b>order 1002 is placed by</b> facts.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>consistent</b> no rule is broken anywhere in the facts</span><span class="sp-w"><b>contradiction</b> two facts or a fact and a rule that cannot both be true</span><span class="sp-w"><b>disjoint</b> two kinds that can never overlap</span><span class="sp-w"><b>same as</b> the reasoner&rsquo;s conclusion that two names point to one thing</span><span class="sp-w"><b>unique name assumption</b> treating different names as different things, which OWL does not do unless told</span><span class="sp-w"><b>reasoner</b> a program that follows the rules to work out facts and spot clashes</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="cnOut"></div></div>
+        <div><div id="cnCtl"></div><div id="cnNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 6 · ONTOLOGY AT WORK ================= -->
+  <section class="pane" id="pane-onwork">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Ontology at work: objects, links and actions</h2>
+      <div class="plain-line"><b>In plain English:</b> in a business, an ontology is often used as a layer that sits over every system. Each kind of thing becomes an <b>object type</b> (Customer, Order, Parcel). The links between them become <b>link types</b>. And the changes people are allowed to make become <b>actions</b> (refund an order, change an address), each with its own permissions and its own record in a log. Dashboards, apps and AI agents all read and write through this one layer instead of each system on its own.</div>
+      <div class="plain-line" style="margin-top:8px"><b>Where you meet it.</b> Data platforms build their products around this idea. Palantir Foundry calls it the Ontology: object types, link types and action types mapped onto a company&rsquo;s data. Semantic layers in analytics tools do a lighter version for metrics, so &ldquo;revenue&rdquo; means one thing in every chart. Knowledge-graph databases store the objects and links directly. The words differ; the idea is the same: one agreed model of the business, mapped onto the messy systems underneath.</div>
+      <div class="tblwrap"><table class="tbl wide"><thead><tr><th>Step</th><th>What happens</th><th>What goes wrong if skipped</th></tr></thead><tbody>
+        <tr><td>Agree the model</td><td>Object types, links and definitions, from real questions</td><td>Each team builds its own, and the three numbers come back</td></tr>
+        <tr><td>Map the sources</td><td>Each system&rsquo;s columns are pointed at properties of the objects</td><td>Wrong columns land in the wrong place (a gift recipient becomes the customer)</td></tr>
+        <tr><td>Resolve entities</td><td>Records that describe the same real thing are matched into one object</td><td>One customer counted three times, or two strangers merged into one</td></tr>
+        <tr><td>Define actions</td><td>Allowed changes, who may make them, what they check, what they write</td><td>People and agents edit raw tables with no checks and no trail</td></tr>
+        <tr><td>Govern</td><td>Owners, versions, reviews and a change log for the model itself</td><td>The model drifts away from the business and nobody trusts it</td></tr>
+      </tbody></table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: map the columns onto the Customer object</h2>
+      <div class="plain-line"><b>Try this:</b> eight columns from the three systems. For each, choose where it belongs on the Customer object, or leave it out. Press <b>check the mapping</b> to see the Customer it builds. Two columns are traps that look like they belong and do not.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Moving three old address books into one phone. The column called &ldquo;Name&rdquo; in one book is a company in another. Copying blindly fills your phone with wrong contacts.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>choose a target for each column, then press <b>check the mapping</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>mapping</b> a note saying which column in a system means which property in the ontology</span><span class="sp-w"><b>object type</b> a kind of thing in the business layer, such as Customer</span><span class="sp-w"><b>source key</b> a system&rsquo;s own ID for a record, kept so you can trace back to it</span><span class="sp-w"><b>recipient</b> the person a parcel is addressed to, who may not be the buyer</span><span class="sp-w"><b>sensitive data</b> details such as payment cards that should only be copied where truly needed</span><span class="sp-w"><b>property</b> one value an object carries, such as an email</span><span class="sp-w"><b>postcode</b> the short code for an area of streets in an address</span><span class="sp-w"><b>LS1</b> the first half of a Leeds postcode, naming the area</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mpOut"></div></div>
+        <div><div id="mpCtl"></div><div id="mpNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: six records, how many customers?</h2>
+      <div class="plain-line"><b>Try this:</b> six records from three systems describe three real people. Switch matching rules on and off. A record joins a group when any rule you switched on says it matches. Watch for two mistakes: one person split into several groups, and two different people merged into one.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Sorting a stack of post at a shared house. &ldquo;A. Rao&rdquo; and &ldquo;Asha Rao&rdquo; at the same flat are probably one person. Two letters to the same flat are not proof they are for the same person: three people live there.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>switch on <b>same name</b> and <b>same postcode</b> and count the mistakes, then use <b>same email</b> and <b>same phone</b> instead.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>entity resolution</b> deciding which records describe the same real thing, and joining them into one</span><span class="sp-w"><b>matching rule</b> a test that says two records are probably the same, such as the same email</span><span class="sp-w"><b>false merge</b> two different real people joined into one by mistake</span><span class="sp-w"><b>missed match</b> one real person left as two separate records</span><span class="sp-w"><b>postcode</b> the short code for an area of streets in an address</span><span class="sp-w"><b>LS1</b> the first half of a Leeds postcode, naming the area</span><span class="sp-w"><b>record</b> one row about one thing in one system</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="erOut"></div></div>
+        <div><div id="erCtl"></div><div id="erNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: actions with permissions and a log</h2>
+      <div class="plain-line"><b>Try this:</b> pick who is acting and what they want to do to order 1001. The action checks the rules before it changes anything, then writes a line to the log either way. Try the AI help agent too: it gets exactly the same checks as a person, no more.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A bank counter. A teller can pay out small sums, a manager signs off large ones, and every transaction, approved or refused, goes in the day book with a name and a time.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick <b>support agent</b> and <b>refund &pound;49</b>, then switch to <b>refund &pound;180</b>, then try the <b>AI help agent</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>action</b> an allowed change to objects, with its own checks, defined in the ontology</span><span class="sp-w"><b>permission</b> who is allowed to run an action</span><span class="sp-w"><b>log</b> a record of every action tried: who, what, when and the result</span><span class="sp-w"><b>write-back</b> an action&rsquo;s change being saved to the system underneath</span><span class="sp-w"><b>limit</b> the largest amount a role may approve on its own</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="acOut"></div></div>
+        <div><div id="acCtl"></div><div id="acNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7 · ONTOLOGY MEETS AI ================= -->
+  <section class="pane" id="pane-onai">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Ontology meets AI: meaning that a model can lean on</h2>
+      <div class="plain-line"><b>In plain English:</b> a language model writes fluent answers but has no idea what Copperleaf means by &ldquo;customer&rdquo; or &ldquo;late&rdquo;, and it cannot see Copperleaf&rsquo;s data. Left alone it guesses, and the guesses read just as well as facts. An ontology gives it three things: the <b>definitions</b> to answer with, a <b>graph</b> to look facts up in by following links, and <b>actions</b> it is allowed to take, with checks. That is called <b>grounding</b>: the answer comes from the company&rsquo;s own facts.</div>
+      <div class="tblwrap"><table class="tbl wide"><thead><tr><th>How the AI finds facts</th><th>How it works</th><th>Good at</th><th>Weak at</th></tr></thead><tbody>
+        <tr><td>Model alone</td><td>Answers from what it learned in training</td><td>General knowledge, wording</td><td>Anything about your company; it guesses</td></tr>
+        <tr><td>Chunk search (RAG)</td><td>Finds paragraphs that look similar to the question and reads them</td><td>Questions answered in one document</td><td>Counting, joining facts across documents, definitions spread around</td></tr>
+        <tr><td>Graph search (GraphRAG)</td><td>Follows links in the knowledge graph from the things the question names</td><td>Multi-step questions, exact counts, &ldquo;who is linked to what&rdquo;</td><td>Facts nobody has put in the graph yet</td></tr>
+        <tr><td>Ontology tools</td><td>The agent calls typed tools: find object, follow link, run action</td><td>Doing things safely, with permissions and a log</td><td>Needs the actions designed first</td></tr>
+      </tbody></table></div>
+    </div>
+
+    <!-- walk:start ontology-ask -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: one question, answered through the graph</h2>
+      <div class="plain-line"><b>In plain English:</b> a manager asks the AI agent which business customers had a late parcel in March and what it cost. This walk follows the question through the ontology: naming the things in it, following the links in the graph, applying the agreed meaning of &ldquo;late&rdquo;, and answering with the evidence attached.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A good librarian asked a hard question. They do not guess. They look up which catalogue the question belongs to, follow the cross-references shelf by shelf, and hand you the answer with the books it came from.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to follow the question from the manager to the answer. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>agent</b> an AI program that answers questions and can take actions using tools</span><span class="sp-w"><b>knowledge graph</b> real things joined by real links, following an ontology</span><span class="sp-w"><b>tool</b> a function the agent may call, such as find a customer</span><span class="sp-w"><b>typed tool</b> a tool that only accepts the right kind of thing, such as a Customer, never a bare name</span><span class="sp-w"><b>grounding</b> making the answer come from the company&rsquo;s own facts, not the model&rsquo;s guesses</span><span class="sp-w"><b>evidence</b> the facts and links an answer was built from, shown with it</span><span class="sp-w"><b>made up</b> stated by the model although no fact supports it; engineers call it a hallucination</span></span></div></div>
+      <div class="walk" data-walk="ontology-ask" tabindex="0" aria-label="A step-by-step walkthrough, 8 steps: a manager's question is answered by an AI agent through the ontology and the knowledge graph, with evidence."></div>
+    </div>
+    <!-- walk:end ontology-ask -->
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: model alone, chunk search or the graph?</h2>
+      <div class="plain-line"><b>Try this:</b> four questions a manager types into the help agent. For each, switch between three ways the agent can find its facts and read the answer it gives. Count how often each way is right, partly right or made up.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Three ways to answer &ldquo;how many of our cousins live abroad?&rdquo;: guess from memory, flick through old letters for anything that mentions abroad, or go down the family tree one cousin at a time. Only the tree gives a count you can check.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>keep the first question, press each of the three ways, then move to the next question.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>RAG</b> retrieval-augmented generation: finding text that looks relevant and giving it to the model to answer from</span><span class="sp-w"><b>chunk</b> a short piece of a document, a paragraph or so, stored for search</span><span class="sp-w"><b>GraphRAG</b> finding facts by following links in a knowledge graph and giving them to the model</span><span class="sp-w"><b>grounding</b> making the answer come from the company&rsquo;s own facts</span><span class="sp-w"><b>made up</b> stated by the model although no fact supports it</span><span class="sp-w"><b>evidence path</b> the chain of links the answer was found along</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="grOut"></div></div>
+        <div><div id="grCtl"></div><div id="grNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: an agent with raw tables, or with ontology tools</h2>
+      <div class="plain-line"><b>Try this:</b> the task is &ldquo;refund every late parcel for Asha Rao&rdquo;. Step through what the agent does with free access to the database tables, then with ontology tools: find the customer, follow the links, run the refund action. Count the wrong refunds.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Giving a new helper the keys to the stockroom against giving them a counter with labelled forms. With the keys they can do anything, including the wrong thing. With the forms they can only do what the forms allow, and every form is filed.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>keep <b>raw tables</b> and press <b>next step</b> until it finishes, then switch to <b>ontology tools</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>agent</b> an AI program that answers questions and can take actions using tools</span><span class="sp-w"><b>SQL</b> the usual language for asking a database for rows</span><span class="sp-w"><b>tool</b> a function the agent may call</span><span class="sp-w"><b>typed tool</b> a tool that only accepts the right kind of thing, such as a Customer, never a bare name</span><span class="sp-w"><b>action</b> an allowed change, with its own checks and log</span><span class="sp-w"><b>log</b> a record of every action tried: who, what, when and the result</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="agOut"></div></div>
+        <div><div id="agCtl"></div><div id="agNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: review an AI-drafted ontology</h2>
+      <div class="plain-line"><b>Try this:</b> a language model read Copperleaf&rsquo;s documents and drafted ten pieces of an ontology. It is fast and mostly sensible, and some of it is wrong in the ways people get it wrong. Accept or reject each piece, as the human reviewer.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A new assistant drafts the seating plan from the guest emails in ten minutes. It saves you an evening. You still read it before printing, because they seated the ex-partners together.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the drafted piece and press <b>accept</b> or <b>reject</b>.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>draft</b> a first version for a person to review</span><span class="sp-w"><b>class</b> a kind of thing</span><span class="sp-w"><b>instance</b> one real thing of a kind</span><span class="sp-w"><b>is a kind of</b> the subclass link: every member of one kind belongs to the other</span><span class="sp-w"><b>synonym</b> another word for the same thing</span><span class="sp-w"><b>reviewer</b> the person who decides what goes into the ontology</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="lmOut"></div></div>
+        <div><div id="lmCtl"></div><div id="lmNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 8 · DESIGN IT WELL ================= -->
+  <section class="pane" id="pane-ondesign">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Design it well: start from questions, reuse, and keep it alive</h2>
+      <div class="plain-line"><b>In plain English:</b> the commonest failure is not a wrong ontology but a huge one that nobody finishes. Start from <b>competency questions</b>: the real questions the business must be able to answer. Put in only what those questions need. <b>Reuse</b> a public standard where one fits instead of inventing your own words. Then treat the ontology like software: an owner, versions, reviews and a log of changes.</div>
+      <div class="tblwrap"><table class="tbl wide"><thead><tr><th>Standard</th><th>What it describes</th><th>Reach for it when</th></tr></thead><tbody>
+        <tr><td>schema.org</td><td>Everyday things on the web: products, organisations, people, events, offers</td><td>Your product pages should be understood by search engines</td></tr>
+        <tr><td>FIBO</td><td>Finance: legal entities, loans, securities, ownership</td><td>Banks and insurers need one meaning for regulators and partners</td></tr>
+        <tr><td>SNOMED CT</td><td>Medicine: conditions, procedures, body parts, findings</td><td>Health records must mean the same thing in every hospital</td></tr>
+        <tr><td>Dublin Core</td><td>Documents and media: title, creator, date, subject</td><td>Describing files, reports and library items</td></tr>
+        <tr><td>Your own</td><td>What is special to you: what &ldquo;late&rdquo; means at Copperleaf</td><td>No standard says it; link your terms to a standard where one is close</td></tr>
+      </tbody></table></div>
+      <div class="plain-line" style="margin-top:12px"><b>Keep it alive.</b> <b>Name</b> classes in the singular with one agreed style (Customer, not customers or CUST). <b>Version</b> every change and say what changed, so systems built on version 3 do not break when version 4 arrives. Give every part an <b>owner</b> who approves changes. <b>Never delete a term silently</b>: mark it as retired and point to its replacement.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: let the questions decide the size</h2>
+      <div class="plain-line"><b>Try this:</b> tick the questions Copperleaf needs answered this quarter. The panel adds only the classes, links and values those questions need, with a rough build time. Then press <b>model everything</b> to see the alternative.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Packing for a trip. Pack for the weather and the plans you have, and the bag closes. Pack for every trip you might ever take, and you never leave the house.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>tick the first two questions, then add the rest one at a time and watch the parts list grow.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>competency question</b> a real question the ontology must answer, used to decide what goes in</span><span class="sp-w"><b>scope</b> what is in and what is deliberately left out</span><span class="sp-w"><b>class</b> a kind of thing</span><span class="sp-w"><b>relationship</b> a link from one thing to another</span><span class="sp-w"><b>data property</b> a value about a thing</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="cqOut"></div></div>
+        <div><div id="cqCtl"></div><div id="cqNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: spot the modelling mistake</h2>
+      <div class="plain-line"><b>Try this:</b> ten pieces from draft ontologies. Name the mistake in each, or say there is none. Four mistakes cover most of what goes wrong in practice.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Proofreading a recipe. &ldquo;An egg is a kind of cake&rdquo; mixes up an ingredient with a dish. Listing &ldquo;flour&rdquo; and &ldquo;plain flour&rdquo; as two items buys the same thing twice. Three pages on the history of ovens belongs in another book.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the piece and press the mistake it makes.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>is-a</b> the kind-of link: every member of one class belongs to another</span><span class="sp-w"><b>part-of</b> the piece-of link: a wheel is part of a bicycle, not a kind of bicycle</span><span class="sp-w"><b>class</b> a kind of thing</span><span class="sp-w"><b>instance</b> one real thing of a kind</span><span class="sp-w"><b>duplicate</b> two terms that mean the same thing</span><span class="sp-w"><b>scope</b> what is in and what is deliberately left out</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="mkOut"></div></div>
+        <div><div id="mkCtl"></div><div id="mkNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">Try it: which standard would you reuse?</h2>
+      <div class="plain-line"><b>Try this:</b> eight projects. Pick the public standard each one should start from, or decide it needs its own words. Reusing a standard means partners, tools and search engines already understand you.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Plugs and sockets. You could design your own plug, and nothing in any shop would fit it. Use the standard one and every lamp works; add your own only where nothing standard exists.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>read the project and press the standard to start from.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>schema.org</b> a shared vocabulary for everyday things on web pages, read by search engines</span><span class="sp-w"><b>FIBO</b> the Financial Industry Business Ontology, a standard for finance</span><span class="sp-w"><b>SNOMED CT</b> a standard set of clinical terms for health records</span><span class="sp-w"><b>Dublin Core</b> a small standard for describing documents and media</span><span class="sp-w"><b>reuse</b> starting from an existing standard instead of inventing new words</span></span></div></div>
+      <div class="sim-layout">
+        <div><div id="stOut"></div></div>
+        <div><div id="stCtl"></div><div id="stNote" class="cidr-out" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 9 · EXAM ANGLE ================= -->
+  <section class="pane" id="pane-onexam">
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Try it: the scenario drill</h2>
+      <div class="plain-line"><b>Try this:</b> the questions below, shuffled, with the wrong answers taken from other questions on this page so they are plausible by construction.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>Flashcards: a question on one side, the answer on the other, and the wrong choices borrowed from neighbouring cards. The list underneath is the revision guide. Read it after the drill, not before, or you only recognise the answers instead of producing them.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>pick an answer to the first scenario, then press <b>next scenario</b>, before reading the list below.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>scenario</b> a short situation with one best answer</span><span class="sp-w"><b>distractor</b> a wrong choice borrowed from another question</span><span class="sp-w"><b>ontology</b> a shared description of things, links and rules that people and computers can both read</span></span></div></div>
+      <div id="drillHost"></div>
+    </div>
+    <div class="card">
+      <h2 class="sec">When someone asks&hellip; the short answer</h2>
+      <div class="plain-line"><b>In plain English:</b> each line is a question as a colleague, a client or a panel would put it, then the answer that shows you understand it.</div>
+      <div class="exam-line"><b>&ldquo;What is an ontology, in one sentence?&rdquo;</b> &rarr; A shared, written description of the things a business cares about, how they connect and the rules they follow, readable by people and computers. It is a dictionary plus a rulebook, not a database.</div>
+      <div class="exam-line"><b>&ldquo;Taxonomy or ontology?&rdquo;</b> &rarr; A taxonomy is a tree of kinds, broad to narrow. An ontology adds links between kinds (a customer places an order) and rules about them (exactly one customer per order), so a computer can check data and work out new facts.</div>
+      <div class="exam-line"><b>&ldquo;Ontology or knowledge graph?&rdquo;</b> &rarr; The ontology is the model: the kinds, links and rules. The knowledge graph is the real things and links that follow it. The rules of chess against tonight&rsquo;s game.</div>
+      <div class="exam-line"><b>&ldquo;Why do our three systems give three customer counts?&rdquo;</b> &rarr; Each counts a different thing under the same word: clients spoken to, billing accounts, delivery addresses. Agree one definition, map every system onto it and match duplicate records, and the count is one number.</div>
+      <div class="exam-line"><b>&ldquo;What is a class, and what is an instance?&rdquo;</b> &rarr; A class is a kind of thing, such as Customer. An instance is one real thing of that kind, such as Asha Rao. Making a single real thing into a class is the commonest modelling slip.</div>
+      <div class="exam-line"><b>&ldquo;Data property or object property?&rdquo;</b> &rarr; A data property gives a thing a value, such as a promised date. An object property is a relationship linking two things, such as a customer places an order.</div>
+      <div class="exam-line"><b>&ldquo;What are domain and range?&rdquo;</b> &rarr; What kind of thing may sit at each end of a link. The link places has a Customer as its domain and an Order as its range, so a parcel cannot place an order.</div>
+      <div class="exam-line"><b>&ldquo;What is a triple?&rdquo;</b> &rarr; One fact in three parts: subject, predicate, object, such as Asha places order 1001. RDF writes facts as triples, and all the triples together form a graph.</div>
+      <div class="exam-line"><b>&ldquo;Why do graphs merge more easily than tables?&rdquo;</b> &rarr; Every thing has a unique identifier (an IRI), so facts from two systems about the same identifier simply join onto the same dot. Tables need matching columns, keys and joins designed in advance.</div>
+      <div class="exam-line"><b>&ldquo;What is SPARQL?&rdquo;</b> &rarr; The standard language for asking questions of triples. A question is a pattern of triples with blanks, and the answer is every way of filling the blanks so that every line is a real fact.</div>
+      <div class="exam-line"><b>&ldquo;RDF or a property graph?&rdquo;</b> &rarr; RDF suits shared meaning, standards and reasoning across organisations; a property graph suits fast traversal with details hung directly on links. Saying more about a link takes extra pieces in RDF.</div>
+      <div class="exam-line"><b>&ldquo;What does a reasoner do?&rdquo;</b> &rarr; It follows the ontology&rsquo;s rules to work out facts nobody typed in, such as a business customer also being a customer, and it flags contradictions, such as something being both a parcel and a customer.</div>
+      <div class="exam-line"><b>&ldquo;What is OWL?&rdquo;</b> &rarr; The Web Ontology Language: the standard for writing ontology rules on top of RDF, with words for subclasses, inverse and transitive links, kinds that cannot overlap and exact counts.</div>
+      <div class="exam-line"><b>&ldquo;Open world or closed world?&rdquo;</b> &rarr; A database usually assumes anything not recorded is false (closed world). An OWL ontology assumes it is only not known (open world). The same missing fact gives &ldquo;no&rdquo; in one and &ldquo;not known&rdquo; in the other.</div>
+      <div class="exam-line"><b>&ldquo;Two names for one order&rsquo;s customer, and the reasoner did not complain. Why?&rdquo;</b> &rarr; OWL does not assume different names mean different things. With exactly one customer per order, it concludes the two names are the same customer, unless you state that they are different.</div>
+      <div class="exam-line"><b>&ldquo;What is entity resolution?&rdquo;</b> &rarr; Deciding which records describe the same real thing and joining them into one object. Match on strong signals such as email or phone; a shared name or address alone merges strangers.</div>
+      <div class="exam-line"><b>&ldquo;What is an action in a business ontology?&rdquo;</b> &rarr; A defined, allowed change to objects, such as refund an order, with its own permissions, checks and a log entry. People, apps and AI agents all change data through actions, not raw tables.</div>
+      <div class="exam-line"><b>&ldquo;How does an ontology stop an AI agent making things up?&rdquo;</b> &rarr; It grounds the agent: definitions to answer with, a graph to look facts up in, and typed tools and actions it may use. Answers come with the facts and links they were built from.</div>
+      <div class="exam-line"><b>&ldquo;GraphRAG or ordinary RAG?&rdquo;</b> &rarr; Ordinary RAG finds similar-looking paragraphs, which suits questions answered in one document. GraphRAG follows links in a knowledge graph, which suits counting and multi-step questions that join facts.</div>
+      <div class="exam-line"><b>&ldquo;Can a language model write our ontology?&rdquo;</b> &rarr; It can draft one fast from documents, and a person must review it: models confuse instances with classes, parts with kinds, add duplicates and invent links that sound plausible.</div>
+      <div class="exam-line"><b>&ldquo;Where do we start building one?&rdquo;</b> &rarr; With competency questions: the real questions the business must answer. Model only what they need, reuse a public standard where one fits, and grow it question by question.</div>
+      <div class="exam-line"><b>&ldquo;How do we keep it from going stale?&rdquo;</b> &rarr; Treat it like software: owners for each part, versions with change notes, reviews before changes, and terms retired with a pointer to their replacement, never silently deleted.</div>
+      <div class="plain-line" style="margin-top:10px"><b>Words in these lines.</b> <b>Ontology</b>: the shared model of things, links and rules. <b>Taxonomy</b>: a tree of kinds. <b>Knowledge graph</b>: real things and links following the ontology. <b>Class</b>: a kind. <b>Instance</b>: one real thing. <b>Triple</b>: subject, predicate, object. <b>RDF</b>: facts as triples. <b>IRI</b>: a unique, web-style identifier. <b>SPARQL</b>: the question language for triples. <b>OWL</b>: the rule language for ontologies. <b>Reasoner</b>: the program that follows the rules. <b>Entity resolution</b>: matching records to one real thing. <b>GraphRAG</b>: answering from facts found by following links.</div>
+    </div>
+  </section>
+
+  <footer class="lab-foot">
+    Built by <a href="https://prasannabrabourame.github.io/PrasannaBrabourame/" target="_blank" rel="noopener">Prasanna Brabourame</a>
+    &middot; <a href="index.html">learning guide</a> &middot; <a href="cheatsheet.html">cheatsheet</a> &middot; <a href="llm.html">LLM lab</a> &middot; <a href="aieval.html">AI evaluation lab</a> &middot; <a href="models.html">model atlas</a>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('pane-'+t.dataset.pane).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(arr,rnd)=>{const b=arr.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const keeper=t=>'<div class="simnote" style="margin-top:10px"><b>The keeper.</b> '+t+'</div>';
+const segs=(opts,cur,cls)=>'<div class="segmented'+(cls?' '+cls:'')+'">'+opts.map(o=>'<button class="seg'+(o.k===cur?' on':'')+'" data-k="'+o.k+'">'+o.label+(o.desc?'<small>'+esc(o.desc)+'</small>':'')+'</button>').join('')+'</div>';
+const togs=(opts,on)=>'<div class="segmented tog">'+opts.map(o=>'<button class="seg'+(on[o.k]?' on':' off')+'" data-k="'+o.k+'" aria-pressed="'+(!!on[o.k])+'">'+o.label+'</button>').join('')+'</div>';
+
+/* ---------- a reusable sorter: one item at a time, pick an option, read why ---------- */
+function sorter(cfg){
+  const out=$(cfg.out), ctl=$(cfg.ctl), note=$(cfg.note); if(!out) return;
+  const rnd=mulberry32(cfg.seed||11); const Q=shuffle(cfg.items,rnd);
+  let cur=0,score=0,hist=[];
+  const labelOf=(it,k)=>((it.opts||cfg.options).find(o=>o.k===k)||{label:k}).label;
+  (window.PRINT=window.PRINT||{})[cfg.out]=()=>'<table class="tbl"><thead><tr><th>'+(cfg.unit?cfg.unit.charAt(0)+cfg.unit.slice(1).toLowerCase():'Item')+'</th><th>Answer</th><th>Why</th></tr></thead><tbody>'
+    +cfg.items.map(it=>'<tr><td>'+esc(it.s)+'</td><td>'+esc(it.ok.map(k=>labelOf(it,k)).join(' or '))+'</td><td>'+esc(it.why)+'</td></tr>').join('')+'</tbody></table>';
+  function render(){
+    if(cur>=Q.length){
+      out.innerHTML='<div class="ok"><b>'+score+' of '+Q.length+' on the first try.</b> '+cfg.done+'</div><div style="margin-top:10px">'+Q.map((q,i)=>'<div class="rv"><span style="color:'+(hist[i]?'var(--green)':'var(--red)')+'">'+(hist[i]?'&#10003;':'&#10007;')+'</span><span>'+esc(q.s)+' <i>'+esc(q.ok.map(k=>labelOf(q,k)).join(' or '))+'</i></span></div>').join('')+'</div>';
+      ctl.innerHTML='<button class="seg" id="'+cfg.out+'Again" style="width:100%;font-size:12px">&#9654; shuffle and go again</button>';
+      $(cfg.out+'Again').onclick=()=>{cur=0;score=0;hist=[];note.innerHTML='';render();};
+      note.innerHTML='<div class="simnote"><b>The keeper.</b> '+cfg.keeper+'</div>'; return;
+    }
+    const it=Q[cur], opts=it.opts||cfg.options;
+    out.innerHTML='<div class="lbl" style="margin-bottom:6px">'+(cfg.unit||'ITEM')+' '+(cur+1)+' OF '+Q.length+'</div><div class="stmt">'+esc(it.s)+'</div><div class="mini" style="margin-top:8px">'+score+' right so far</div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">'+cfg.prompt+'</div><div class="segmented col">'+opts.map(o=>'<button class="seg" data-k="'+o.k+'">'+esc(o.label)+(o.desc?'<small>'+esc(o.desc)+'</small>':'')+'</button>').join('')+'</div>';
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{ const ok=it.ok.includes(b.dataset.k); if(ok) score++; hist.push(ok);
+      const names=it.ok.map(k=>labelOf(it,k)).join(' or ');
+      note.innerHTML=(ok?'<div class="ok"><b>Yes: '+esc(names)+'.</b> ':'<div class="lzbad"><b>Not that. It is '+esc(names)+'.</b> ')+esc(it.why)+'</div>'; cur++; render(); });
+  }
+  render();
+}
+
+/* ================= 1 · START HERE ================= */
+/* --- three systems, one question --- */
+(function(){
+  const out=$('meOut'), ctl=$('meCtl'), note=$('meNote'); if(!out) return;
+  const SYS=[{k:'crm',name:'Sales (CRM)'},{k:'bill',name:'Billing'},{k:'wh',name:'Warehouse'}];
+  const Q=[
+    {k:'cust',label:'How many customers do we have?',
+     a:{crm:['1,240','clients: everyone the sales team has ever spoken to, including 160 who never bought'],
+        bill:['1,410','accounts: one per way of paying, so a person who pays by card and by company invoice counts twice'],
+        wh:['1,980','ship-to addresses: one per address, so every gift sent to a friend adds a new one']},
+     one:['1,180','Customer: a person or business that has placed at least one paid order, counted once after matching records across all three systems. That is the 1,080 buyers the sales team knows, plus 100 who only ever bought online.']},
+    {k:'asha',label:'How many orders did Asha Rao place in March?',
+     a:{crm:['2','deals: the sales team only logs orders they helped with, and Asha placed one order on the website alone'],
+        bill:['4','invoices: three orders plus one credit note for a refund, and a credit note looks like an invoice'],
+        wh:['4','parcels: one order was too big for one box and went as two parcels']},
+     one:['3','Order: one purchase by one customer, however many parcels it ships in and whether or not it was later refunded. Three orders, shipped as four parcels, one refunded.']},
+    {k:'late',label:'How many orders arrived late last month?',
+     a:{crm:['not recorded','the sales system holds no delivery dates at all'],
+        bill:['12','refunds with the reason &ldquo;late&rdquo;: only the customers who complained and got money back'],
+        wh:['41','parcels delivered after the promised date: a split order with two late boxes counts twice']},
+     one:['29','Late: an order whose last parcel arrived after the date promised at checkout. Counted per order, not per parcel, and whether or not anyone complained.']}];
+  let q=0, seen={}, one=false;
+  function render(){
+    const x=Q[q];
+    out.innerHTML='<div class="lbl">THE QUESTION</div><div class="stmt" style="margin:6px 0 4px">'+esc(x.label)+'</div><div class="sys3">'+SYS.map(s=>{const v=x.a[s.k];return '<div class="sys'+(seen[s.k]?'':' hid')+'"><b>'+s.name+'</b><div class="n">'+(seen[s.k]?v[0]:'?')+'</div>'+(seen[s.k]?'<div>'+v[1]+'</div>':'<div class="mini">not opened yet</div>')+'</div>';}).join('')+'</div>'+
+      (one?'<div class="sys one"><b>One shared meaning</b><div class="n">'+x.one[0]+'</div><div>'+x.one[1]+'</div></div>':'');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">The question</div>'+segs(Q.map((y,i)=>({k:String(i),label:esc(y.label)})),String(q),'col')+
+      '<div class="lbl" style="margin:10px 0 6px">Ask a system</div><div class="segmented">'+SYS.map(s=>'<button class="seg'+(seen[s.k]?' on':'')+'" data-s="'+s.k+'">'+s.name+'</button>').join('')+'</div>'+
+      '<button class="seg'+(one?' on':'')+'" id="meOne" style="width:100%">one shared meaning</button>';
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{q=+b.dataset.k;seen={};one=false;render();});
+    ctl.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{seen[b.dataset.s]=true;render();});
+    $('meOne').onclick=()=>{one=true;render();};
+    const n=Object.keys(seen).length;
+    note.innerHTML=one?'<div class="ok"><b>One number, with its definition beside it.</b> Every system was honest. Each counted a different thing under the same word, so no two of them could ever agree.</div>'+keeper('A number is only as clear as the definition behind it. Write the definition once, and make every system answer to it.')
+      :n===3?'<div class="lzbad"><b>Three honest answers, three different numbers.</b> Nobody made a mistake. The word means three things.</div>':n?'<div class="mini">'+n+' of 3 systems asked.</div>':'';
+  }
+  render();
+})();
+
+/* --- true or myth --- */
+sorter({out:'myOut',ctl:'myCtl',note:'myNote',seed:5,unit:'STATEMENT',prompt:'True, or a myth?',
+  options:[{k:'t',label:'True'},{k:'m',label:'A myth'}],
+  items:[
+    {s:'An ontology is just a glossary with a fancier name.',ok:['m'],why:'A glossary only names things. An ontology also links them and states rules a computer can check.'},
+    {s:'An ontology is a kind of database.',ok:['m'],why:'It describes what the data means. The data itself can live in any database, or in several.'},
+    {s:'Two systems can call the same thing by different names, and an ontology can map both onto one meaning.',ok:['t'],why:'That is one of its main jobs: client and account both point to Customer.'},
+    {s:'You must model the whole company before an ontology is useful.',ok:['m'],why:'Start from a few real questions and grow it. A small ontology that answers today&rsquo;s questions beats a huge unfinished one.'},
+    {s:'An ontology lets a computer work out facts nobody typed in.',ok:['t'],why:'A reasoner follows its rules: a business customer is a customer, so Lina is a customer.'},
+    {s:'Now that AI models can read anything, ontologies are no longer needed.',ok:['m'],why:'A model does not know what your company means by late or customer, and cannot see your data. The ontology gives it both.'},
+    {s:'An ontology contains rules as well as words.',ok:['t'],why:'Such as every order has exactly one customer, or nothing is both a parcel and a person.'},
+    {s:'Once agreed, an ontology never needs to change.',ok:['m'],why:'The business changes, so the model does too: with owners, versions and change notes.'}].map(x=>Object.assign(x,{why:x.why.replace(/&rsquo;/g,'’')})),
+  done:'The myths treat an ontology as either a word list or a database.',keeper:'An ontology is a dictionary plus a rulebook that both people and computers can read, and it grows with the business.'});
+
+/* ================= 2 · THE LADDER ================= */
+(function(){
+  const out=$('ldOut'), ctl=$('ldCtl'), note=$('ldNote'); if(!out) return;
+  const R=[
+    {k:0,label:'Glossary',adds:'Words, each with a meaning, in A to Z order. Client and Customer both appear, as two separate words.',
+     view:['<b>Address</b> <i>where something is delivered</i>','<b>Business customer</b> <i>a company that buys</i>','<b>Chair</b> <i>a seat we sell</i>','<b>Client</b> <i>someone sales spoke to</i>','<b>Customer</b> <i>someone who buys</i>','<b>Lamp</b> <i>a light we sell</i>','<b>Order</b> <i>a purchase</i>','<b>Order line</b> <i>one item in an order</i>','<b>Parcel</b> <i>one box sent out</i>','<b>Person customer</b> <i>a private buyer</i>','<b>Product</b> <i>something we sell</i>','<b>Ship-to</b> <i>the warehouse word for an address</i>']},
+    {k:1,label:'Controlled vocabulary',adds:'One preferred word per thing. Other words now point to it, so Client and Ship-to are no longer separate things.',
+     view:['<b>Address</b>   <em>use for: Ship-to</em>','<b>Business customer</b>','<b>Chair</b>','<b>Customer</b>   <em>use for: Client</em>','<b>Lamp</b>','<b>Order</b>','<b>Order line</b>','<b>Parcel</b>','<b>Person customer</b>','<b>Product</b>']},
+    {k:2,label:'Taxonomy',adds:'A tree, from broad to narrow. A lamp now sits under Product, and a business customer under Customer.',
+     view:['<b>Customer</b>','<div style="--d:1">Business customer</div>','<div style="--d:1">Person customer</div>','<b>Product</b>','<div style="--d:1">Lamp</div>','<div style="--d:1">Chair</div>','<b>Order</b>','<div style="--d:1">Order line</div>','<b>Parcel</b>','<b>Address</b>']},
+    {k:3,label:'Thesaurus',adds:'The tree plus other names and related ideas. Still no rules: &ldquo;related&rdquo; does not say how.',
+     view:['<b>Customer</b> <em>also: client, account</em> <i>related: Order</i>','<div style="--d:1">Business customer</div>','<div style="--d:1">Person customer</div>','<b>Product</b> <i>related: Order line</i>','<div style="--d:1">Lamp <em>also: light</em></div>','<div style="--d:1">Chair <em>also: seat</em></div>','<b>Order</b> <i>related: Parcel, Customer</i>','<div style="--d:1">Order line</div>','<b>Parcel</b> <i>related: Address</i>','<b>Address</b> <em>also: ship-to</em>']},
+    {k:4,label:'Ontology',adds:'Named links between kinds and rules about them. The computer can now check data and reason about it.',
+     view:['<b>Customer</b> <i>places</i> <b>Order</b>   <em>each order: exactly 1 customer</em>','<b>Order</b> <i>contains</i> <b>Order line</b>   <em>at least 1</em>','<b>Order line</b> <i>refers to</i> <b>Product</b>   <em>exactly 1</em>','<b>Order</b> <i>ships as</i> <b>Parcel</b>   <em>1 or more</em>','<b>Parcel</b> <i>goes to</i> <b>Address</b>','<b>Business customer</b>, <b>Person customer</b> <i>are kinds of</i> <b>Customer</b>   <em>never both</em>','<b>Lamp</b>, <b>Chair</b> <i>are kinds of</i> <b>Product</b>']},
+    {k:5,label:'Knowledge graph',adds:'The ontology filled with real things and real links. Questions about actual orders now have answers.',
+     view:['<b>Asha Rao</b> <i>is a</i> Person customer','<b>Asha Rao</b> <i>places</i> <b>Order 1001</b>','<b>Order 1001</b> <i>contains</i> line 1: <b>Arc lamp</b> (a Lamp)','<b>Order 1001</b> <i>ships as</i> <b>Parcel P-77</b>','<b>Parcel P-77</b> <i>goes to</i> <b>12 Hill Road, Leeds</b>','<b>Lina Park Ltd</b> <i>is a</i> Business customer','<b>Lina Park Ltd</b> <i>places</i> <b>Order 1002</b>']}];
+  const QS=[
+    {q:'What does &ldquo;ship-to&rdquo; mean?',at:0,why:'a glossary defines every word'},
+    {q:'Is &ldquo;client&rdquo; the same thing as &ldquo;customer&rdquo;?',at:1,why:'the controlled vocabulary says use Customer for Client'},
+    {q:'Is a lamp a product?',at:2,why:'the tree puts Lamp under Product'},
+    {q:'What other ideas relate to an order?',at:3,why:'the thesaurus lists related terms'},
+    {q:'Can one order belong to two customers?',at:4,why:'the ontology says exactly one customer per order'},
+    {q:'Which address did Asha&rsquo;s lamp go to?',at:5,why:'only the graph holds the real order, parcel and address'}];
+  let r=0;
+  function render(){
+    const x=R[r];
+    out.innerHTML='<div class="lbl">RUNG '+(r+1)+' OF 6: '+x.label.toUpperCase()+'</div><div class="tree" style="margin-top:6px">'+x.view.map(v=>v.startsWith('<div')?v:'<div>'+v+'</div>').join('')+'</div>'+
+      '<div class="lbl" style="margin-top:10px">WHAT A COMPUTER CAN ANSWER ON ITS OWN</div>'+QS.map(z=>'<div class="qrow"><span class="mk '+(r>=z.at?'y':'n')+'">'+(r>=z.at?'&#10003;':'&#10007;')+'</span><span>'+z.q+(r>=z.at?'<small>'+z.why+'</small>':'')+'</span></div>').join('');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Climb to</div>'+segs(R.map(y=>({k:String(y.k),label:(y.k+1)+'. '+y.label})),String(r),'col');
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{r=+b.dataset.k;render();});
+    const n=QS.filter(z=>r>=z.at).length;
+    note.innerHTML='<div class="'+(r>=4?'ok':'lzwarn')+'"><b>'+n+' of 6 questions answered.</b> '+x.adds+'</div>'+(r===5?keeper('Each rung adds one thing: names, one name, a tree, relations, rules, then the real facts. Climb only as high as your questions need.'):'');
+  }
+  render();
+})();
+
+sorter({out:'rgOut',ctl:'rgCtl',note:'rgNote',seed:9,unit:'EXAMPLE',prompt:'Which rung is this?',
+  options:[{k:'g',label:'Glossary'},{k:'v',label:'Controlled vocabulary'},{k:'t',label:'Taxonomy'},{k:'s',label:'Thesaurus'},{k:'o',label:'Ontology'},{k:'k',label:'Knowledge graph'}],
+  items:[
+    {s:'The pages at the back of a textbook: words in A to Z order, each with a sentence.',ok:['g'],why:'Words and meanings only: no tree, no links.'},
+    {s:'A form field that only accepts Red, Green or Blue, and turns “crimson” into Red.',ok:['v'],why:'One agreed word per thing, other words pointing to it.'},
+    {s:'A shop’s menu: Home, then Lighting, then Desk lamps.',ok:['t'],why:'A tree from broad to narrow.'},
+    {s:'A search box that knows sofa means couch and suggests cushions.',ok:['s'],why:'Synonyms and related ideas on top of a tree, but no rules.'},
+    {s:'A rule set saying every order has exactly one customer and nothing is both a parcel and a person.',ok:['o'],why:'Links between kinds and rules about them.'},
+    {s:'Millions of linked facts: this customer placed this order, which went in this parcel to this address.',ok:['k'],why:'Real things and real links, following an ontology.'},
+    {s:'The animal kingdom chart: animal, then mammal, then dog.',ok:['t'],why:'A tree of kinds with nothing else.'},
+    {s:'A medical word list where “heart attack” points to the preferred term and lists related conditions.',ok:['s'],why:'A preferred term, other names and related ideas: a thesaurus.'}],
+  done:'Ask what it adds: names, one name, a tree, related ideas, rules, or the real things.',keeper:'If it only names, it is a glossary; if it arranges, a taxonomy; if it has rules, an ontology; if it holds the real things, a knowledge graph.'});
+
+/* ================= 3 · BUILDING BLOCKS ================= */
+(function(){
+  const out=$('bdOut'), ctl=$('bdCtl'), note=$('bdNote'); if(!out) return;
+  const P=[
+    {k:'Customer',g:'class',label:'Customer'},{k:'Order',g:'class',label:'Order'},{k:'Product',g:'class',label:'Product'},{k:'Parcel',g:'class',label:'Parcel'},
+    {k:'places',g:'link',label:'places',from:'Customer',to:'Order'},{k:'contains',g:'link',label:'contains',from:'Order',to:'Product'},{k:'shipsAs',g:'link',label:'ships as',from:'Order',to:'Parcel'},
+    {k:'promised',g:'value',label:'promised date',on:'Order'},{k:'delivered',g:'value',label:'delivered date',on:'Parcel'},{k:'price',g:'value',label:'price',on:'Product'},
+    {k:'Business',g:'sub',label:'Business customer',on:'Customer'},{k:'one',g:'rule',label:'exactly one customer per order',on:'places'}];
+  const byK=Object.fromEntries(P.map(p=>[p.k,p]));
+  const QS=[
+    {q:'Who placed order 1001?',need:['Customer','Order','places']},
+    {q:'Which products are in order 1001?',need:['Order','Product','contains']},
+    {q:'Was order 1001 late?',need:['Order','Parcel','shipsAs','promised','delivered']},
+    {q:'How much did business customers spend?',need:['Customer','Order','Product','places','contains','price','Business']},
+    {q:'Can order 1001 be split between two customers?',need:['Customer','Order','places','one']},
+    {q:'Which customers had a late parcel?',need:['Customer','Order','Parcel','places','shipsAs','promised','delivered']}];
+  let on=Object.fromEntries(P.map(p=>[p.k,true]));
+  const live=k=>{const p=byK[k]; if(!on[k]) return false;
+    if(p.g==='link') return on[p.from]&&on[p.to];
+    if(p.g==='value'||p.g==='sub') return on[p.on];
+    if(p.g==='rule') return live(p.on);
+    return true;};
+  const GRP=[['class','Classes'],['link','Relationships'],['value','Data properties'],['sub','Subclass'],['rule','Rule']];
+  function render(){
+    const lines=[];
+    P.filter(p=>p.g==='class'&&live(p.k)).forEach(c=>{
+      lines.push('<div><b>'+c.label+'</b>'+P.filter(v=>v.g==='value'&&v.on===c.k&&live(v.k)).map(v=>' <i>has '+v.label+'</i>').join('')+'</div>');
+      P.filter(s=>s.g==='sub'&&s.on===c.k&&live(s.k)).forEach(s=>lines.push('<div style="--d:1">'+s.label+' <i>is a kind of '+c.label+'</i></div>'));
+    });
+    P.filter(p=>p.g==='link'&&live(p.k)).forEach(l=>lines.push('<div><b>'+byK[l.from].label+'</b> <i>'+l.label+'</i> <b>'+byK[l.to].label+'</b>'+(l.k==='places'&&live('one')?' <em>exactly 1 customer per order</em>':'')+'</div>'));
+    const greyed=P.filter(p=>on[p.k]&&!live(p.k));
+    const n=P.filter(p=>live(p.k)).length;
+    const ans=QS.map(z=>{const miss=z.need.filter(k=>!live(k));return {z,miss};});
+    const got=ans.filter(a=>!a.miss.length).length;
+    out.innerHTML='<div class="lbl">YOUR MODEL: '+n+' BLOCKS</div><div class="tree" style="margin-top:6px">'+(lines.join('')||'<i>empty: nothing to answer from</i>')+'</div>'+
+      (greyed.length?'<div class="mini" style="margin-top:6px">waiting for a missing class: '+greyed.map(p=>esc(p.label)).join(', ')+'</div>':'')+
+      '<div class="lbl" style="margin-top:10px">QUESTIONS IT CAN ANSWER: '+got+' OF 6</div>'+ans.map(a=>'<div class="qrow"><span class="mk '+(a.miss.length?'n':'y')+'">'+(a.miss.length?'&#10007;':'&#10003;')+'</span><span>'+a.z.q+(a.miss.length?'<small>missing: '+a.miss.map(k=>esc(byK[k].label)).join(', ')+'</small>':'')+'</span></div>').join('');
+    ctl.innerHTML=GRP.map(([g,t])=>'<div class="lbl" style="margin:6px 0 4px">'+t+'</div>'+togs(P.filter(p=>p.g===g).map(p=>({k:p.k,label:esc(p.label)})),on)).join('')+
+      '<div class="segmented" style="margin-top:6px"><button class="seg" id="bdNone">empty</button><button class="seg" id="bdAll">everything</button></div>';
+    ctl.querySelectorAll('.tog .seg').forEach(b=>b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];render();});
+    $('bdNone').onclick=()=>{P.forEach(p=>on[p.k]=false);render();};
+    $('bdAll').onclick=()=>{P.forEach(p=>on[p.k]=true);render();};
+    note.innerHTML=got===6?'<div class="ok"><b>All six questions answered with '+n+' blocks.</b> Every block earns its place by a question that needs it.</div>'+keeper('Classes name the kinds, relationships join them, values describe them, subclasses inherit, and rules limit. Add a block when a real question needs it.')
+      :'<div class="lzwarn"><b>'+got+' of 6 answered.</b> Each red question lists the blocks it still needs.</div>';
+  }
+  render();
+})();
+
+/* --- the rules catch bad data --- */
+(function(){
+  const out=$('ckOut'), ctl=$('ckCtl'), note=$('ckNote'); if(!out) return;
+  const REC=[
+    {id:'Order 1001',t:'customer: Asha Rao (Person customer); promised 4 Mar; total £49.00',bad:false},
+    {id:'Order 1002',t:'customer: (empty); promised 5 Mar; total £120.00',bad:true,hit:['req']},
+    {id:'Order 1003',t:'customers: Asha Rao and Ben Ode; promised 6 Mar; total £35.00',bad:true,hit:['one']},
+    {id:'Order 1004',t:'customer: Parcel P-12; promised 6 Mar; total £18.00',bad:true,hit:['range']},
+    {id:'Order 1005',t:'customer: Ben Ode; promised &ldquo;next Tuesday&rdquo;; total £64.00',bad:true,hit:['date']},
+    {id:'Order 1006',t:'customer: Ben Ode; promised 7 Mar; total &minus;£20.00',bad:true,hit:['neg']},
+    {id:'Order 1007',t:'customer: Lina Park Ltd (Business customer); promised 8 Mar; total £310.00',bad:false,sub:true},
+    {id:'Order 1008',t:'placed by: Parcel P-30 (a parcel placing an order); promised 8 Mar; total £22.00',bad:true,hit:['domain']}];
+  const RULES=[{k:'req',label:'has a customer'},{k:'one',label:'exactly one customer'},{k:'range',label:'customer is a Customer'},{k:'domain',label:'only customers place orders'},{k:'date',label:'promised is a real date'},{k:'neg',label:'total not below zero'},{k:'sub',label:'understands subclasses'}];
+  const WHY={req:'no customer, but every order needs one',one:'two customers, but an order has exactly one',range:'a parcel is not a Customer',domain:'only a Customer may place an order',date:'not a real date',neg:'a total cannot be below zero',subx:'Business customer is not literally “Customer”, so a checker that ignores subclasses rejects it'};
+  let on={req:false,one:true,range:false,domain:false,date:false,neg:false,sub:true};
+  function flags(r){ const f=(r.hit||[]).filter(k=>on[k]); if(r.sub&&on.range&&!on.sub) f.push('subx'); return f; }
+  function render(){
+    let caught=0,missed=0,fa=0;
+    out.innerHTML='<div class="lbl">EIGHT RECORDS FROM THE OLD SYSTEMS</div>'+REC.map(r=>{const f=flags(r); const fl=f.length>0;
+      if(r.bad&&fl) caught++; else if(r.bad) missed++; else if(fl) fa++;
+      const v=r.bad?(fl?'<span class="v yes">caught</span>':'<span class="v no">missed</span>'):(fl?'<span class="v idk">false alarm</span>':'<span class="v yes">fine</span>');
+      return '<div class="rec"><span><b>'+r.id+'</b> <span class="mini">'+r.t+'</span>'+(fl?'<br><span class="mini" style="color:var(--amber)">flagged: '+f.map(k=>WHY[k]).join('; ')+'</span>':'')+'</span>'+v+'</div>';}).join('')+
+      '<div class="meter"><div class="big">'+caught+'<small>of 6 bad caught</small></div><div class="big">'+missed+'<small>missed</small></div><div class="big">'+fa+'<small>false alarms</small></div></div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Rules switched on</div>'+togs(RULES.map(r=>({k:r.k,label:r.label})),on);
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];render();});
+    note.innerHTML=(caught===6&&!fa?'<div class="ok"><b>All six bad records caught, no false alarms.</b> Each rule catches exactly one kind of mistake.</div>':fa?'<div class="lzbad"><b>A good record flagged.</b> Lina Park Ltd is a Business customer, which is a kind of Customer. A checker that ignores subclasses cannot see that.</div>':'<div class="lzwarn"><b>'+missed+' bad record'+(missed===1?'':'s')+' still getting through.</b> Each one needs its own rule.</div>')+
+      (caught===6?keeper('Each rule catches one kind of bad data, and rules only work if they understand the kinds: a business customer is still a customer.'):'');
+  }
+  render();
+})();
+
+sorter({out:'kiOut',ctl:'kiCtl',note:'kiNote',seed:21,unit:'PIECE',prompt:'Which block is it?',
+  options:[{k:'c',label:'Class',desc:'a kind of thing'},{k:'i',label:'Instance',desc:'one real thing'},{k:'r',label:'Relationship',desc:'links two things'},{k:'d',label:'Data property',desc:'a value about a thing'}],
+  items:[
+    {s:'Customer',ok:['c'],why:'A kind of thing: there are many customers.'},
+    {s:'Asha Rao',ok:['i'],why:'One real customer.'},
+    {s:'places (from a customer to an order)',ok:['r'],why:'It links two things.'},
+    {s:'promised delivery date',ok:['d'],why:'A value about an order.'},
+    {s:'Lamp',ok:['c'],why:'A kind of product: there are many lamps.'},
+    {s:'Order 1001',ok:['i'],why:'One real order.'},
+    {s:'weight in kilograms',ok:['d'],why:'A number about a parcel or product.'},
+    {s:'ships as (from an order to a parcel)',ok:['r'],why:'It links an order to its parcels.'},
+    {s:'Business customer',ok:['c'],why:'A narrower kind of Customer: a subclass, and still a class.'},
+    {s:'The Leeds warehouse',ok:['i'],why:'One real place. Making it a class would be the commonest slip.'}],
+  done:'Kinds are classes, single things are instances, links are relationships, and values are data properties.',keeper:'If you can point at it, it is an instance; if you can count how many there are, it is a class.'});
+
+/* ================= 4 · TRIPLES AND GRAPHS ================= */
+(function(){
+  const out=$('trOut'), ctl=$('trCtl'), note=$('trNote'); if(!out) return;
+  const COL=[{k:'type',col:'(the table itself)',p:'is a',o:'Order'},{k:'cust',col:'customer_id = C-88',p:'placed by',o:'customer/C-88'},{k:'placed',col:'placed = 2 Mar',p:'placed on',o:'“2026-03-02”'},{k:'promised',col:'promised = 4 Mar',p:'promised for',o:'“2026-03-04”'},{k:'status',col:'status = shipped',p:'has status',o:'Shipped'},{k:'total',col:'total = 49.00',p:'has total',o:'“49.00 GBP”'}];
+  const BILL=[{p:'invoiced as',o:'invoice/INV-5521'},{p:'paid on',o:'“2026-03-02”'},{p:'placed by',o:'customer/C-88'}];
+  let on={type:false,cust:true,placed:false,promised:true,status:false,total:false}, bill=false, full=false;
+  const id=s=>full?'copperleaf.example/'+s:s.replace(/^.*\//,'');
+  function render(){
+    const rows=COL.filter(c=>on[c.k]).map(c=>({s:'order/1001',p:c.p,o:c.o,src:'orders'}));
+    let dup=0;
+    if(bill) BILL.forEach(b=>{ if(rows.some(r=>r.p===b.p&&r.o===b.o)) dup++; else rows.push({s:'order/1001',p:b.p,o:b.o,src:'billing',nw:true}); });
+    out.innerHTML='<div class="lbl">THE ORDERS TABLE, ONE ROW</div><div class="code" style="margin:6px 0 10px">order_id  customer_id  placed  promised  status   total\n<b>1001</b>      C-88         2 Mar   4 Mar     shipped  49.00</div>'+
+      '<div class="lbl">AS TRIPLES: '+rows.length+'</div><div class="tri head"><span>subject</span><span>predicate</span><span>object</span></div>'+
+      (rows.map(r=>'<div class="tri'+(r.nw?' new':'')+'"><span>'+esc(id(r.s))+'</span><span>'+esc(r.p)+'</span><span>'+esc(/^[a-z]+\//.test(r.o)?id(r.o):r.o)+'</span></div>').join('')||'<div class="mini">no columns ticked</div>')+
+      (bill?'<div class="mini" style="margin-top:6px">billing added '+rows.filter(r=>r.nw).length+' new fact'+(rows.filter(r=>r.nw).length===1?'':'s')+' to the same order'+(dup?', and '+dup+' it already had was not repeated':'')+'</div>':'');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Columns to turn into triples</div>'+togs(COL.map(c=>({k:c.k,label:c.k==='type'?'type triple':esc(c.k)})),on)+
+      '<div class="segmented tog"><button class="seg'+(bill?' on':' off')+'" id="trBill">add the billing row</button><button class="seg'+(full?' on':' off')+'" id="trFull">show full identifiers</button></div>';
+    ctl.querySelectorAll('.tog .seg[data-k]').forEach(b=>b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];render();});
+    $('trBill').onclick=()=>{bill=!bill;render();};
+    $('trFull').onclick=()=>{full=!full;render();};
+    note.innerHTML=bill&&on.cust?'<div class="ok"><b>Same identifier, same dot.</b> Billing&rsquo;s facts about order/1001 join the warehouse&rsquo;s without any matching step, and the customer link it shares is not stored twice.</div>'+keeper('One fact per triple, one identifier per thing: then facts from any system about the same thing simply join.')
+      :!on.type?'<div class="lzwarn"><b>No type triple yet.</b> Without it, nothing says this dot is an Order, so no rule about orders can apply to it.</div>':'<div class="mini">'+rows.length+' facts about one order. Each column became one triple.</div>';
+  }
+  render();
+})();
+
+/* --- pattern matching --- */
+const G=[
+  ['Asha','is a','Person customer'],['Ben','is a','Person customer'],['Lina Park Ltd','is a','Business customer'],
+  ['Asha','places','o1001'],['Asha','places','o1004'],['Lina Park Ltd','places','o1002'],['Ben','places','o1003'],
+  ['o1001','contains','Arc lamp'],['o1002','contains','Oak chair'],['o1002','contains','Arc lamp'],['o1003','contains','Oak chair'],['o1004','contains','Desk fan'],
+  ['o1001','ships as','P-77'],['o1002','ships as','P-78'],['o1003','ships as','P-79'],['o1004','ships as','P-80'],
+  ['P-77','arrived','late'],['P-78','arrived','on time'],['P-79','arrived','late'],['P-80','arrived','on time']];
+function matchLine(binds,pat){
+  const res=[];
+  binds.forEach(b=>G.forEach(t=>{ const nb=Object.assign({},b); let ok=true;
+    for(let i=0;i<3&&ok;i++){ const p=pat[i];
+      if(p.startsWith('?')){ if(nb[p]!==undefined&&nb[p]!==t[i]) ok=false; else nb[p]=t[i]; }
+      else if(p!==t[i]) ok=false; }
+    if(ok) res.push(nb); }));
+  return res;
+}
+(function(){
+  const out=$('qyOut'), ctl=$('qyCtl'), note=$('qyNote'); if(!out) return;
+  const QY=[
+    {k:'a',label:'What did Asha order?',lines:[['Asha','places','?o'],['?o','contains','?item']],show:['?item']},
+    {k:'b',label:'Who bought an Arc lamp?',lines:[['?c','places','?o'],['?o','contains','Arc lamp']],show:['?c']},
+    {k:'c',label:'Who had a late parcel?',lines:[['?c','places','?o'],['?o','ships as','?p'],['?p','arrived','late']],show:['?c','?p']},
+    {k:'d',label:'Who is a business customer?',lines:[['?c','is a','Business customer']],show:['?c']},
+    {k:'e',label:'Which orders had a chair that arrived late?',lines:[['?o','contains','Oak chair'],['?o','ships as','?p'],['?p','arrived','late']],show:['?o']}];
+  let q=2, n=0;
+  function render(){
+    const x=QY[q]; let binds=[{}]; for(let i=0;i<n;i++) binds=matchLine(binds,x.lines[i]);
+    const vars=[...new Set(x.lines.slice(0,n).flat().filter(s=>s.startsWith('?')))];
+    const hits=new Set(); if(n){ binds.forEach(b=>x.lines.slice(0,n).forEach(l=>{ hits.add(l.map(s=>s.startsWith('?')?b[s]:s).join('|')); })); }
+    out.innerHTML='<div class="lbl">THE QUESTION AS A PATTERN</div><div class="code" style="margin:6px 0 10px">SELECT '+x.show.join(' ')+' WHERE {\n'+x.lines.map((l,i)=>'  '+(i<n?'<b>':'<i>')+l.map(s=>s.startsWith('?')?'<em>'+s+'</em>':s).join('  ')+' .'+(i<n?'</b>':'</i>')).join('\n')+'\n}</div>'+
+      '<div class="lbl">'+(n?'AFTER LINE '+n+' OF '+x.lines.length+': '+binds.length+' WAY'+(binds.length===1?'':'S')+' TO FILL THE BLANKS':'NO LINES MATCHED YET')+'</div>'+
+      (n?'<div class="tblwrap"><table class="tbl"><thead><tr>'+vars.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+(binds.map(b=>'<tr>'+vars.map(v=>'<td>'+esc(b[v])+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+vars.length+'">none: no fact fits every line</td></tr>')+'</tbody></table></div>':'')+
+      '<div class="lbl" style="margin-top:10px">THE GRAPH: '+G.length+' FACTS'+(n?', MATCHED ONES HIGHLIGHTED':'')+'</div>'+G.map(t=>'<div class="tri'+(hits.has(t.join('|'))?' hit':'')+'"><span>'+esc(t[0])+'</span><span>'+esc(t[1])+'</span><span>'+esc(t[2])+'</span></div>').join('');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">The question</div>'+segs(QY.map(y=>({k:y.k,label:esc(y.label)})),x.k,'col')+
+      '<div class="segmented"><button class="seg" id="qyNext"'+(n>=x.lines.length?' disabled':'')+'>match the next line</button><button class="seg" id="qyAll">all lines</button><button class="seg" id="qyReset">start again</button></div>';
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{q=QY.findIndex(y=>y.k===b.dataset.k);n=0;render();});
+    $('qyNext').onclick=()=>{if(n<x.lines.length){n++;render();}};
+    $('qyAll').onclick=()=>{n=x.lines.length;render();};
+    $('qyReset').onclick=()=>{n=0;render();};
+    const ans=[...new Set(binds.map(b=>x.show.map(s=>b[s]).join(', ')))];
+    note.innerHTML=n<x.lines.length?'<div class="mini">'+(n?'Each new line keeps only the fillings that agree with the lines before it.':'Press match the next line.')+'</div>'
+      :'<div class="ok"><b>Answer: '+esc(ans.join('; ')||'nobody')+'.</b> Every line is a real fact for each answer.</div>'+keeper('A graph question is a pattern with blanks. The answer is every filling that makes every line a real fact, found one line at a time.');
+  }
+  render();
+})();
+
+/* --- RDF against a property graph --- */
+(function(){
+  const out=$('pgOut'), ctl=$('pgCtl'), note=$('pgNote'); if(!out) return;
+  const F=[
+    {k:'simple',label:'a plain link',say:'Asha places order 1001.',
+     rdf:['Asha  places  order1001'],pg:['(Asha) -[places]-> (order1001)'],rn:1,pn:1},
+    {k:'vals',label:'values on a thing',say:'Asha&rsquo;s email is asha.rao@mail.test and she joined in 2024.',
+     rdf:['Asha  email  “asha.rao@mail.test”','Asha  joined  “2024”'],pg:['(Asha {email: “asha.rao@mail.test”, joined: 2024})'],rn:2,pn:1},
+    {k:'edge',label:'details on the link',say:'Asha placed order 1001 on 2 March, through the app.',
+     rdf:['placing1  is a  Placing','placing1  by  Asha','placing1  of  order1001','placing1  on  “2026-03-02”','placing1  via  App'],pg:['(Asha) -[places {on: 2 Mar, via: app}]-> (order1001)'],rn:5,pn:1},
+    {k:'share',label:'shared with a partner',say:'A courier firm must read “late” exactly the way Copperleaf does.',
+     rdf:['Late  is a  Status','Late  definition  “last parcel after the promised date”','Late  same as  courier:Delayed'],pg:['(Late {definition: ...})','no standard way to say it means the courier&rsquo;s Delayed'],rn:3,pn:1}];
+  let f=2, m='rdf';
+  function render(){
+    const x=F[f], lines=m==='rdf'?x.rdf:x.pg;
+    out.innerHTML='<div class="lbl">THE FACT</div><div class="stmt" style="margin:6px 0 10px">'+x.say+'</div><div class="lbl">STORED AS '+(m==='rdf'?'RDF TRIPLES':'A PROPERTY GRAPH')+': '+(m==='rdf'?x.rn:x.pn)+' PIECE'+((m==='rdf'?x.rn:x.pn)===1?'':'S')+'</div><div class="code" style="margin-top:6px">'+lines.join('\n')+'</div>'+
+      '<div class="tblwrap"><table class="tbl" style="margin-top:10px"><thead><tr><th>Style</th><th>Good at</th><th>Watch for</th></tr></thead><tbody><tr><td>RDF</td><td>Shared meaning, standards, reasoning, merging data across organisations</td><td>Details about a link need extra pieces</td></tr><tr><td>Property graph</td><td>Fast walking along links, details straight on dots and arrows</td><td>Meaning is local: no standard rules or identifiers shared with others</td></tr></tbody></table></div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">The fact</div>'+segs(F.map((y,i)=>({k:String(i),label:y.label})),String(f),'col')+'<div class="lbl" style="margin:8px 0 6px">The style</div>'+segs([{k:'rdf',label:'RDF triples'},{k:'pg',label:'property graph'}],m);
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{f=+b.dataset.k;render();});
+    ctl.querySelectorAll('.segmented:not(.col) .seg').forEach(b=>b.onclick=()=>{m=b.dataset.k;render();});
+    note.innerHTML=(x.k==='edge'?'<div class="lzwarn"><b>Details on a link.</b> RDF turns the link into a thing of its own, a &ldquo;placing&rdquo;, to hang the date and the channel on it. A property graph writes them straight on the arrow.</div>'
+      :x.k==='share'?'<div class="ok"><b>Shared meaning.</b> RDF and OWL have standard ways to say two terms mean the same, across companies. A property graph keeps its meaning to itself.</div>':'<div class="mini">'+(m==='rdf'?x.rn:x.pn)+' piece'+((m==='rdf'?x.rn:x.pn)===1?'':'s')+' in this style.</div>')+
+      keeper('RDF for meaning that must be shared and reasoned over; property graphs for fast walking with details on the links. Many teams use both.');
+  }
+  render();
+})();
+
+/* ================= 5 · REASONING ================= */
+(function(){
+  const out=$('rsOut'), ctl=$('rsCtl'), note=$('rsNote'); if(!out) return;
+  const BASE=[['Business customer','is a kind of','Customer'],['Customer','is a kind of','Party'],['Lina','is a','Business customer'],['Shelf 4','part of','Leeds hub'],['Leeds hub','part of','North region'],['North region','part of','UK network'],['Asha','places','order 1001'],['Asha','shares an address with','Ben']];
+  const RULES=[{k:'sub',label:'subclass'},{k:'trans',label:'transitive (part of)'},{k:'inv',label:'inverse (places)'},{k:'sym',label:'symmetric (address)'}];
+  let on={sub:true,trans:true,inv:true,sym:true}, facts=[], round=0, stuck=false;
+  const key=t=>t.join('|');
+  function reset(){ facts=BASE.map(t=>({t,by:'stated',r:0})); round=0; stuck=false; }
+  function step(){
+    const have=new Set(facts.map(f=>key(f.t))), add=[], T=facts.map(f=>f.t);
+    const push=(t,by)=>{ if(!have.has(key(t))){ have.add(key(t)); add.push({t,by,r:round+1}); } };
+    T.forEach(a=>T.forEach(b=>{
+      if(on.sub){ if(a[1]==='is a'&&b[1]==='is a kind of'&&a[2]===b[0]) push([a[0],'is a',b[2]],'subclass');
+        if(a[1]==='is a kind of'&&b[1]==='is a kind of'&&a[2]===b[0]) push([a[0],'is a kind of',b[2]],'subclass'); }
+      if(on.trans&&a[1]==='part of'&&b[1]==='part of'&&a[2]===b[0]) push([a[0],'part of',b[2]],'transitive');
+    }));
+    T.forEach(a=>{ if(on.inv&&a[1]==='places') push([a[2],'is placed by',a[0]],'inverse');
+      if(on.sym&&a[1]==='shares an address with') push([a[2],'shares an address with',a[0]],'symmetric'); });
+    if(add.length){ facts=facts.concat(add); round++; } else stuck=true;
+  }
+  reset();
+  const QS=[{q:'Is Lina a Customer?',t:['Lina','is a','Customer']},{q:'Is Lina a Party?',t:['Lina','is a','Party']},{q:'Is shelf 4 part of the UK network?',t:['Shelf 4','part of','UK network']},{q:'Who placed order 1001?',t:['order 1001','is placed by','Asha']},{q:'Does Ben share an address with Asha?',t:['Ben','shares an address with','Asha']}];
+  function render(){
+    const have=new Set(facts.map(f=>key(f.t)));
+    out.innerHTML='<div class="lbl">'+BASE.length+' STATED, '+(facts.length-BASE.length)+' INFERRED, AFTER '+round+' ROUND'+(round===1?'':'S')+'</div>'+
+      facts.map(f=>'<div class="tri'+(f.r?' new':'')+'" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 78px"><span>'+esc(f.t[0])+'</span><span>'+esc(f.t[1])+'</span><span>'+esc(f.t[2])+'</span><span class="mini">'+(f.r?'round '+f.r+': '+f.by:'stated')+'</span></div>').join('')+
+      '<div class="lbl" style="margin-top:10px">QUESTIONS</div>'+QS.map(z=>{const y=have.has(key(z.t));return '<div class="qrow"><span class="mk '+(y?'y':'n')+'">'+(y?'&#10003;':'&#10007;')+'</span><span>'+z.q+(y?'':'<small>not worked out yet</small>')+'</span></div>';}).join('');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Rules the reasoner may use</div>'+togs(RULES,on)+'<div class="segmented"><button class="seg" id="rsStep"'+(stuck?' disabled':'')+'>apply one round</button><button class="seg" id="rsReset">start again</button></div>';
+    ctl.querySelectorAll('.tog .seg').forEach(b=>b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];reset();render();});
+    $('rsStep').onclick=()=>{step();render();};
+    $('rsReset').onclick=()=>{reset();render();};
+    const off=RULES.filter(r=>!on[r.k]).map(r=>r.label);
+    note.innerHTML=stuck?'<div class="ok"><b>Nothing new after round '+round+'.</b> '+(facts.length-BASE.length)+' facts worked out that nobody typed in'+(off.length?', with '+off.join(' and ')+' switched off':'')+'. Lina is a Party only in round 2: it needs round 1&rsquo;s &ldquo;Lina is a Customer&rdquo; first.</div>'+keeper('A reasoner applies the rules again and again until nothing new appears. Switch a rule off and every fact that depended on it quietly disappears.')
+      :round?'<div class="mini">Round '+round+' added the green facts. Press again: new facts can combine into more.</div>':'<div class="mini">Only the '+BASE.length+' stated facts so far.</div>';
+  }
+  render();
+})();
+
+/* --- open world, closed world --- */
+(function(){
+  const out=$('owOut'), ctl=$('owCtl'), note=$('owNote'); if(!out) return;
+  const QS=[
+    {q:'Does Ben have a phone number on file?',rec:'no phone recorded for Ben',c:'no',o:'idk',or:'idk',why:'Nothing recorded. A database says no; an ontology says only that it does not know, and no rule changes that.'},
+    {q:'Has Asha placed an order?',rec:'Asha places order 1001',c:'yes',o:'yes',or:'yes',why:'It is recorded, so both worlds say yes.'},
+    {q:'Is Lina Park Ltd a person customer?',rec:'Lina Park Ltd is a Business customer',c:'no',o:'idk',or:'no',why:'With the rule &ldquo;nothing is both a person and a business customer&rdquo;, the open world can prove no. Without it, Lina could in principle be both.'},
+    {q:'Was order 1003 delivered?',rec:'no delivery recorded for order 1003',c:'no',o:'idk',or:'idk',why:'A missing delivery scan is not proof the parcel never arrived. In the closed world it reads as no, which may trigger a refund that is not owed.'},
+    {q:'Does order 1001 have only one customer?',rec:'one customer recorded: Asha',c:'yes',o:'idk',or:'yes',why:'The open world cannot rule out a second customer nobody recorded, until the rule &ldquo;exactly one customer per order&rdquo; is added.'}];
+  const LBL={yes:'yes',no:'no',idk:'not known'};
+  let w='c', rules=false;
+  function render(){
+    const k=w==='c'?'c':(rules?'or':'o');
+    out.innerHTML='<div class="lbl">'+(w==='c'?'CLOSED WORLD: NOT RECORDED MEANS FALSE':'OPEN WORLD: NOT RECORDED MEANS NOT KNOWN')+(w==='o'&&rules?', WITH RULES':'')+'</div>'+QS.map(z=>'<div class="rec"><span><b>'+z.q+'</b><br><span class="mini">recorded: '+z.rec+'</span></span><span class="v '+z[k]+'">'+LBL[z[k]]+'</span></div>').join('');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Assume</div>'+segs([{k:'c',label:'closed world',desc:'like a database'},{k:'o',label:'open world',desc:'like an OWL ontology'}],w,'col')+'<div class="segmented tog"><button class="seg'+(rules?' on':' off')+'" id="owR">add the rules</button></div>';
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{w=b.dataset.k;render();});
+    $('owR').onclick=()=>{rules=!rules;render();};
+    const diff=QS.filter(z=>z.c!==z[k]).length;
+    note.innerHTML=(w==='c'?'<div class="lzwarn"><b>Every gap reads as no.</b> Right for a list you own completely, such as today&rsquo;s timetable. Risky for data that may simply be missing.</div>'
+      :'<div class="ok"><b>'+diff+' answer'+(diff===1?'':'s')+' differ from the closed world.</b> '+(rules?'Rules turn some &ldquo;not known&rdquo; back into a proved yes or no.':'Missing facts are not treated as false.')+'</div>')+
+      '<div class="mini" style="margin-top:6px">'+QS.filter(z=>z.c!==z[k]).map(z=>esc(z.q)+' '+z.why).join(' ').replace(/&amp;ldquo;|&amp;rdquo;/g,'"')+'</div>'+keeper('A database says no when it has no record; an ontology says not known. Rules are how an open world gets to a firm no.');
+  }
+  render();
+})();
+
+/* --- consistency --- */
+(function(){
+  const out=$('cnOut'), ctl=$('cnCtl'), note=$('cnNote'); if(!out) return;
+  const RULES=['Person customer and Business customer never overlap','Parcel and Customer never overlap','Each order has exactly one customer','An order is never delivered before it is placed'];
+  const BASE=['Lina is a Business customer','P-78 is a Parcel','Order 1002 was placed on 2 March'];
+  const ADD=[
+    {k:'a',t:'Lina is a Person customer'},
+    {k:'b',t:'Order 1002 is placed by Lina'},
+    {k:'c',t:'Order 1002 is placed by Lina Park Ltd'},
+    {k:'d',t:'Lina and Lina Park Ltd are different'},
+    {k:'e',t:'P-78 is a Customer'},
+    {k:'f',t:'Order 1002 was delivered on 1 March'}];
+  let on={};
+  function check(){
+    const c=[], inf=[];
+    if(on.a) c.push('Lina is both a Business customer and a Person customer, and those never overlap.');
+    if(on.b&&on.c){ if(on.d) c.push('Order 1002 has two customers that are stated to be different, but an order has exactly one.'); else inf.push('Lina and Lina Park Ltd are the same customer: an order has exactly one customer, so the two names must point to one thing.'); }
+    if(on.e) c.push('P-78 is both a Parcel and a Customer, and those never overlap.');
+    if(on.f) c.push('Order 1002 was delivered on 1 March, before it was placed on 2 March.');
+    return {c,inf};
+  }
+  function render(){
+    const r=check();
+    out.innerHTML='<div class="lbl">RULES IN PLACE</div>'+RULES.map(x=>'<div class="qrow"><span class="mk" style="color:var(--accent)">&#9632;</span><span>'+x+'</span></div>').join('')+
+      '<div class="lbl" style="margin-top:10px">FACTS</div><div class="tree">'+BASE.map(x=>'<div>'+x+' <i>(already there)</i></div>').join('')+ADD.filter(a=>on[a.k]).map(a=>'<div><b>'+a.t+'</b> <i>(added)</i></div>').join('')+'</div>'+
+      '<div class="meter"><div class="big" style="color:'+(r.c.length?'var(--red)':'var(--green)')+'">'+(r.c.length?'clash':'consistent')+'<small>'+r.c.length+' contradiction'+(r.c.length===1?'':'s')+'</small></div></div>'+
+      r.c.map(x=>'<div class="chat bad">'+x+'</div>').join('')+r.inf.map(x=>'<div class="chat src"><b>Worked out instead</b>'+x+'</div>').join('');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Add or remove a fact</div><div class="segmented col tog">'+ADD.map(a=>'<button class="seg'+(on[a.k]?' on':' off')+'" data-k="'+a.k+'">'+a.t+'</button>').join('')+'</div><button class="seg" id="cnClear" style="width:100%">remove all added facts</button>';
+    ctl.querySelectorAll('.tog .seg').forEach(b=>b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];render();});
+    $('cnClear').onclick=()=>{on={};render();};
+    note.innerHTML=r.inf.length?'<div class="lzwarn"><b>No complaint, a conclusion.</b> OWL does not assume that different names mean different things. Add &ldquo;Lina and Lina Park Ltd are different&rdquo; and the same facts become a clash.</div>'+keeper('A reasoner checks every fact against every rule. Different names are not different things until you say so.')
+      :r.c.length?'<div class="lzbad"><b>The reasoner refuses the set.</b> Something has to give: the fact, or the rule.</div>':'<div class="mini">No rule broken.</div>';
+  }
+  render();
+})();
+
+/* ================= 6 · ONTOLOGY AT WORK ================= */
+(function(){
+  const out=$('mpOut'), ctl=$('mpCtl'), note=$('mpNote'); if(!out) return;
+  const T=[{k:'name',label:'Customer: name'},{k:'email',label:'Customer: email'},{k:'key',label:'Customer: source key'},{k:'addr',label:'Address: recipient and postcode'},{k:'out',label:'leave it out'}];
+  const C=[
+    {k:'c1',sys:'Sales',col:'client_no',v:'C-88',ok:'key',why:'the sales system&rsquo;s own ID: keep it as a source key to trace back'},
+    {k:'c2',sys:'Sales',col:'full_name',v:'Asha Rao',ok:'name',why:'the customer&rsquo;s name'},
+    {k:'c3',sys:'Sales',col:'email',v:'asha.rao@mail.test',ok:'email',why:'the customer&rsquo;s email'},
+    {k:'c4',sys:'Billing',col:'acct_id',v:'A-5530',ok:'key',why:'billing&rsquo;s own ID: another source key, not a second customer'},
+    {k:'c5',sys:'Billing',col:'email_addr',v:'asha.rao@mail.test',ok:'email',why:'same meaning as the sales email, under another column name'},
+    {k:'c6',sys:'Billing',col:'card_last4',v:'4417',ok:'out',why:'a payment detail: no question needs it on the Customer, and copying it spreads sensitive data'},
+    {k:'c7',sys:'Warehouse',col:'recipient',v:'Meera Rao',ok:'addr',why:'the person the parcel was addressed to: a gift for her sister, not the buyer'},
+    {k:'c8',sys:'Warehouse',col:'postcode',v:'LS1 4AB',ok:'addr',why:'part of the delivery address, which belongs to the Address linked to the order'}];
+  let pick={}, checked=false;
+  function render(){
+    const right=C.filter(c=>pick[c.k]===c.ok).length;
+    out.innerHTML='<div class="lbl">EIGHT COLUMNS, THREE SYSTEMS</div>'+C.map(c=>'<div class="rec"><span><b>'+c.sys+'</b> <span class="mini">'+c.col+' = '+esc(c.v)+'</span>'+(checked?'<br><span class="mini">'+c.why+'</span>':'')+'</span><span>'+
+      '<select class="osel" data-k="'+c.k+'" aria-label="target for '+c.col+'"><option value="">choose&hellip;</option>'+T.map(t=>'<option value="'+t.k+'"'+(pick[c.k]===t.k?' selected':'')+'>'+t.label+'</option>').join('')+'</select>'+
+      (checked?'<br><span class="v '+(pick[c.k]===c.ok?'yes':'no')+'">'+(pick[c.k]===c.ok?'right':'should be: '+T.find(t=>t.k===c.ok).label)+'</span>':'')+'</span></div>').join('');
+    const cust={name:[],email:[],key:[],addr:[]};
+    C.forEach(c=>{ const p=pick[c.k]; if(p&&p!=='out') cust[p].push(c.v); });
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">The Customer you are building</div><div class="tree"><div><b>Customer</b></div><div style="--d:1">name: '+esc([...new Set(cust.name)].join(' / ')||'not set')+'</div><div style="--d:1">email: '+esc([...new Set(cust.email)].join(' / ')||'not set')+'</div><div style="--d:1">source keys: '+esc(cust.key.join(', ')||'none')+'</div><div><b>Address</b> <i>linked to the order</i></div><div style="--d:1">'+esc(cust.addr.join(', ')||'not set')+'</div></div>'+
+      '<div class="segmented" style="margin-top:8px"><button class="seg" id="mpCheck">check the mapping</button><button class="seg" id="mpFill">show the right answers</button><button class="seg" id="mpClear">clear</button></div>';
+    out.querySelectorAll('select').forEach(s=>s.onchange=()=>{pick[s.dataset.k]=s.value;checked=false;render();});
+    $('mpCheck').onclick=()=>{checked=true;render();};
+    $('mpFill').onclick=()=>{C.forEach(c=>pick[c.k]=c.ok);checked=true;render();};
+    $('mpClear').onclick=()=>{pick={};checked=false;render();};
+    const nameBad=cust.name.length>1;
+    note.innerHTML=checked?(right===8?'<div class="ok"><b>8 of 8.</b> One customer, one email, two source keys, and the gift recipient kept on the address where she belongs.</div>'+keeper('Map by meaning, not by column name: two names can mean one thing, and one name can mean something else.')
+      :'<div class="lzbad"><b>'+right+' of 8 right.</b> '+(nameBad?'The Customer now has two names: the warehouse recipient was mapped as the buyer. ':'')+(pick.c6&&pick.c6!=='out'?'A card number has been copied where no question needs it. ':'')+'Read the reason under each column.</div>')
+      :'<div class="mini">'+Object.values(pick).filter(Boolean).length+' of 8 columns mapped.</div>';
+  }
+  render();
+})();
+
+/* --- entity resolution --- */
+(function(){
+  const out=$('erOut'), ctl=$('erCtl'), note=$('erNote'); if(!out) return;
+  const R=[
+    {k:'A',sys:'Sales',name:'Asha Rao',email:'asha.rao@mail.test',phone:'07700 900111',pc:'LS1 4AB',who:1},
+    {k:'B',sys:'Billing',name:'A. Rao',email:'asha.rao@mail.test',phone:'',pc:'LS1 4AB',who:1},
+    {k:'C',sys:'Warehouse',name:'Asha R',email:'',phone:'07700 900111',pc:'LS1 4AB',who:1},
+    {k:'D',sys:'Sales',name:'Asha Rao',email:'asha.r@work.test',phone:'07700 900555',pc:'M1 2CD',who:2},
+    {k:'E',sys:'Billing',name:'Ben Ode',email:'ben@mail.test',phone:'07700 900222',pc:'LS1 4AB',who:3},
+    {k:'F',sys:'Warehouse',name:'B Ode',email:'',phone:'07700 900222',pc:'LS1 4AB',who:3}];
+  const surname=n=>n.split(/[ .]+/).filter(Boolean).pop().toLowerCase();
+  const initial=n=>n.trim()[0].toLowerCase();
+  const RU=[
+    {k:'email',label:'same email',m:(a,b)=>a.email&&a.email===b.email},
+    {k:'phone',label:'same phone',m:(a,b)=>a.phone&&a.phone===b.phone},
+    {k:'name',label:'same name',m:(a,b)=>surname(a.name)===surname(b.name)&&initial(a.name)===initial(b.name)},
+    {k:'pc',label:'same postcode',m:(a,b)=>a.pc===b.pc}];
+  let on={email:false,phone:false,name:true,pc:true};
+  function render(){
+    const par=R.map((_,i)=>i), f=i=>par[i]===i?i:(par[i]=f(par[i]));
+    for(let i=0;i<R.length;i++) for(let j=i+1;j<R.length;j++) if(RU.some(r=>on[r.k]&&r.m(R[i],R[j]))) par[f(i)]=f(j);
+    const groups={}; R.forEach((r,i)=>{(groups[f(i)]=groups[f(i)]||[]).push(r);});
+    const G2=Object.values(groups);
+    let fm=0, mm=0;
+    for(let i=0;i<R.length;i++) for(let j=i+1;j<R.length;j++){ const same=f(i)===f(j), truth=R[i].who===R[j].who; if(same&&!truth) fm++; if(!same&&truth) mm++; }
+    out.innerHTML='<div class="lbl">SIX RECORDS</div><div class="tblwrap"><table class="tbl wide"><thead><tr><th>Rec</th><th>System</th><th>Name</th><th>Email</th><th>Phone</th><th>Postcode</th></tr></thead><tbody>'+R.map(r=>'<tr><td>'+r.k+'</td><td>'+r.sys+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.email||'none')+'</td><td>'+esc(r.phone||'none')+'</td><td>'+r.pc+'</td></tr>').join('')+'</tbody></table></div>'+
+      '<div class="lbl" style="margin-top:10px">'+G2.length+' CUSTOMER'+(G2.length===1?'':'S')+' AFTER MATCHING (THE TRUTH IS 3)</div>'+G2.map(g=>{const mixed=new Set(g.map(r=>r.who)).size>1;return '<div class="clu'+(mixed?' badc':'')+'"><b>'+(mixed?'two people merged':'one customer')+'</b> records '+g.map(r=>r.k).join(', ')+': '+esc([...new Set(g.map(r=>r.name))].join(' / '))+'</div>';}).join('')+
+      '<div class="meter"><div class="big">'+G2.length+'<small>customers</small></div><div class="big" style="color:'+(fm?'var(--red)':'inherit')+'">'+fm+'<small>wrong pairs merged</small></div><div class="big" style="color:'+(mm?'var(--amber)':'inherit')+'">'+mm+'<small>pairs missed</small></div></div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Match two records when</div>'+togs(RU.map(r=>({k:r.k,label:r.label})),on);
+    ctl.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];render();});
+    note.innerHTML=!fm&&!mm?'<div class="ok"><b>Three customers, no mistakes.</b> Email and phone are strong signals: they belong to one person. Names and postcodes are shared by strangers and housemates.</div>'+keeper('Match on what belongs to one person, such as an email or a phone. A shared name or a shared address alone merges strangers.')
+      :fm?'<div class="lzbad"><b>'+fm+' pair'+(fm===1?'':'s')+' of different people merged.</b> Two Asha Raos, or housemates at one postcode, are not one customer. A false merge can send one person&rsquo;s order history to another.</div>'
+      :'<div class="lzwarn"><b>'+mm+' pair'+(mm===1?'':'s')+' of the same person left apart.</b> That customer is counted more than once.</div>';
+  }
+  render();
+})();
+
+/* --- actions with permissions --- */
+(function(){
+  const out=$('acOut'), ctl=$('acCtl'), note=$('acNote'); if(!out) return;
+  const ROLES=[{k:'sup',label:'support agent'},{k:'wh',label:'warehouse lead'},{k:'fin',label:'finance'},{k:'ai',label:'AI help agent'}];
+  const ACTS=[{k:'r49',label:'refund £49'},{k:'r180',label:'refund £180'},{k:'addr',label:'change delivery address'},{k:'lost',label:'mark parcel P-77 lost'}];
+  let role='sup', act='r49', shipped=true, log=[], t=0;
+  function decide(){
+    if(act==='r49'){ if(role==='wh') return [false,'warehouse leads do not issue refunds']; if(role==='ai') return [true,'within the AI agent&rsquo;s limit of £50, and the customer confirmed in the chat']; return [true,'within the '+(role==='fin'?'finance':'support')+' limit']; }
+    if(act==='r180'){ if(role==='fin') return [true,'finance may approve any refund']; if(role==='wh') return [false,'warehouse leads do not issue refunds']; return [false,'over the '+(role==='ai'?'AI agent&rsquo;s £50':'support £100')+' limit: sent to finance for approval']; }
+    if(act==='addr'){ if(shipped) return [false,'order 1001 has already shipped, so the address can no longer change']; if(role==='wh') return [false,'address changes come from the customer, through support']; return [true,'not shipped yet, and the new address is checked as a real address']; }
+    if(act==='lost'){ if(role==='wh') return [true,'only warehouse leads may mark a parcel lost']; return [false,'only warehouse leads may mark a parcel lost']; }
+  }
+  const BEFORE={r49:'Order 1001: refunded £0',r180:'Order 1001: refunded £0',addr:'Order 1001: goes to 12 Hill Road',lost:'Parcel P-77: in transit'};
+  const AFTER={r49:'Order 1001: refunded £49; Refund R-301 created, linked to the order',r180:'Order 1001: refunded £180; Refund R-302 created',addr:'Order 1001: goes to 3 Mill Lane',lost:'Parcel P-77: lost; a replacement parcel is created'};
+  function render(){
+    const [ok,why]=decide();
+    out.innerHTML='<div class="lbl">THE ACTION</div><div class="stmt" style="margin:6px 0">'+ROLES.find(r=>r.k===role).label+' asks to <b>'+ACTS.find(a=>a.k===act).label+'</b> on order 1001 (total £49'+(act==='r180'?', but the customer asks £180 for damage':'')+')'+(act==='addr'?', which has '+(shipped?'':'not ')+'shipped':'')+'</div>'+
+      '<div class="chat '+(ok?'src':'bad')+'"><b>'+(ok?'Allowed':'Refused')+'</b>'+why+'</div>'+
+      '<div class="lbl" style="margin-top:8px">THE OBJECTS</div><div class="tree"><div><i>before</i> '+BEFORE[act]+'</div><div><i>after</i> '+(ok?'<b>'+AFTER[act]+'</b>':'unchanged')+'</div></div>'+
+      '<div class="logl">'+(log.length?log.slice(-6).reverse().map(l=>esc(l)).join('<br>'):'the log is empty: press run the action')+'</div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Who</div>'+segs(ROLES,role)+'<div class="lbl" style="margin:6px 0">What</div>'+segs(ACTS,act,'col act')+
+      '<div class="segmented tog"><button class="seg'+(shipped?' on':' off')+'" id="acShip">order already shipped</button></div><button class="seg" id="acRun" style="width:100%">run the action</button>';
+    ctl.querySelectorAll('.segmented:not(.col):not(.tog) .seg').forEach(b=>b.onclick=()=>{role=b.dataset.k;render();});
+    ctl.querySelectorAll('.act .seg').forEach(b=>b.onclick=()=>{act=b.dataset.k;render();});
+    $('acShip').onclick=()=>{shipped=!shipped;render();};
+    $('acRun').onclick=()=>{t++; log.push('10:'+String(t).padStart(2,'0')+'  '+ROLES.find(r=>r.k===role).label+'  '+ACTS.find(a=>a.k===act).label.replace('£','GBP ')+'  order 1001  '+(ok?'DONE':'REFUSED')); render();};
+    note.innerHTML='<div class="'+(ok?'ok':'lzwarn')+'"><b>'+(ok?'The change goes through the action, and is written back to the system underneath.':'Nothing changed, and the attempt is still logged.')+'</b> '+(role==='ai'?'The AI agent gets the same checks as a person, with a lower limit.':'The rule lives in the action, so every app and agent gets it.')+'</div>'+(log.length>=3?keeper('Change data through actions, never raw tables: each action checks who, checks the rules, makes the change and writes the log, for people and agents alike.'):'');
+  }
+  render();
+})();
+
+/* ================= 7 · ONTOLOGY MEETS AI ================= */
+(function(){
+  const out=$('grOut'), ctl=$('grCtl'), note=$('grNote'); if(!out) return;
+  const M=[{k:'llm',label:'model alone'},{k:'rag',label:'chunk search'},{k:'graph',label:'graph through the ontology'}];
+  const Q=[
+    {q:'Which business customers had a late parcel in March?',
+     llm:['bad','Copperleaf&rsquo;s business customers, such as Northgate Supplies and Lina Park Ltd, sometimes had late parcels in March due to weather.','Northgate Supplies does not exist. The answer sounds right and is invented.'],
+     rag:['part','The March delivery report says 41 parcels were late. A complaint email from Lina Park Ltd mentions a late chair.','Finds documents that mention lateness, but cannot join parcels to orders to customers to their kind.'],
+     graph:['ok','One: Lina Park Ltd, order 1002, parcel P-78, promised 5 March, arrived 9 March.','Path: Business customer &rarr; places &rarr; Order &rarr; ships as &rarr; Parcel, with late as the ontology defines it.']},
+    {q:'Did Asha Rao&rsquo;s lamp arrive on time?',
+     llm:['bad','Yes, Asha&rsquo;s lamp was delivered on time.','The model has never seen Copperleaf&rsquo;s data. It guessed.'],
+     rag:['part','A chunk from the delivery policy says lamps ship within 2 days.','A policy is not a delivery. Similar words, wrong fact.'],
+     graph:['ok','No. Order 1001 (Arc lamp) was promised for 4 March; its parcel P-77 arrived on 6 March.','Path: Asha &rarr; places &rarr; order 1001 &rarr; contains &rarr; Arc lamp; order 1001 &rarr; ships as &rarr; P-77.']},
+    {q:'How many customers do we have?',
+     llm:['bad','Copperleaf serves around 5,000 customers.','A plausible number with nothing behind it.'],
+     rag:['part','Three documents give 1,240, 1,410 and 1,980.','It found all three systems&rsquo; numbers and no way to choose.'],
+     graph:['ok','1,180, using the agreed definition: a person or business with at least one paid order, counted once after matching.','Counts Customer objects; the definition comes from the ontology.']},
+    {q:'What is our returns window?',
+     llm:['part','Most retailers allow 30 days.','True in general, not checked for Copperleaf.'],
+     rag:['ok','30 days from delivery for unopened items, from the returns policy page.','One fact in one document: chunk search is good at this.'],
+     graph:['ok','30 days from delivery, from the Returns policy object, which cites the policy page.','Fine too, but the graph adds little for a one-document question.']}];
+  const LBL={ok:'right',part:'partly right',bad:'made up'};
+  let q=0, m='llm', tried={};
+  function render(){
+    const x=Q[q], a=x[m]; tried[q+m]=a[0];
+    out.innerHTML='<div class="lbl">QUESTION '+(q+1)+' OF 4</div><div class="chat"><b>Manager</b>'+x.q+'</div><div class="chat '+(a[0]==='ok'?'src':a[0]==='bad'?'bad':'bot')+'"><b>The agent, '+M.find(y=>y.k===m).label+'</b>'+a[1]+'</div><div class="mini" style="margin-top:6px"><span class="v '+(a[0]==='ok'?'yes':a[0]==='bad'?'no':'idk')+'">'+LBL[a[0]]+'</span> '+a[2]+'</div>'+
+      '<div class="tblwrap"><table class="tbl" style="margin-top:10px"><thead><tr><th>Way</th>'+Q.map((_,i)=>'<th>Q'+(i+1)+'</th>').join('')+'</tr></thead><tbody>'+M.map(y=>'<tr><td>'+y.label+'</td>'+Q.map((_,i)=>{const v=tried[i+y.k];return '<td><span class="v '+(v==='ok'?'yes':v==='bad'?'no':v?'idk':'')+'">'+(v?LBL[v]:'&middot;')+'</span></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">The question</div>'+segs(Q.map((y,i)=>({k:String(i),label:'Q'+(i+1)})),String(q))+'<div class="lbl" style="margin:6px 0">How the agent finds facts</div>'+segs(M,m,'col');
+    ctl.querySelectorAll('.segmented:not(.col) .seg').forEach(b=>b.onclick=()=>{q=+b.dataset.k;render();});
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{m=b.dataset.k;render();});
+    const n=Object.keys(tried).length;
+    note.innerHTML=n>=6?'<div class="ok"><b>'+n+' of 12 tried.</b> The model alone guesses fluently. Chunk search finds similar text but cannot join or count. The graph answers multi-step questions with the path it followed.</div>'+keeper('Chunk search for one fact in one document; the graph for anything that joins, counts or follows links; never the model alone for company facts.')
+      :'<div class="mini">'+n+' of 12 answers seen. Try every way on every question.</div>';
+  }
+  render();
+})();
+
+/* --- agent with raw tables or ontology tools --- */
+(function(){
+  const out=$('agOut'), ctl=$('agCtl'), note=$('agNote'); if(!out) return;
+  const S={
+    raw:[
+      ['Look up the customer','SELECT * FROM clients WHERE full_name = &lsquo;Asha Rao&rsquo;: 2 rows (Leeds and Manchester). The agent keeps both.',true],
+      ['Find her orders','Joins orders on the name, not the ID: 5 orders across both Asha Raos.',true],
+      ['Find late parcels','Uses the warehouse status &ldquo;delayed&rdquo; instead of the agreed meaning of late: picks P-77 and P-81. P-81 was delayed in the depot but still arrived on time.',true],
+      ['Refund them','UPDATE orders SET refunded = total: 2 refunds, one to the Manchester Asha Rao, one for an on-time parcel. No limit check, no log line.',true]],
+    onto:[
+      ['find_customer(email)','Customer C-88, Asha Rao, Leeds. Exactly one match, because customers were matched by email and phone.',false],
+      ['follow links','C-88 &rarr; places &rarr; orders 1001 and 1004 &rarr; ships as &rarr; parcels P-77 and P-80.',false],
+      ['apply the definition of late','Late = last parcel after the promised date. P-77 is late; P-80 is on time.',false],
+      ['run refund_order(1001)','The action checks the AI agent&rsquo;s £50 limit (£49: allowed), writes Refund R-301 and a log line, and asks the customer to confirm.',false]]};
+  let m='raw', n=0;
+  function render(){
+    const st=S[m];
+    out.innerHTML='<div class="lbl">THE TASK</div><div class="stmt" style="margin:6px 0">Refund every late parcel for Asha Rao.</div>'+st.map((s,i)=>'<div class="step'+(i<n?(s[2]&&i>=2?' badst':' on'):' dim')+'"><i>'+(i+1)+'</i><span><b>'+s[0]+'</b>'+(i<n?'<br>'+s[1]:'')+'</span></div>').join('')+
+      (n>=st.length?'<div class="meter"><div class="big" style="color:'+(m==='raw'?'var(--red)':'var(--green)')+'">'+(m==='raw'?2:0)+'<small>wrong refunds</small></div><div class="big">'+(m==='raw'?0:1)+'<small>right refunds</small></div><div class="big">'+(m==='raw'?'no':'yes')+'<small>logged</small></div></div>':'');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">The agent works with</div>'+segs([{k:'raw',label:'raw tables',desc:'writes its own database queries'},{k:'onto',label:'ontology tools',desc:'find, follow links, run actions'}],m,'col')+
+      '<div class="segmented"><button class="seg" id="agNext"'+(n>=st.length?' disabled':'')+'>next step</button><button class="seg" id="agReset">start again</button></div>';
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{m=b.dataset.k;n=0;render();});
+    $('agNext').onclick=()=>{if(n<st.length){n++;render();}};
+    $('agReset').onclick=()=>{n=0;render();};
+    note.innerHTML=n<st.length?'<div class="mini">Step '+n+' of '+st.length+'.</div>'
+      :m==='raw'?'<div class="lzbad"><b>Two wrong refunds and no record of why.</b> Every step looked reasonable. The agent matched by name, used the wrong meaning of late, and nothing checked the change.</div>'
+      :'<div class="ok"><b>One right refund, checked and logged.</b> The tools only accept a real Customer, the links decide which orders, the ontology decides what late means, and the action decides what is allowed.</div>'+keeper('Give an agent the ontology&rsquo;s tools, not the raw tables: typed objects, agreed meanings and checked actions turn a fluent guesser into a safe worker.');
+  }
+  render();
+})();
+
+sorter({out:'lmOut',ctl:'lmCtl',note:'lmNote',seed:31,unit:'DRAFTED PIECE',prompt:'As the reviewer:',
+  options:[{k:'a',label:'Accept'},{k:'r',label:'Reject or fix'}],
+  items:[
+    {s:'Class: Customer.',ok:['a'],why:'A real kind of thing every question needs.'},
+    {s:'Class: Asha Rao.',ok:['r'],why:'Asha Rao is one customer: an instance, not a class.'},
+    {s:'Relationship: Customer places Order.',ok:['a'],why:'The central link of the whole model.'},
+    {s:'Parcel is a kind of Order.',ok:['r'],why:'A parcel is how an order travels, not a kind of order. Use the link ships as.'},
+    {s:'Class: Client, alongside Customer.',ok:['r'],why:'A duplicate. Record client as another name for Customer.'},
+    {s:'Data property: Order has a promised date.',ok:['a'],why:'Needed to decide what late means.'},
+    {s:'Order line is a kind of Product.',ok:['r'],why:'An order line refers to a product; it is not a kind of product.'},
+    {s:'Class: Return, linked to the Order it returns.',ok:['a'],why:'Returns are real and the documents talk about them.'},
+    {s:'Relationship: Customer owns Warehouse.',ok:['r'],why:'Invented: nothing in the documents says so. It sounds plausible, which is the danger.'},
+    {s:'Business customer is a kind of Customer.',ok:['a'],why:'A true kind-of link.'}],
+  done:'A drafted ontology is mostly right and wrong in predictable ways: instances as classes, parts as kinds, duplicates and invented links.',keeper:'Let a model draft, let a person decide: every piece is reviewed before it reaches the ontology.'});
+
+/* ================= 8 · DESIGN IT WELL ================= */
+(function(){
+  const out=$('cqOut'), ctl=$('cqCtl'), note=$('cqNote'); if(!out) return;
+  const CQ=[
+    {q:'How many customers do we have?',need:['Customer','Order','paid status']},
+    {q:'Which orders arrived late?',need:['Order','Parcel','ships as','promised date','delivered date']},
+    {q:'Which products are returned most?',need:['Product','Order line','Return','refers to','returns']},
+    {q:'Which business customers spend most?',need:['Customer','Business customer','Order','places','total']},
+    {q:'Which depots cause most late parcels?',need:['Parcel','Depot','passes through','delivered date','promised date']},
+    {q:'Who may refund an order?',need:['Order','Refund action','Role','limit']}];
+  let on={0:true,1:true}, all=false;
+  function render(){
+    const parts=[...new Set(CQ.filter((_,i)=>on[i]).flatMap(c=>c.need))];
+    const n=all?240:parts.length, weeks=all?52:Math.max(1,Math.ceil(parts.length/3));
+    out.innerHTML='<div class="lbl">'+(all?'MODEL EVERYTHING':'WHAT YOUR QUESTIONS NEED')+'</div><div class="meter"><div class="big">'+n+'<small>parts</small></div><div class="big">'+weeks+'<small>weeks, roughly</small></div><div class="big">'+(all?'0':CQ.filter((_,i)=>on[i]).length)+'<small>questions answered when done</small></div></div>'+
+      (all?'<div class="tree"><div>Customer, Order, Product, Parcel&hellip; <i>plus</i> canteen menu, office plants, every colour of every lamp, every job title, every meeting room, every supplier&rsquo;s supplier&hellip;</div></div>':'<div class="tree">'+(parts.map(p=>'<div>'+esc(p)+'</div>').join('')||'<i>tick a question</i>')+'</div>');
+    ctl.innerHTML='<div class="lbl" style="margin-bottom:6px">Questions this quarter</div><div class="segmented col tog">'+CQ.map((c,i)=>'<button class="seg'+(on[i]&&!all?' on':' off')+'" data-k="'+i+'">'+c.q+'</button>').join('')+'</div><div class="segmented tog"><button class="seg'+(all?' on':' off')+'" id="cqAll">model everything</button></div>';
+    ctl.querySelectorAll('.segmented.col .seg').forEach(b=>b.onclick=()=>{all=false;on[b.dataset.k]=!on[b.dataset.k];render();});
+    $('cqAll').onclick=()=>{all=!all;render();};
+    note.innerHTML=all?'<div class="lzbad"><b>A year of work before the first answer.</b> Most of it no question needs, and the business will have changed by the time it is done.</div>'
+      :'<div class="ok"><b>'+parts.length+' parts for '+CQ.filter((_,i)=>on[i]).length+' questions.</b> Each new question adds only what it needs; parts shared by questions are built once.</div>'+keeper('Write the questions first, model only what they need, and grow the ontology one question at a time.');
+  }
+  render();
+})();
+
+sorter({out:'mkOut',ctl:'mkCtl',note:'mkNote',seed:41,unit:'PIECE',prompt:'What is the mistake?',
+  options:[{k:'ci',label:'Class and instance mixed up'},{k:'ip',label:'Kind-of used for part-of'},{k:'dup',label:'A duplicate term'},{k:'big',label:'Modelling too much'},{k:'ok',label:'No mistake'}],
+  items:[
+    {s:'“Leeds warehouse” is a class with no members.',ok:['ci'],why:'It is one real place, an instance of Warehouse.'},
+    {s:'Wheel is a kind of Bicycle.',ok:['ip'],why:'A wheel is part of a bicycle, not a kind of bicycle.'},
+    {s:'“Client” and “Customer” are two separate classes that mean the same.',ok:['dup'],why:'Keep one class; record the other as another name.'},
+    {s:'A class for every colour of every lamp.',ok:['big'],why:'Colour is a value on a lamp, and no question needs 40 classes for it.'},
+    {s:'Order line refers to Product.',ok:['ok'],why:'A correct link between two kinds.'},
+    {s:'“Asha Rao” is a subclass of Customer.',ok:['ci'],why:'Asha Rao is one customer, an instance.'},
+    {s:'Shelf is a kind of Warehouse.',ok:['ip'],why:'A shelf is part of a warehouse.'},
+    {s:'The delivery-tracking ontology models the staff canteen menu.',ok:['big'],why:'No delivery question needs it. Leave it out.'},
+    {s:'Business customer is a kind of Customer.',ok:['ok'],why:'A true kind-of link.'},
+    {s:'A new “Shopper” class is added though “Customer” already exists.',ok:['dup'],why:'Same meaning, second name: a duplicate.'}],
+  done:'Four mistakes cover most of it: instances as classes, parts as kinds, duplicates and too much scope.',keeper:'Ask of every piece: one thing or a kind? Part or kind? Already there? Does a question need it?'});
+
+sorter({out:'stOut',ctl:'stCtl',note:'stNote',seed:51,unit:'PROJECT',prompt:'Start from:',
+  options:[{k:'sch',label:'schema.org'},{k:'fibo',label:'FIBO'},{k:'sno',label:'SNOMED CT'},{k:'dc',label:'Dublin Core'},{k:'own',label:'Your own words'}],
+  items:[
+    {s:'Copperleaf wants search engines to show price and stock on its product pages.',ok:['sch'],why:'Search engines read schema.org markup for products and offers.'},
+    {s:'A bank must describe legal entities and loans the same way as its regulator.',ok:['fibo'],why:'FIBO is the finance standard.'},
+    {s:'Hospitals in a region want one meaning for diagnoses in shared records.',ok:['sno'],why:'SNOMED CT is the clinical terms standard.'},
+    {s:'A records team needs title, author and date for every report in the archive.',ok:['dc'],why:'Dublin Core describes documents and media.'},
+    {s:'Copperleaf defines exactly when an order counts as late.',ok:['own'],why:'No standard defines your own business rule. Write it yourself.'},
+    {s:'An events company wants its concerts listed with date and venue in search results.',ok:['sch'],why:'schema.org has Event, with date and location.'},
+    {s:'An insurer links policyholders to the companies that own them.',ok:['fibo'],why:'Ownership and legal entities are FIBO&rsquo;s ground.'.replace('&rsquo;','’')},
+    {s:'A library catalogues its digital photographs by creator and subject.',ok:['dc'],why:'Dublin Core was made for exactly that.'}],
+  done:'Reuse a standard where one fits, and write your own only for what is special to you.',keeper:'Start from the standard your partners already speak; add your own terms only where none exists, and link them to it.'});
+
+/* walkthroughs mount themselves from data/walks */
+</script>
+<script src="assets/anatomy-kit.js"></script>
+<!-- walk-live:start -->
+<script src="assets/walk.js" defer></script>
+<script src="data/walks/ontology.js" defer></script>
+<!-- walk-live:end -->
+<!-- walk-live:start ontology-ask -->
+<script src="data/walks/ontology-ask.js" defer></script>
+<!-- walk-live:end ontology-ask -->
+<script src="assets/version.js" defer></script>
+<script src="assets/lab.js" defer></script>
+</body>
+</html>

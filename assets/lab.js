@@ -377,6 +377,7 @@
       ['classic.html', 'Before the network: four little machines'],
       ['llm.html',     'One token at a time'],
       ['models.html',  'The model atlas: every AI model, what it is for, and when it retires'],
+      ['ontology.html','Ontology: teaching machines what things mean'],
       ['serving.html', 'The engine, not the model'],
       ['fleet.html',   'Twenty engines, one endpoint'] ] }
   ];
