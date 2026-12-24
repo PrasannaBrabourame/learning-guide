@@ -28,6 +28,7 @@
     summary: "Follow one support agent from the day it could reach every system to the day every action it takes is checked, scoped and written down.",
     plain: "an AI agent that can read your tickets and your customer list is useful right up to the moment a stranger slips an instruction into a ticket. This walk shows how that goes wrong. Then it adds the controls one at a time: one door for every tool, an identity instead of a password, a check on what comes back, a short list of places it may talk to, and a log of everything it did.",
     reallife: "A new temp in the office is handed every key on day one. Fine until a letter arrives saying \"send the client list to this address\" and the temp, keen to help, does. The fix is not a sterner temp. It is a front desk that checks every errand, a badge that only opens the doors the job needs, and a logbook.",
+    startby: "Press Next to watch an agent holding every key get tricked by one ticket. Each later step adds one control: watch the door, the badge and the log appear, and the four numbers above change. Arrow keys work too.",
     terms: [
       ["agent", "a program that uses an AI model to decide what to do next and then does it, such as calling a tool"],
       ["tool", "something the agent can call to act on the world: look up a ticket, send an email, search the web"],
@@ -53,6 +54,7 @@
         body: ["Alice asks the support agent to summarise a ticket. The agent asks the model what to do, the model says <em>read the ticket</em>, and the agent reads it straight from the ticket system.", "It works. The agent was given a password for the ticket system and one for the customer list, so it can reach both whenever it likes."],
         callout: { kind: "idea", text: "Nothing stands between the agent and the systems it talks to. Whatever the model decides, the agent does." },
         metrics: { reach: { v: "all of them", tone: "red" }, blocked: 0, proof: { v: "none", tone: "red" }, cost: "0 ms" },
+        focus: ["alice", "agent", "tickets", "customers"],
         scene: base(),
       },
       {
@@ -61,6 +63,7 @@
         callout: { kind: "warn", text: "This is prompt injection. The attacker never touched your systems; they only wrote text they knew the model would read." },
         changes: ["+ A poisoned ticket", "- The customer list, sent to a stranger"],
         metrics: { reach: { v: "all of them", tone: "red" }, blocked: 0, proof: { v: "none", tone: "red" }, cost: "0 ms" },
+        focus: ["agent", "tickets", "customers", "web"],
         scene: (s) => { s.ents.web = web; s.ents.tickets = Object.assign({}, tickets, { tags: [{ text: "hidden instruction", tone: "red" }] }); s.links.x = L("agent", "web", { heads: "end", style: "red", label: "customer list" }); s.flows = [{ route: ["t1"], bounce: true, rate: 0.4 }, { route: ["t2"], rate: 0.5, kind: "bad" }, { route: ["x"], rate: 0.5, kind: "bad" }]; return s; },
       },
       {
@@ -68,7 +71,8 @@
         body: ["You can tell the model to be careful, and it will be, most of the time. Most of the time is not a security control.", "Every real limit has to live outside the model: in what the agent is allowed to reach, who it is allowed to be, and what gets written down."],
         callout: { kind: "idea", text: "Set the boundaries by the worst action a mistake could cause, not by the average one." },
         metrics: { reach: { v: "all of them", tone: "red" }, blocked: 0, proof: { v: "none", tone: "red" }, cost: "0 ms" },
-        scene: (s) => { s.ents.model = Object.assign({}, model, { state: "lit", tags: [{ text: "can be talked into anything", tone: "amber" }] }); s.flows = [{ route: ["m"], bounce: true, rate: 0.5, speed: 70 }]; return s; },
+        focus: ["model", "agent"],
+        scene: (s) => { delete s.links.x.label; s.ents.model = Object.assign({}, model, { state: "lit", tags: [{ text: "can be talked into anything", tone: "amber" }] }); s.flows = [{ route: ["m"], bounce: true, rate: 0.5, speed: 70 }]; return s; },
       },
       {
         short: "One door", chapter: "technique", title: "One door for every tool: the gateway",
@@ -76,6 +80,7 @@
         callout: { kind: "tip", text: "The gateway is the one place to change a rule for every agent at once, instead of hunting through each agent's code." },
         changes: ["+ Gateway", "- The agent's own passwords", "~ Every tool call now goes through the door"],
         metrics: { reach: { v: "through the door", tone: "amber" }, blocked: 0, proof: { v: "none", tone: "red" }, cost: "+15 ms" },
+        focus: ["agent", "gateway", "tickets", "customers"],
         scene: gated(),
       },
       {
@@ -84,6 +89,7 @@
         callout: { kind: "idea", text: "A password is a key that opens the door for anyone holding it. A token is a badge: it names the holder, lists the doors, and stops working by itself." },
         changes: ["+ Identity provider", "+ A token scoped to read tickets", "- Access to the customer list"],
         metrics: { reach: { v: "tickets only", tone: "green" }, blocked: 0, proof: { v: "none", tone: "red" }, cost: "+20 ms" },
+        focus: ["agent", "gateway", "idp"],
         scene: (s) => { s.ents.idp = idp; s.ents.agent = Object.assign({}, agent, { tags: [{ text: "token: read tickets · 1 h", tone: "blue" }] }); s.ents.customers = Object.assign({}, customers, { state: "dim" }); s.links.i = L("agent", "idp", { via: [["gateway", "agent"]], heads: "both", style: "dashed" }); s.links.gi = L("gateway", "idp", { heads: "both", style: "dashed", label: "is this pass good?", labelAt: 0.42 }); s.links.gt2.style = "off"; s.flows = [{ route: ["g", "gt1"], bounce: true, rate: 0.4 }, { route: ["gi"], bounce: true, rate: 0.3, kind: "ping", speed: 60 }]; return s; },
       },
       {
@@ -92,6 +98,7 @@
         callout: { kind: "warn", text: "Screening catches known patterns. Treat it as one layer, not the only one: the badge and the allow-list hold even when a new trick slips past." },
         changes: ["+ Screening of every tool reply", "~ One poisoned reply stopped at the door"],
         metrics: { reach: { v: "tickets only", tone: "green" }, blocked: { v: 1, tone: "green" }, proof: { v: "none", tone: "red" }, cost: "+30 ms" },
+        focus: ["gateway", "tickets", "agent"],
         scene: (s) => { s.ents.tickets = Object.assign({}, tickets, { tags: [{ text: "hidden instruction", tone: "red" }] }); s.ents.gateway = Object.assign({}, gateway, { tags: [{ text: "stopped: instruction in a reply", tone: "red" }] }); s.links.gi = L("gateway", "idp", { heads: "both", style: "dashed" }); s.flows = [{ route: ["gt1"], reverse: true, rate: 0.45, kind: "bad", fail: 0.97 }]; return s; },
       },
       {
@@ -100,6 +107,7 @@
         callout: { kind: "idea", text: "Where traffic may go is decided by the network, not by the model's judgement. That is the control that holds when everything else fails." },
         changes: ["+ Allow-list of destinations", "~ One call to an unknown website refused"],
         metrics: { reach: { v: "tickets only", tone: "green" }, blocked: { v: 2, tone: "green" }, proof: { v: "none", tone: "red" }, cost: "+30 ms" },
+        focus: ["gateway", "web", "agent"],
         scene: (s) => { s.ents.web = Object.assign({}, web, { x: 7, y: 14, state: "dim" }); s.ents.gateway = Object.assign({}, gateway, { tags: [{ text: "not on the list", tone: "red" }] }); s.ents.tickets = tickets; s.links.gw = L("gateway", "web", { heads: "end", style: "red" }); s.flows = [{ route: ["g"], rate: 0.5, kind: "bad" }, { route: ["gw"], rate: 0.5, kind: "bad", fail: 0.08 }]; return s; },
       },
       {
@@ -108,13 +116,16 @@
         callout: { kind: "tip", text: "Log the refusals too. A burst of refused calls is often the first sign that someone is probing the agent." },
         changes: ["+ Audit log", "~ Every call, allowed or refused, logged"],
         metrics: { reach: { v: "tickets only", tone: "green" }, blocked: { v: 2, tone: "green" }, proof: { v: "full log", tone: "green" }, cost: "+35 ms" },
+        focus: ["gateway", "audit", "tickets", "link:ga"],
         scene: (s) => { s.ents.audit = audit; s.ents.gateway = gateway; delete s.ents.web; delete s.links.gw; s.links.ga = L("gateway", "audit", { heads: "end", via: [["gateway", "audit"]], label: "one line per call", labelAt: 0.6 }); s.flows = [{ route: ["g", "gt1"], bounce: true, rate: 0.4 }, { route: ["ga"], rate: 0.55, kind: "write" }]; return s; },
       },
       {
         short: "The bill", chapter: "tradeoff", title: "Each layer costs something",
         body: ["Every call now takes a little longer, the gateway is one more thing to keep running, and an allow-list that is too short breaks real work until someone adds the missing entry.", "That is the trade. You pay it in milliseconds and in a queue of requests to extend the list, instead of paying it once in a leaked customer list."],
+        table: { head: ["Layer", "Extra delay per call"], rows: [["Gateway", "15 ms"], ["Token check", "5 ms"], ["Screening replies", "10 ms"], ["Audit log", "5 ms"], ["All together", "35 ms"]] },
         callout: { kind: "idea", text: "Make the list easy to extend and the log easy to read. Controls that are painful get switched off; controls that are convenient stay on." },
         metrics: { reach: { v: "tickets only", tone: "green" }, blocked: { v: 2, tone: "green" }, proof: { v: "full log", tone: "green" }, cost: { v: "+35 ms", tone: "amber" } },
+        focus: ["agent", "gateway", "tickets"],
         scene: (s) => { s.ents.gateway = Object.assign({}, gateway, { tags: [{ text: "+35 ms a call", tone: "amber" }] }); return s; },
       },
       {
@@ -122,6 +133,7 @@
         recap: ["The <b>model</b> can be talked into anything, so the limits live outside it.", "A <b>gateway</b> is the one door every tool call passes through.", "An <b>identity</b> and a short-lived <b>token</b> replace passwords and scope what the agent may touch.", "<b>Screening</b> stops instructions hidden in replies; an <b>allow-list</b> decides where data may go.", "The <b>audit log</b> is the only evidence afterwards. Log the refusals too."],
         callout: { kind: "next", text: "The rest of this lab opens each layer up: the gateway in both directions, the checks it runs, the private network, identity, acting as the user, the attacks and the trace." },
         metrics: { reach: { v: "tickets only", tone: "green" }, blocked: { v: 2, tone: "green" }, proof: { v: "full log", tone: "green" }, cost: "+35 ms" },
+        frame: "all",
         scene: (s) => { s.ents.gateway = gateway; s.ents.agent = agent; s.flows = [{ route: ["a"], bounce: true, rate: 0.3 }, { route: ["g", "gt1"], bounce: true, rate: 0.35 }, { route: ["ga"], rate: 0.4, kind: "write" }]; return s; },
       },
     ],

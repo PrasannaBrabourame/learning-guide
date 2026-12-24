@@ -107,6 +107,8 @@
 .wk-glow{fill:none;stroke:var(--accent);stroke-width:6;opacity:.17;stroke-linejoin:round;stroke-linecap:round}
 /* words stay about one size on screen while the camera zooms (--wk-z is set by the camera) */
 .wk-svg .wk-pill,.wk-svg .wk-pkl-in{transform:scale(var(--wk-z,1));transform-box:fill-box;transform-origin:center}
+/* a label pushed off a neighbour it would cover (set by the camera, in drawing units) */
+.wk-svg .wk-pill{transform:translate(var(--wk-dx,0px),var(--wk-dy,0px)) scale(var(--wk-z,1))}
 .wk-svg .wk-pill[data-anchor="start"]{transform-origin:left center}.wk-svg .wk-pill[data-anchor="end"]{transform-origin:right center}
 .wk-svg .wk-panel{transform:scale(var(--wk-z,1));transform-box:fill-box;transform-origin:left top}
 .wk-link[data-style="dashed"]{stroke-dasharray:4 4}
@@ -152,7 +154,8 @@
 [data-theme=dark] .wk-pkl text{fill:#121214}[data-theme=dark] .wk-pkl[data-kind="ping"] text{fill:var(--wk-text)}
 
 /* the story beside the stage */
-.wk-aside{display:flex;flex-direction:column;gap:10px;min-width:0}
+.wk-aside{display:flex;flex-direction:column;gap:10px;min-width:0;overflow-wrap:break-word}
+/* the lab page breaks words anywhere (.pane); beside the scene only a word too long for the line may break */
 .wk-stephead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .wk-n{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--wk-muted)}
 .wk-chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid var(--wk-line);background:var(--wk-soft);color:var(--wk-muted)}
@@ -174,10 +177,10 @@
 .wk-callout[data-kind="warn"]{border-color:color-mix(in srgb,var(--wk-red) 40%,transparent);background:color-mix(in srgb,var(--wk-red) 8%,var(--wk-paper))}.wk-callout[data-kind="warn"] small{color:var(--wk-red)}
 .wk-callout[data-kind="tip"]{border-color:color-mix(in srgb,var(--wk-ok) 40%,transparent);background:color-mix(in srgb,var(--wk-ok) 8%,var(--wk-paper))}.wk-callout[data-kind="tip"] small{color:var(--wk-ok)}
 .wk-callout[data-kind="next"]{border-color:var(--wk-line)}
-.wk-table{border:1px solid var(--wk-line);border-radius:10px;overflow:hidden}
+.wk-table{border:1px solid var(--wk-line);border-radius:10px;overflow-x:auto}
 .wk-table table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.4}
-.wk-table th,.wk-table td{padding:6px 9px;text-align:left;vertical-align:top;border-top:1px solid var(--wk-line)}
-.wk-table thead th{white-space:nowrap;border-top:0;background:var(--wk-soft);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--wk-muted);font-weight:600}
+.wk-table th,.wk-table td{padding:6px 9px;text-align:left;vertical-align:top;border-top:1px solid var(--wk-line);overflow-wrap:normal;hyphens:auto}
+.wk-table thead th{white-space:normal;hyphens:manual;border-top:0;background:var(--wk-soft);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--wk-muted);font-weight:600}
 .wk-table tbody th{font-weight:700;color:var(--wk-text)}
 .wk-table td{color:var(--wk-text)}
 .wk-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}

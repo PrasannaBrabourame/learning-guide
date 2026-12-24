@@ -2,25 +2,32 @@
    Every number is one a later tab computes: the returns desk (9 of 12, then 12 of 12), the estate map (51, 31 and 43 squares),
    the late-order line (787 against 880 in 1,000) and the ten-sentence writer (11 copied, 9 made up). */
 (window.WALKS = window.WALKS || {}).ai = (function () {
-  const owner = { type: "person", x: -24, y: 6, label: "The owner", tint: "sand" };
-  const jobs = { type: "queue", x: -13, y: 0, label: "Four jobs", tint: "slate" };
-  const clerk = { type: "block", x: 4, y: -15, label: "The clerk", glyph: "rules", tint: "blue", s: 0.9 };
-  const nav = { type: "block", x: 4, y: -5, label: "The navigator", glyph: "search", tint: "teal", s: 0.9 };
-  const app = { type: "model", x: 4, y: 5, label: "The apprentice", glyph: "learn", tint: "orange", s: 0.9 };
-  const writer = { type: "model", x: 4, y: 15, label: "The writer", glyph: "write", tint: "violet", s: 0.9 };
-  const cust = { type: "crowd", x: 21, y: 0, label: "Customers", tint: "sand", n: 4 };
+  const owner = { type: "person", x: -17, y: 4, label: "The owner", tint: "sand" };
+  const jobs = { type: "queue", x: -10, y: 0, n: 4, label: "Four jobs", tint: "slate" };
+  const clerk = { type: "block", x: 0, y: -10.5, label: "The clerk", glyph: "rules", tint: "blue" };
+  const nav = { type: "block", x: 0, y: -3.5, label: "The navigator", glyph: "search", tint: "teal" };
+  const app = { type: "model", x: 0, y: 3.5, label: "The apprentice", glyph: "learn", tint: "orange" };
+  const writer = { type: "model", x: 0, y: 10.5, label: "The writer", glyph: "write", tint: "violet" };
+  const cust = { type: "crowd", x: 15, y: 0, label: "Customers", tint: "sand", n: 4 };
+  /* what each worker produced, as something you can count, beside the worker */
+  const marks = (n, right, cols, s, x, y, label, tag, tone) => ({ type: "cells", x, y, n, cols, s, label, fill: Array.from({ length: n }, (_, i) => (i < right ? "green" : "red")), tags: [{ text: tag, tone, dy: -8 }] });
+  const returns = (right) => marks(12, right, 6, 0.85, 7.5, -11, "Twelve returns", right + " of 12 right", right === 12 ? "green" : "amber");
+  const squares = { type: "bar", x: 7, y: -4.5, v: 43, max: 51, ghost: true, w: 1.3, tint: "teal", label: "Squares looked at", tags: [{ text: "43 of 51, the shortest route", tone: "green" }] };
+  const right = { type: "bar", x: 7, y: 2.5, v: 880, max: 1000, ghost: true, w: 1.3, tint: "orange", label: "Right on 1,000 new orders", tags: [{ text: "880, against 787 for the guess", tone: "green" }] };
+  const photo = { type: "cells", x: 6.5, y: 4.5, n: 784, cols: 28, s: 0.21, label: "A small photo: 784 dots", fill: 784, tint: "slate", tags: [{ text: "784 dots in", tone: "violet", dy: -8 }] };
+  const sentences = marks(20, 11, 10, 0.6, 7.5, 10.5, "Twenty sentences", "11 copied, 9 made up", "red");
   const L = (from, to, extra) => Object.assign({ from, to }, extra);
   const tag = (e, text, tone) => Object.assign({}, e, { tags: [{ text, tone }] });
-  const board = (lines, title) => ({ type: "panel", x: -13, y: 0, dx: -150, dy: -140, title: title || "the tally", lines });
   const j1 = L("jobs", "clerk"), j2 = L("jobs", "nav"), j3 = L("jobs", "app"), j4 = L("jobs", "writer");
   const o1 = L("clerk", "cust"), o2 = L("nav", "cust"), o3 = L("app", "cust"), o4 = L("writer", "cust");
   const ask = L("owner", "jobs", { style: "dashed" });
-  const all = (t, lines, title, flows) => ({
-    ents: { owner, jobs, clerk: t[0] ? tag(clerk, t[0][0], t[0][1]) : clerk, nav: t[1] ? tag(nav, t[1][0], t[1][1]) : nav, app: t[2] ? tag(app, t[2][0], t[2][1]) : app, writer: t[3] ? tag(writer, t[3][0], t[3][1]) : writer, cust, sum: board(lines, title) },
+  const all = (t, flows) => ({
+    ents: { owner, jobs, clerk: t[0] ? tag(clerk, t[0][0], t[0][1]) : clerk, nav: t[1] ? tag(nav, t[1][0], t[1][1]) : nav, app: t[2] ? tag(app, t[2][0], t[2][1]) : app, writer: t[3] ? tag(writer, t[3][0], t[3][1]) : writer, cust },
     links: { ask, j1, j2, j3, j4, o1, o2, o3, o4 }, flows: flows || [],
   });
-  const one = (id, e, jl, ol, lines, title, kind) => {
-    const ents = { owner, jobs, cust, sum: board(lines, title) }; ents[id] = e;
+  /* one worker at a time, with what it produced beside it */
+  const one = (id, e, jl, ol, extra, kind) => {
+    const ents = Object.assign({ owner, jobs, cust }, extra); ents[id] = e;
     const links = { ask }; links.j = jl; links.o = ol;
     return { ents, links, flows: [{ route: ["j", "o"], kind: kind || "req", rate: 0.5, speed: 70 }] };
   };
@@ -59,7 +66,9 @@
         short: "Add AI", chapter: "problem", title: "“Add AI” is not one request",
         body: ["The owner of a small online shop comes back from a trade fair and says two words to the team: “add AI”.", "The team lists the four jobs that eat their week: deciding returns, planning the van's route, warning customers whose order will be late, and writing product descriptions. They are four different jobs, and no single kind of AI suits all four."],
         metrics: { kind: "not chosen yet", who: null, why: null, fail: null },
-        scene: { ents: { owner, jobs: tag(jobs, "4 jobs waiting", "amber"), sum: board(["1  decide returns", "2  plan the van's route", "3  warn of late orders", "4  write descriptions"], "the four jobs") }, links: { ask: L("owner", "jobs", { style: "dashed", label: "add AI" }) }, flows: [] },
+        table: { head: ["", "The four jobs"], rows: [["1", "decide returns"], ["2", "plan the van's route"], ["3", "warn of late orders"], ["4", "write descriptions"]] },
+        focus: ["owner", "jobs"],
+        scene: { ents: { owner, jobs: tag(jobs, "4 jobs waiting", "amber") }, links: { ask: L("owner", "jobs", { style: "dashed", label: "add AI" }) }, flows: [] },
       },
       {
         short: "What counts", chapter: "insight", title: "AI is a family, not one machine",
@@ -67,7 +76,8 @@
         callout: { kind: "idea", text: "For anything sold as AI, ask one question first: who put the know-how in, and how?" },
         changes: ["+ Four workers, one for each kind"],
         metrics: { kind: "four kinds", who: "a person, a search, or examples", why: "depends on the kind", fail: null },
-        scene: all([["written rules", "blue"], ["tries possibilities", "blue"], ["learns from examples", "blue"], ["writes new text", "blue"]], ["rules      a person wrote them", "search     tried and compared", "learning   found in examples", "writing    learned from reading"], "where the know-how comes from"),
+        table: { head: ["Kind", "Where the know-how comes from"], rows: [["rules", "a person wrote them"], ["search", "tried and compared"], ["learning", "found in examples"], ["writing", "learned from reading"]] },
+        scene: all([["written rules", "blue"], ["tries possibilities", "blue"], ["learns from examples", "blue"], ["writes new text", "blue"]]),
       },
       {
         short: "Rules", chapter: "technique", title: "Job 1: the clerk decides returns from a rulebook",
@@ -75,7 +85,9 @@
         callout: { kind: "tip", text: "A rulebook is the only kind of AI here that can always say exactly why. That is why tax, insurance and safety checks still run on rules." },
         changes: ["+ Six rules, written by the manager", "+ Every decision names its rule", "~ 9 of 12 returns decided correctly"],
         metrics: { kind: "rules", who: "the manager wrote it", why: { v: "yes: it names the rule", tone: "green" }, fail: { v: "9 of 12 right", tone: "amber" } },
-        scene: one("clerk", tag(clerk, "6 rules", "blue"), j1, o1, ["twelve returns", "right        9", "wrong        3", "no rule fit  0"], "the returns desk"),
+        table: { head: ["Twelve returns", "How many"], rows: [["right", "9"], ["wrong", "3"], ["no rule fit", "0"]] },
+        focus: ["jobs", "clerk", "returns"],
+        scene: one("clerk", tag(clerk, "6 rules", "blue"), j1, o1, { returns: returns(9) }),
       },
       {
         short: "Exceptions", chapter: "tradeoff", title: "The three it got wrong, and why the list never ends",
@@ -83,7 +95,9 @@
         callout: { kind: "warn", text: "A rulebook never says “I do not know”. In a situation nobody thought about it still gives an answer, with the same confidence." },
         changes: ["+ Three exception rules: 12 of 12", "- Ten facts make 1,024 situations, and 32 were thought through"],
         metrics: { kind: "rules", who: "the manager wrote it", why: { v: "yes: it names the rule", tone: "green" }, fail: { v: "wrong in cases nobody wrote down", tone: "red" } },
-        scene: one("clerk", tag(clerk, "9 rules, and counting", "amber"), j1, o1, ["six rules      9 of 12", "nine rules    12 of 12", "5 facts       32 situations", "10 facts   1,024 situations"], "rules against situations"),
+        table: { head: ["", "Result"], rows: [["six rules", "9 of 12"], ["nine rules", "12 of 12"], ["5 facts", "32 situations"], ["10 facts", "1,024 situations"]] },
+        focus: ["jobs", "clerk", "returns"],
+        scene: one("clerk", tag(clerk, "9 rules, and counting", "amber"), j1, o1, { returns: returns(12) }),
       },
       {
         short: "Search", chapter: "technique", title: "Job 2: the navigator finds the van's route by trying",
@@ -91,7 +105,9 @@
         callout: { kind: "idea", text: "Search needs no examples and no rulebook. It needs a clear goal, the legal moves, and time to try them. The shortcut that looks cleverest is the one a dead end fools." },
         changes: ["+ A goal and a map, and no rules", "~ 43 squares looked at for the shortest route", "- The greedy shortcut: 8 steps too long"],
         metrics: { kind: "search", who: "nobody: it tried and compared", why: { v: "yes: it can show the route", tone: "green" }, fail: { v: "18 steps, the shortest", tone: "green" } },
-        scene: one("nav", tag(nav, "43 squares looked at", "blue"), j2, o2, ["on the estate   looked  route", "try everywhere    51     18", "head straight     31     26", "so far + left     43     18"], "three ways to search"),
+        table: { head: ["On the estate", "Looked at", "Route"], rows: [["try everywhere", "51", "18"], ["head straight", "31", "26"], ["so far + left", "43", "18"]] },
+        focus: ["jobs", "nav", "squares"],
+        scene: one("nav", nav, j2, o2, { squares }),
       },
       {
         short: "Learning", chapter: "technique", title: "Job 3: the apprentice learns from the logbook",
@@ -99,7 +115,9 @@
         callout: { kind: "idea", text: "Nobody told the machine 42. This is machine learning: the examples wrote the rule." },
         changes: ["+ 50 past orders, each marked late or on time", "+ A learned line at 42 km", "~ Right on 880 of 1,000 new orders, against 787 for the guess"],
         metrics: { kind: "machine learning", who: "50 examples in the logbook", why: { v: "here, yes: one line", tone: "amber" }, fail: { v: "880 of 1,000 right", tone: "green" } },
-        scene: one("app", tag(app, "late beyond 42 km", "green"), j3, o3, ["on 1,000 new orders", "the guess, 25 km      787", "the learned line, 42  880", "learned from    50 orders"], "guess against logbook"),
+        table: { head: ["On 1,000 new orders", "Right"], rows: [["the guess, 25 km", "787"], ["the learned line, 42 km", "880"], ["learned from", "50 orders"]] },
+        focus: ["jobs", "app", "right"],
+        scene: one("app", tag(app, "late beyond 42 km", "green"), j3, o3, { right }),
       },
       {
         short: "Deep", chapter: "insight", title: "The same idea with millions of numbers",
@@ -107,7 +125,9 @@
         callout: { kind: "warn", text: "A learned line at 42 km can be read and argued with. Millions of learned numbers cannot, so a deep model is checked by testing its answers." },
         changes: ["+ Photos, sound and language come within reach", "- Nobody can read the rule it learned"],
         metrics: { kind: "deep learning", who: "many thousands of examples", why: { v: "no: only by testing", tone: "red" }, fail: null },
-        scene: one("app", tag(app, "millions of numbers", "violet"), j3, o3, ["one column      1 number", "a small photo   784 dots in", "a deep model    millions of", "                numbers"], "how big the learned rule is"),
+        table: { head: ["", "How big the learned rule is"], rows: [["one column", "1 number"], ["a small photo", "784 dots in"], ["a deep model", "millions of numbers"]] },
+        focus: ["app", "photo"],
+        scene: one("app", tag(app, "millions of numbers", "violet"), j3, o3, { photo }),
       },
       {
         short: "Writing", chapter: "technique", title: "Job 4: the writer makes new text, one word at a time",
@@ -115,19 +135,23 @@
         callout: { kind: "warn", text: "Every word was a likely next word, and the sentence is false. A writer has one voice for what it read and what it made up." },
         changes: ["+ Text nobody typed in", "- 9 of 20 sentences are on no shelf", "- Nothing marks which ones"],
         metrics: { kind: "generative AI", who: "everything it has read", why: { v: "no: it only sounds sure", tone: "red" }, fail: { v: "9 of 20 made up", tone: "red" } },
-        scene: one("writer", tag(writer, "9 of 20 made up", "red"), j4, o4, ["twenty sentences", "copied from a shelf   11", "made up                9", "marked as made up      0"], "what the writer wrote", "bad"),
+        table: { head: ["Twenty sentences", "How many"], rows: [["copied from a shelf", "11"], ["made up", "9"], ["marked as made up", "0"]] },
+        focus: ["jobs", "writer", "sentences"],
+        scene: one("writer", tag(writer, "9 of 20 made up", "red"), j4, o4, { sentences }, "bad"),
       },
       {
         short: "In charge", chapter: "solution", title: "Each worker has a job, and a person answers for all four",
         body: ["The clerk keeps the returns, with a person for the cases no rule fits. The navigator plans the van. The apprentice warns of late orders and is taught again when the roads change. The writer drafts, and an editor checks every line.", "Adding VAT to an order stays ordinary software. Closing a customer's account for good stays with a person."],
         callout: { kind: "tip", text: "The machine does not answer for its mistakes. Whoever put it to work does, so somebody has to be watching what it produces." },
         metrics: { kind: "one per job", who: "written, searched or learned", why: "rules and search can", fail: { v: "a person checks each", tone: "green" } },
-        scene: all([["returns", "green"], ["the route", "green"], ["late orders", "green"], ["first drafts", "amber"]], ["returns        rules + a person", "the route      search", "late orders    learning", "descriptions   writing + editor"], "who does what", [{ route: ["j1", "o1"], rate: 0.4, speed: 70 }, { route: ["j2", "o2"], rate: 0.4, speed: 70 }, { route: ["j3", "o3"], rate: 0.4, speed: 70 }, { route: ["j4", "o4"], rate: 0.4, speed: 70 }]),
+        table: { head: ["Job", "Who does it"], rows: [["returns", "rules + a person"], ["the route", "search"], ["late orders", "learning"], ["descriptions", "writing + an editor"]] },
+        scene: all([["returns", "green"], ["the route", "green"], ["late orders", "green"], ["first drafts", "amber"]], [{ route: ["j1", "o1"], rate: 0.4, speed: 70 }, { route: ["j2", "o2"], rate: 0.4, speed: 70 }, { route: ["j3", "o3"], rate: 0.4, speed: 70 }, { route: ["j4", "o4"], rate: 0.4, speed: 70 }]),
       },
       {
         short: "Recap", chapter: "recap", title: "Recap",
         recap: ["<b>AI</b> is a family: any machine doing a job that would take thinking if a person did it.", "<b>Rules</b>: a person writes the know-how down. Exact and explainable, and wrong in cases nobody wrote down.", "<b>Search</b>: given a goal and the legal moves, the machine tries possibilities and keeps the best.", "<b>Machine learning</b>: the machine works a rule out from examples. <b>Deep learning</b> is the same with millions of numbers.", "<b>Generative AI</b> writes what is likely to come next, which is not always what is true.", "A person chooses the worker, checks the work and answers for it."],
         callout: { kind: "next", text: "Each later tab is one of these workers with the controls in your hands. The Rules tab starts at the returns desk." },
+        frame: "all",
         metrics: { kind: "one per job", who: "written, searched or learned", why: "rules and search can", fail: { v: "a person checks each", tone: "green" } },
       },
     ],

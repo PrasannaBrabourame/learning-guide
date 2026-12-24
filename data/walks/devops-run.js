@@ -41,6 +41,7 @@
       ["rack", "a cabinet of servers; here each light shows whether one server is healthy"],
       ["review without blame", "a write-up of what happened and what would have caught it sooner, with nobody punished"],
       ["DORA metrics", "four measures of a software team: how often it ships, how long a change takes, how often a release goes wrong, how fast it recovers"],
+      ["DevOps", "one team owning a change from the keyboard to the customer, with tools doing the drudgery in between"],
     ],
     metrics: [{ k: "fail", label: "Failed in every 100" }, { k: "ver", label: "Live version" }, { k: "who", label: "Who knows" }, { k: "back", label: "Time to put right" }],
     legend: [{ kind: "req", label: "a customer's request" }, { kind: "res", label: "a reply" }, { kind: "bad", label: "a failed request" }, { kind: "write", label: "a log line or an alert" }],

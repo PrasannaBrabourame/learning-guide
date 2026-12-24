@@ -1,18 +1,18 @@
 /* Walkthrough on the API tab: "Where is order 4417?" through the shop's support assistant. Its token counts are the conversation simulation's. */
 (window.WALKS = window.WALKS || {})["claude-api"] = (function () {
-  const cust = { type: "person", x: -21, y: 9, label: "A customer", tint: "sand" };
-  const phone = { type: "phone", x: -21, y: -3, label: "Phone", screen: "violet" };
-  const code = { type: "block", x: -12, y: -12, label: "The shop's code", glyph: "code", tint: "blue" };
-  const claude = { type: "model", x: 9, y: -19, label: "Claude", glyph: "model", tint: "violet" };
-  const orders = { type: "db", x: 12, y: 2, label: "Order records", tint: "teal" };
-  const cache = { type: "db", x: 21, y: -9, label: "The cache", tint: "green", s: 0.8 };
-  const refund = { type: "block", x: 12, y: 2, label: "Refund tool", glyph: "refund", tint: "orange" };
-  const person = { type: "person", x: 14, y: 16, label: "The approver", tint: "sand" };
+  const cust = { type: "person", x: -4, y: 16, label: "A customer", tint: "sand", s: 1.2 };
+  const phone = { type: "phone", x: -10, y: 8, label: "Phone", screen: "violet" };
+  const code = { type: "block", x: -2, y: 2, label: "The shop's code", glyph: "code", tint: "blue", s: 1.1 };
+  const claude = { type: "chip", x: -5, y: -9, label: "Claude", glyph: "Claude", tint: "violet", s: 1.35 };
+  const orders = { type: "db", x: 8, y: -6, label: "Order records", tint: "teal" };
+  const cache = { type: "db", x: 0, y: -16, label: "The cache", tint: "green", s: 0.9 };
+  const refund = { type: "block", x: 8, y: -6, label: "Refund tool", glyph: "$50", tint: "orange" };
+  const person = { type: "person", x: 17, y: -1, label: "The approver", tint: "sand", s: 1.2 };
   const L = (from, to, extra) => Object.assign({ from, to }, extra);
   const tag = (e, text, tone) => Object.assign({}, e, { tags: [{ text, tone }] });
-  /* the conversation the shop's code keeps: one slab for each turn */
-  const conv = (n, text, tone) => ({ type: "queue", x: -1, y: 5, label: "The conversation", dir: [1, 0], n, tags: text ? [{ text, tone }] : [] });
-  const note = (title, lines) => ({ type: "panel", x: -21, y: 9, dx: -22, dy: 44, title, lines });
+  /* the conversation the shop's code keeps, one block for each turn, and the tokens the shop is billed for */
+  const conv = (n, text, tone) => ({ type: "stack", x: 14, y: 6, n, max: 5, tint: "blue", label: "The conversation", s: 1.1, tags: text ? [{ text, tone }] : [] });
+  const bill = (v, text, tone) => ({ type: "bar", x: 11, y: -13, v, max: 11315, h: 60, ghost: true, label: "Tokens billed", tint: "amber", s: 1.2, tags: [{ text, tone }] });
   const u = L("cust", "phone", { heads: "both" }), a = L("phone", "code"), k = L("code", "conv", { style: "dashed", heads: "both" });
   const q = (label) => L("code", "claude", { heads: "both", label, labelAt: 0.45 });
   const t = L("code", "orders", { label: "look_up_order", labelAt: 0.55 }), c = L("claude", "cache", { style: "dashed", heads: "both" });
@@ -23,7 +23,7 @@
     summary: "Follow one customer question through the shop's support assistant: the request, Claude asking for a tool, the shop's code running it, the answer, and what five turns cost with and without caching.",
     plain: "a customer asks the shop's support assistant where order 4417 is. Claude has no chat window here. The shop's own code sends Claude a request, Claude asks for a tool, the code runs it and sends the result back, and Claude writes the answer. This walk follows that question, then four more. It shows who really remembers the conversation, what that costs, what caching saves, and where the refund limit lives.",
     reallife: "A brilliant new colleague on a help line, who forgets every call the moment it ends. To carry on, the shop reads them the whole story so far before each new question. They cannot open the order book themselves either: they ask, and the shop looks it up and tells them what it says.",
-    startby: "Press Next to follow the question from the customer's phone to Claude and back. From step 6, watch the tray marked The conversation: it holds one slab for each turn the code sends. Arrow keys work too.",
+    startby: "Press Next to follow the question from the customer's phone to Claude and back. From step 6, watch the pile marked The conversation, one block for each turn, and the bar of tokens billed. Arrow keys work too.",
     terms: [
       ["API", "a way for one program to ask another to do something; here, the shop's software sending Claude a request and getting a reply"],
       ["Claude", "an AI model made by Anthropic that reads and writes text and can use tools it is given"],
@@ -64,7 +64,9 @@
         body: ["The shop's code sends Claude a request through the API. Five lines do nearly all the work: which model, a limit of 500 tokens on the reply, a system prompt, the tools on offer, and the messages so far.", "The request is 1,820 tokens, and only 20 of them are the customer's question. The other 1,800 are the start that never changes: the system prompt, four tool descriptions and the returns policy."],
         changes: ["+ One request: 1,820 tokens", "~ 1,800 of them are the unchanging start"],
         metrics: { typed: 20, sent: "1,820", bill: "1,820", fail: null },
-        scene: { ents: { cust, phone, code: tag(code, "builds the request", "blue"), claude, req: note("the request", ["model: a Sonnet model", "max_tokens: 500", "system: brief and kind", "tools: 4 descriptions", "messages: the question"]) }, links: { u, a, q: q("1,820 tokens") }, flows: [asks, out] },
+        table: { head: ["Line", "In this request"], rows: [["model", "a Sonnet model"], ["max_tokens", "500"], ["system", "brief and kind"], ["tools", "4 descriptions"], ["messages", "the question"]] },
+        focus: ["code", "claude", "bill"],
+        scene: { ents: { cust, phone, code: tag(code, "builds the request", "blue"), claude, bill: bill(1820, "1,820", "muted") }, links: { u, a, q: q("1,820 tokens") }, flows: [asks, out] },
       },
       {
         short: "Claude asks", chapter: "technique", title: "The reply is a request, not an answer",
@@ -72,14 +74,18 @@
         callout: { kind: "idea", text: "The code reads the stop reason first. It says what to do next. The commonest bug in a first assistant is treating every reply as a finished answer." },
         changes: ["+ A reply with two blocks", "~ Stop reason: tool_use"],
         metrics: { typed: 20, sent: "1,820", bill: "1,820", fail: null },
-        scene: { ents: { cust, phone, code, claude: tag(claude, "stop reason: tool_use", "amber"), rep: note("the reply", ["text: Let me look that up.", "tool_use: look_up_order", "input: order 4417", "stop_reason: tool_use", "usage: 1,820 in, 46 out"]) }, links: { u, a, q: q("a reply: two blocks") }, flows: [home] },
+        table: { head: ["Block", "Says"], rows: [["text", "Let me look that up."], ["tool_use", "look_up_order, 4417"], ["stop_reason", "tool_use"], ["usage", "1,820 in, 46 out"]] },
+        focus: ["code", "claude"],
+        scene: { ents: { cust, phone, code, claude: tag(claude, "stop reason: tool_use", "amber"), bill: bill(1820, "1,820", "muted") }, links: { u, a, q: q("a reply: two blocks") }, flows: [home] },
       },
       {
         short: "Code runs it", chapter: "technique", title: "The shop's code runs the tool",
         body: ["The shop's code runs the real function, look_up_order, against the order records. Back come the order's status and its items: it left the warehouse on Tuesday and is due on Thursday.", "The code sends that to Claude in the next request, as a tool_result block.", "The model never touches the shop's systems. The code does, so the code holds the limits."],
         changes: ["+ The code runs look_up_order", "+ A tool_result block goes back to Claude"],
         metrics: { typed: 20, sent: "1,820", bill: "1,820", fail: null },
-        scene: { ents: { cust, phone, code: tag(code, "runs the tool itself", "blue"), claude, orders: tag(orders, "4417: due Thursday", "green"), res: note("what the tool returned", ["order 4417", "left warehouse: Tuesday", "due: Thursday", "1.7 litre kettle, $24.00"]) }, links: { u, a, q: q("with a tool_result"), t },
+        table: { head: ["The tool returned", ""], rows: [["Order", "4417"], ["Left the warehouse", "Tuesday"], ["Due", "Thursday"], ["Item", "1.7 litre kettle, $24.00"]] },
+        focus: ["code", "claude", "orders"],
+        scene: { ents: { cust, phone, code: tag(code, "runs the tool itself", "blue"), claude, orders: tag(orders, "4417: due Thursday", "green"), bill: bill(1820, "1,820", "muted") }, links: { u, a, q: q("with a tool_result"), t },
           flows: [{ route: ["t"], kind: "ping", bounce: true, back: "res", rate: 0.5 }, out] },
       },
       {
@@ -87,7 +93,9 @@
         body: ["Now Claude has what it needs. It writes: \"It left the warehouse on Tuesday and is due on Thursday.\" The stop reason this time is end_turn: Claude has finished, and the loop is over.", "The shop's code shows the reply to the customer. One turn is done.", "A turn that uses a tool is really two requests. The tiles count it as one, of 1,820 tokens, the way the simulation below does."],
         changes: ["~ Stop reason: end_turn", "+ The customer has an answer"],
         metrics: { typed: 20, sent: "1,820", bill: "1,820", fail: 0 },
-        scene: { ents: { cust, phone: tag(phone, "due on Thursday", "green"), code, claude: tag(claude, "stop reason: end_turn", "green"), orders, turn: note("one turn, two requests", ["request 1 → tool_use", "the code runs the tool", "request 2 → end_turn", "= counted here as one"]) }, links: { u, a, q: q("the answer"), t },
+        table: { head: ["One turn", ""], rows: [["Request 1", "ends with tool_use"], ["The code", "runs the tool"], ["Request 2", "ends with end_turn"]] },
+        focus: ["cust", "phone", "code", "claude"],
+        scene: { ents: { cust, phone: tag(phone, "due on Thursday", "green"), code, claude: tag(claude, "stop reason: end_turn", "green"), orders, bill: bill(1820, "1,820", "muted") }, links: { u, a, q: q("the answer"), t },
           flows: [home, told] },
       },
       {
@@ -96,7 +104,9 @@
         callout: { kind: "warn", text: "The feeling of a conversation is made by the shop's code, not by Claude. That is why a long chat costs more per turn than a short one." },
         changes: ["+ Four more turns", "~ Typed: 105 tokens", "~ Sent: 11,315 tokens"],
         metrics: { typed: 105, sent: { v: "11,315", tone: "amber" }, bill: { v: "11,315", tone: "amber" }, fail: 0 },
-        scene: { ents: { cust, phone, code: tag(code, "sends it all, every turn", "amber"), claude, orders, conv: conv(5, "5 turns, all kept", "blue"), sum: note("tokens sent, turn by turn", ["turn 1         1,820", "turn 2         2,140", "turn 3         2,245", "turn 4         2,490", "turn 5         2,620", "= 11,315 sent, 105 typed"]) }, links: { u, a, q: q("the whole conversation"), t, k },
+        table: { head: ["Turn", "Tokens sent"], rows: [["1", "1,820"], ["2", "2,140"], ["3", "2,245"], ["4", "2,490"], ["5", "2,620"]] },
+        focus: ["code", "claude", "conv", "bill"],
+        scene: { ents: { cust, phone, code, claude, orders, conv: conv(5, "5 turns, all kept", "blue"), bill: bill(11315, "11,315", "amber") }, links: { u, a, q: q("the whole conversation"), t, k },
           flows: [asks, { route: ["q"], kind: "heavy", rate: 0.6 }, { route: ["k"], kind: "ping", rate: 0.4 }] },
       },
       {
@@ -105,7 +115,9 @@
         callout: { kind: "warn", text: "What the code trims is what Claude no longer knows. Keep the facts that later turns lean on, or a short note of them." },
         changes: ["~ Only the new message is sent", "~ Sent: 9,105 tokens", "~ 3 of 5 answers fail"],
         metrics: { typed: 105, sent: "9,105", bill: "9,105", fail: { v: "3 of 5", tone: "red" } },
-        scene: { ents: { cust, phone, code, claude: Object.assign({}, claude, { tags: [{ text: "Which order do you mean?", tone: "red", dx: -6 }] }), orders, conv: conv(1, "history left out", "red"), sum: note("history sent", ["# kept        sent  failed", "everything  11,315     0", "last two    10,575     1", "new only     9,105     3"]) }, links: { u, a, q: q("new message only"), t, k: L("code", "conv", { style: "off", heads: "both" }) },
+        table: { head: ["History kept", "Sent", "Failed"], rows: [["Everything", "11,315", "0"], ["Last two", "10,575", "1"], ["New only", "9,105", "3"]] },
+        focus: ["code", "claude", "conv", "bill"],
+        scene: { ents: { cust, phone, code, claude: tag(claude, "Which order do you mean?", "red"), orders, conv: conv(1, "history left out", "red"), bill: bill(9105, "9,105", "muted") }, links: { u, a, q: q("new message only"), t, k: L("code", "conv", { style: "off", heads: "both" }) },
           flows: [asks, out, { route: ["q"], kind: "bad", reverse: true, rate: 0.4 }] },
       },
       {
@@ -114,7 +126,9 @@
         callout: { kind: "tip", text: "The start must be identical each time. Change one character early on and everything after it is paid for in full." },
         changes: ["+ The start, marked with cache_control", "~ Billed as: 11,315 → 5,285", "~ Answers that fail: 0"],
         metrics: { typed: 105, sent: "11,315", bill: { v: "5,285", tone: "green" }, fail: { v: 0, tone: "green" } },
-        scene: { ents: { cust, phone, code, claude: tag(claude, "start read at a tenth", "green"), orders, conv: conv(5, "5 turns, all kept", "blue"), cache: Object.assign({}, cache, { tags: [{ text: "the 1,800-token start", tone: "green", dx: -16 }] }), sum: note("billed as, turn by turn", ["turn 1         2,270", "turn 2           520", "turn 3           625", "turn 4           870", "turn 5         1,000", "= 5,285, not 11,315"]) }, links: { u, a, q: q("the whole conversation"), t, k, c },
+        table: { head: ["Turn", "Billed as"], rows: [["1", "2,270"], ["2", "520"], ["3", "625"], ["4", "870"], ["5", "1,000"]] },
+        focus: ["code", "claude", "cache", "conv", "bill"],
+        scene: { ents: { cust, phone, code, claude: tag(claude, "start read at a tenth", "green"), orders, conv: conv(5, "5 turns, all kept", "blue"), cache: tag(cache, "the 1,800-token start", "green"), bill: bill(5285, "5,285: 53% off", "green") }, links: { u, a, q: q("the whole conversation"), t, k, c },
           flows: [asks, out, { route: ["c"], kind: "ping", bounce: true, back: "res", rate: 0.5 }] },
       },
       {
@@ -123,7 +137,9 @@
         callout: { kind: "idea", text: "\"Never refund more than $50\" written in the system prompt is a request. The same limit inside the refund tool is a wall." },
         changes: ["+ A refund tool with a $50 cap in its code", "+ A person approves every refund"],
         metrics: { typed: 105, sent: "11,315", bill: "5,285", fail: 0 },
-        scene: { ents: { cust, phone, code, claude: tag(claude, "asks for $400", "amber"), conv: conv(5), cache, refund: tag(refund, "refuses over $50", "red"), person: tag(person, "says yes first", "green"), safe: note("three layers", ["which tools exist at all", "each tool refuses", "a person approves"]) }, links: { u, a, q: q("tool_use: a refund"), k, c, f: L("code", "refund", { style: "red" }), g: L("refund", "person", { style: "dashed" }) },
+        table: { head: ["Layer", "What holds"], rows: [["1", "which tools exist at all"], ["2", "each tool refuses"], ["3", "a person approves"]] },
+        focus: ["code", "claude", "refund", "person"],
+        scene: { ents: { cust, phone, code, claude: tag(claude, "asks for $400", "amber"), conv: conv(5), cache, refund: tag(refund, "refuses over $50", "red"), person: tag(person, "says yes first", "green"), bill: bill(5285, "5,285", "muted") }, links: { u, a, q: q("tool_use: a refund"), k, c, f: L("code", "refund", { style: "red" }), g: L("refund", "person", { style: "dashed" }) },
           flows: [home, { route: ["f"], kind: "bad", fail: 0.9, rate: 0.5 }] },
       },
       {
@@ -131,6 +147,8 @@
         recap: ["The <b>API remembers nothing</b>. The shop's code keeps the conversation and sends all of it on every turn.", "With <b>tools</b>, Claude asks and the code runs: <b>tool_use</b>, then a <b>tool_result</b>, then <b>end_turn</b>.", "Five turns: <b>105 tokens typed, 11,315 sent</b>. Sending only the new message breaks 3 of 5 answers.", "<b>Caching</b> the 1,800-token start bills the same five turns as 5,285, which is 53% off.", "The <b>$50 cap</b> lives in the refund tool's code, and a <b>person approves</b> every refund."],
         callout: { kind: "next", text: "The simulation below sends the same five turns and lets you switch caching and trimming yourself. The two after it practise reading the stop reason, and picking which line of the request to change." },
         metrics: { typed: 105, sent: "11,315", bill: "5,285", fail: 0 },
+        frame: "all",
+        scene: (p) => { p.links.q = L("code", "claude", { heads: "both" }); p.ents.person = Object.assign({}, person); return p; },
       },
     ],
     page: "claude", pane: "capi",
