@@ -101,7 +101,7 @@
         callout: { kind: "tip", text: "Run a plan on a timetable, not only when you are changing something. It is the only thing that notices drift." },
         changes: ["~ A change made by hand", "+ Found by the next plan"],
         metrics: { how: { v: "a file, plus one click", tone: "amber" }, match: { v: "not until apply", tone: "amber" }, rebuild: "8 minutes for staging", known: "anyone who reads the file" },
-        scene: { ents: Object.assign({ eng, laptop, repo, tool: tag(tool, "plan: 1 to change", "amber") }, both(["remote login: open", "red"])), links: { u, r, t1, h: L("laptop", "web", { style: "red", label: "by hand, 2am", labelAt: 0.4 }) }, flows: [{ route: ["h"], kind: "bad", rate: 0.3 }, { route: ["t1"], kind: "ping", rate: 0.4 }] },
+        scene: { ents: Object.assign({ eng, laptop, repo, tool: tag(tool, "plan: 1 to change", "amber") }, both(["remote login: open", "red"])), links: { u, r, t1, h: L("laptop", "web", { style: "red", label: "by hand, 2am", labelAt: 0.25 }) }, flows: [{ route: ["h"], kind: "bad", rate: 0.3 }, { route: ["t1"], kind: "ping", rate: 0.4 }] },
       },
       {
         short: "Rebuild", chapter: "solution", title: "The day a whole region goes dark",

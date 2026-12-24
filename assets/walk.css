@@ -1,12 +1,12 @@
 /* Walkthroughs: a system drawn as an isometric scene that changes step by step, with the
    story of each step beside it. Shares the figure kit's tones (assets/anatomy.css). */
 .walk{--wk-sand:#e9e2d3;--wk-orange:#f3c9a2;--wk-violet:#d6c8f0;--wk-blue:#bcd4f5;--wk-green:#cfe6c5;--wk-rose:#f2c4c8;--wk-amber:#f1dca1;--wk-teal:#bfe3dd;--wk-slate:#d8dde3;--wk-ink:#26262a;
-  --wk-red:#d6454b;--wk-ok:#2f9e63;--wk-vio:#6f5bd0;--wk-blu:#3e63dd;--wk-amb:#c58a12;--wk-grid:#3a3a3e;
+  --wk-red:#d6454b;--wk-ok:#2f9e63;--wk-vio:#6f5bd0;--wk-blu:#3e63dd;--wk-amb:#c58a12;--wk-grid:#3a3a3e;--wk-sheet:#fbfaf6;--wk-redt:#f0b3b5;--wk-shade:#1d1d22;
   --wk-paper:var(--panel);--wk-line:var(--line);--wk-text:var(--text);--wk-muted:var(--muted);--wk-soft:var(--panel2,var(--soft));
   position:relative;outline:none;font-family:var(--sans)}
 .walk:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:14px}
 [data-theme=dark] .walk{--wk-sand:#4d4636;--wk-orange:#7a4a22;--wk-violet:#4c3d78;--wk-blue:#2f4a7a;--wk-green:#2f5a3a;--wk-rose:#6e3540;--wk-amber:#6b5a22;--wk-teal:#245350;--wk-slate:#3b434d;--wk-ink:#e6e6e6;
-  --wk-red:#ff6b6b;--wk-ok:#6be0a0;--wk-vio:#b39cff;--wk-blu:#6b9bff;--wk-amb:#e3b24c;--wk-grid:#e6e6e6}
+  --wk-red:#ff6b6b;--wk-ok:#6be0a0;--wk-vio:#b39cff;--wk-blu:#6b9bff;--wk-amb:#e3b24c;--wk-grid:#e6e6e6;--wk-sheet:#4a4a50;--wk-redt:#7a2f35;--wk-shade:#000}
 
 /* the head: metric tiles and the controls */
 .wk-top{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin:0 0 10px}
@@ -31,11 +31,17 @@
 .wk-btn.primary:hover{color:#fff;filter:brightness(1.08)}
 
 /* the body: stage beside the story */
-.wk-body{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
-@media (max-width:980px){.wk-body{grid-template-columns:minmax(0,1fr)}}
-.wk-stage{position:relative;border:1px solid var(--wk-line);border-radius:12px;background:var(--wk-paper);overflow:hidden}
-.wk-stage .wk-iso{display:block}
-.wk-svg{display:block;width:100%;height:auto;overflow:visible;user-select:none}
+/* desktop: the stage, with what you'll learn under it, beside the story; phone: stage, story, then the list */
+.wk-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.wk-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.wk-main>.wk-goals ul{columns:2;column-gap:22px}
+.wk-main>.wk-goals li{break-inside:avoid}
+@media (max-width:980px){.wk-body{grid-template-columns:minmax(0,1fr)}.wk-main{display:contents}.wk-stage{order:1}.wk-aside{order:2}.wk-main>.wk-goals{order:3}.wk-main>.wk-goals ul{columns:1}}
+.wk-stage{position:relative;border:1px solid var(--wk-line);border-radius:12px;background:radial-gradient(ellipse 70% 60% at 50% 48%,color-mix(in srgb,var(--accent) 6%,var(--wk-paper)),var(--wk-paper) 75%);overflow:hidden}
+/* the scene fills the stage; the script sets its height from the story beside it */
+.wk-stage{display:flex;flex-direction:column}
+.wk-stage .wk-iso{display:block;position:relative;flex:none;aspect-ratio:760/500;min-height:0}
+.wk-svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;user-select:none}
 .wk-svg text{font-family:var(--mono)}
 .wk-legend{display:flex;gap:14px;flex-wrap:wrap;padding:7px 12px;border-top:1px solid var(--wk-line);font-family:var(--mono);font-size:10.5px;color:var(--wk-muted)}
 .wk-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0;border:1.5px solid var(--wk-ink)}
@@ -48,20 +54,21 @@
 .wk-legend i[data-kind="ping"]{background:var(--wk-paper);border-color:var(--wk-ink)}
 .wk-legend i[data-kind="fail"]{background:var(--wk-paper);border-color:var(--wk-red)}
 
-/* the drawing: tints over the kit's solids */
-.wk-ent[data-tint] .iso-fill{fill:var(--wk-t)}
-.wk-ent[data-tint] .iso-top{fill:color-mix(in srgb,var(--wk-t) 62%,white)}
-.wk-ent[data-tint] .iso-shade[data-shade="3"]{fill:color-mix(in srgb,var(--wk-t) 88%,white)}
-.wk-ent[data-tint] .iso-shade[data-shade="2"]{fill:var(--wk-t)}
-.wk-ent[data-tint] .iso-shade[data-shade="1"]{fill:color-mix(in srgb,var(--wk-t) 90%,black)}
-.wk-ent[data-tint] .iso-shade[data-shade="0"]{fill:color-mix(in srgb,var(--wk-t) 80%,black)}
-[data-theme=dark] .wk-ent[data-tint] .iso-top{fill:color-mix(in srgb,var(--wk-t) 78%,white)}
-[data-theme=dark] .wk-ent[data-tint] .iso-shade[data-shade="3"]{fill:color-mix(in srgb,var(--wk-t) 94%,white)}
-[data-theme=dark] .wk-ent[data-tint] .iso-shade[data-shade="1"]{fill:color-mix(in srgb,var(--wk-t) 82%,black)}
-[data-theme=dark] .wk-ent[data-tint] .iso-shade[data-shade="0"]{fill:color-mix(in srgb,var(--wk-t) 66%,black)}
-.wk-ent[data-tint="sand"]{--wk-t:var(--wk-sand)}.wk-ent[data-tint="orange"]{--wk-t:var(--wk-orange)}.wk-ent[data-tint="violet"]{--wk-t:var(--wk-violet)}
-.wk-ent[data-tint="blue"]{--wk-t:var(--wk-blue)}.wk-ent[data-tint="green"]{--wk-t:var(--wk-green)}.wk-ent[data-tint="rose"]{--wk-t:var(--wk-rose)}
-.wk-ent[data-tint="amber"]{--wk-t:var(--wk-amber)}.wk-ent[data-tint="teal"]{--wk-t:var(--wk-teal)}.wk-ent[data-tint="slate"]{--wk-t:var(--wk-slate)}
+/* the drawing: tints over the kit's solids; a part inside a thing can carry its own tint */
+.walk [data-tint] .iso-fill{fill:var(--wk-t)}
+.walk [data-tint] .iso-top{fill:color-mix(in srgb,var(--wk-t) 62%,white)}
+.walk [data-tint] .iso-shade[data-shade="3"]{fill:color-mix(in srgb,var(--wk-t) 88%,white)}
+.walk [data-tint] .iso-shade[data-shade="2"]{fill:var(--wk-t)}
+.walk [data-tint] .iso-shade[data-shade="1"]{fill:color-mix(in srgb,var(--wk-t) 90%,black)}
+.walk [data-tint] .iso-shade[data-shade="0"]{fill:color-mix(in srgb,var(--wk-t) 80%,black)}
+[data-theme=dark] .walk [data-tint] .iso-top{fill:color-mix(in srgb,var(--wk-t) 78%,white)}
+[data-theme=dark] .walk [data-tint] .iso-shade[data-shade="3"]{fill:color-mix(in srgb,var(--wk-t) 94%,white)}
+[data-theme=dark] .walk [data-tint] .iso-shade[data-shade="1"]{fill:color-mix(in srgb,var(--wk-t) 82%,black)}
+[data-theme=dark] .walk [data-tint] .iso-shade[data-shade="0"]{fill:color-mix(in srgb,var(--wk-t) 66%,black)}
+.walk [data-tint="sand"]{--wk-t:var(--wk-sand)}.walk [data-tint="orange"]{--wk-t:var(--wk-orange)}.walk [data-tint="violet"]{--wk-t:var(--wk-violet)}
+.walk [data-tint="blue"]{--wk-t:var(--wk-blue)}.walk [data-tint="green"]{--wk-t:var(--wk-green)}.walk [data-tint="rose"]{--wk-t:var(--wk-rose)}
+.walk [data-tint="amber"]{--wk-t:var(--wk-amber)}.walk [data-tint="teal"]{--wk-t:var(--wk-teal)}.walk [data-tint="slate"]{--wk-t:var(--wk-slate)}
+.walk [data-tint="paper"]{--wk-t:var(--wk-sheet)}.walk [data-tint="red"]{--wk-t:var(--wk-redt)}
 .wk-ent .iso-edge{stroke:var(--anatomy-hi)}
 .wk-ent .wk-glyph{fill:var(--anatomy-hi);font-weight:700;letter-spacing:.06em}
 .wk-ent[data-state="dim"]{opacity:.38}
@@ -70,12 +77,38 @@
 .wk-ent[data-state="hot"] .iso-edge{stroke:var(--wk-red);stroke-width:1.2}
 .wk-ent[data-state="lit"] .iso-edge{stroke:var(--accent);stroke-width:1.2}
 .wk-ent .wk-halo{fill:var(--wk-red);opacity:.16;filter:blur(8px)}
+.wk-ent g[data-state="bad"] .iso-edge{stroke:var(--wk-red);stroke-width:1.3}
+.wk-ent g[data-state="good"] .iso-edge{stroke:var(--wk-ok);stroke-width:1.3}
+.wk-ent g[data-state="lit"] .iso-edge{stroke:var(--accent);stroke-width:1.3}
+/* depth: a soft contact shadow under every thing */
+.wk-shadow{fill:var(--wk-shade);opacity:.09;filter:blur(3px)}
+[data-theme=dark] .wk-shadow{opacity:.4}
+/* room still left on a stack or a bar */
+.wk-ghost .iso-fill,.wk-ghost .iso-top,.wk-ghost .iso-shade{fill-opacity:.16}
+.wk-ghost .iso-edge{stroke-dasharray:2.5 2.5;stroke:var(--anatomy-mid)}
+/* metal pins on a chip, lights on a rack, words printed on a part */
+.walk .wk-pins .iso-fill,.walk .wk-pins .iso-top,.walk .wk-pins .iso-shade{fill:var(--anatomy-faint)}
+.wk-face{fill:var(--anatomy-hi);font-family:var(--mono);font-weight:700;letter-spacing:.04em}
+.wk-led{stroke:var(--wk-paper);stroke-width:.7}
+.wk-led[data-on="ok"]{fill:var(--wk-ok)}.wk-led[data-on="bad"]{fill:var(--wk-red)}.wk-led[data-on="busy"]{fill:var(--wk-amb);animation:wk-blink 1.1s steps(2,jump-none) infinite}.wk-led[data-on="off"]{fill:var(--anatomy-faint)}
+@keyframes wk-blink{50%{opacity:.35}}
+/* a pyramid's labels hang off its layers on thin leaders */
+.wk-lead{fill:none;stroke:var(--anatomy-mid);stroke-width:.8}
+/* the step's focus: everything else steps back */
+.walk [data-dim]{opacity:.24;transition:opacity .45s ease}
+.walk .wk-glow[data-dim]{opacity:.04}
+.wk-ent[data-dim] .wk-shadow{opacity:0}
 .wk-ent,.wk-pillset{transition:opacity .35s ease,transform .35s ease}
 .wk-in{animation:wk-in .45s cubic-bezier(.32,.72,0,1)}
 @keyframes wk-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 .wk-out{opacity:0!important;transform:translateY(6px)}
 .wk-floor path{stroke:var(--wk-grid);opacity:.13}
 .wk-link{fill:none;stroke:var(--anatomy-hi);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+.wk-glow{fill:none;stroke:var(--accent);stroke-width:6;opacity:.17;stroke-linejoin:round;stroke-linecap:round}
+/* words stay about one size on screen while the camera zooms (--wk-z is set by the camera) */
+.wk-svg .wk-pill,.wk-svg .wk-pkl-in{transform:scale(var(--wk-z,1));transform-box:fill-box;transform-origin:center}
+.wk-svg .wk-pill[data-anchor="start"]{transform-origin:left center}.wk-svg .wk-pill[data-anchor="end"]{transform-origin:right center}
+.wk-svg .wk-panel{transform:scale(var(--wk-z,1));transform-box:fill-box;transform-origin:left top}
 .wk-link[data-style="dashed"]{stroke-dasharray:4 4}
 .wk-link[data-style="off"]{stroke:var(--anatomy-lo);stroke-dasharray:2 4;opacity:.7}
 .wk-link[data-style="red"]{stroke:var(--wk-red)}
@@ -111,6 +144,12 @@
 .wk-pk[data-kind="heavy"]{fill:var(--wk-vio)}
 .wk-pk[data-kind="ping"]{fill:var(--wk-paper);stroke:var(--wk-ink)}
 .wk-x{stroke:var(--wk-red);stroke-width:1.6;fill:var(--wk-paper)}
+.wk-pkl rect{stroke:var(--wk-paper);stroke-width:1.2;fill:var(--wk-vio)}
+.wk-pkl text{fill:#fff;font-size:9.5px;font-weight:700;letter-spacing:.02em}
+.wk-pkl[data-kind="res"] rect{fill:var(--wk-ok)}.wk-pkl[data-kind="bad"] rect,.wk-pkl[data-kind="slow"] rect{fill:var(--wk-red)}
+.wk-pkl[data-kind="write"] rect{fill:var(--wk-amb)}.wk-pkl[data-kind="msg"] rect{fill:var(--wk-blu)}
+.wk-pkl[data-kind="ping"] rect{fill:var(--wk-paper);stroke:var(--wk-ink)}.wk-pkl[data-kind="ping"] text{fill:var(--wk-text)}
+[data-theme=dark] .wk-pkl text{fill:#121214}[data-theme=dark] .wk-pkl[data-kind="ping"] text{fill:var(--wk-text)}
 
 /* the story beside the stage */
 .wk-aside{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -122,6 +161,8 @@
 .wk-chip[data-ch="solution"]{color:var(--wk-ok);border-color:color-mix(in srgb,var(--wk-ok) 50%,transparent);background:color-mix(in srgb,var(--wk-ok) 10%,var(--wk-paper))}
 .wk-chip[data-ch="tradeoff"]{color:var(--wk-amb);border-color:color-mix(in srgb,var(--wk-amb) 50%,transparent);background:color-mix(in srgb,var(--wk-amb) 12%,var(--wk-paper))}
 .wk-chip[data-ch="insight"]{color:var(--wk-vio);border-color:color-mix(in srgb,var(--wk-vio) 50%,transparent);background:color-mix(in srgb,var(--wk-vio) 10%,var(--wk-paper))}
+.wk-chip[data-ch="concept"]{color:var(--wk-amb);border-color:color-mix(in srgb,var(--wk-amb) 50%,transparent);background:color-mix(in srgb,var(--wk-amb) 10%,var(--wk-paper))}
+.wk-chip[data-ch="how"]{color:var(--wk-blu);border-color:color-mix(in srgb,var(--wk-blu) 50%,transparent);background:color-mix(in srgb,var(--wk-blu) 10%,var(--wk-paper))}
 .wk-chip[data-ch="recap"]{color:var(--wk-paper);background:var(--wk-ink);border-color:var(--wk-ink)}
 .wk-title{margin:0;font-size:17px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--wk-text)}
 .wk-text p{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:var(--wk-text)}
@@ -133,6 +174,17 @@
 .wk-callout[data-kind="warn"]{border-color:color-mix(in srgb,var(--wk-red) 40%,transparent);background:color-mix(in srgb,var(--wk-red) 8%,var(--wk-paper))}.wk-callout[data-kind="warn"] small{color:var(--wk-red)}
 .wk-callout[data-kind="tip"]{border-color:color-mix(in srgb,var(--wk-ok) 40%,transparent);background:color-mix(in srgb,var(--wk-ok) 8%,var(--wk-paper))}.wk-callout[data-kind="tip"] small{color:var(--wk-ok)}
 .wk-callout[data-kind="next"]{border-color:var(--wk-line)}
+.wk-table{border:1px solid var(--wk-line);border-radius:10px;overflow:hidden}
+.wk-table table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.4}
+.wk-table th,.wk-table td{padding:6px 9px;text-align:left;vertical-align:top;border-top:1px solid var(--wk-line)}
+.wk-table thead th{white-space:nowrap;border-top:0;background:var(--wk-soft);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--wk-muted);font-weight:600}
+.wk-table tbody th{font-weight:700;color:var(--wk-text)}
+.wk-table td{color:var(--wk-text)}
+.wk-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wk-pair div{padding:8px 10px;border:1px solid var(--wk-line);border-radius:10px;background:var(--wk-soft);font-size:12px;line-height:1.45;color:var(--wk-text);min-width:0}
+.wk-pair b{display:block;font-size:12.5px;margin-bottom:3px}
+.wk-pair div[data-tone="red"]{border-color:color-mix(in srgb,var(--wk-red) 45%,transparent)}.wk-pair div[data-tone="red"] b{color:var(--wk-red)}
+.wk-pair div[data-tone="green"]{border-color:color-mix(in srgb,var(--wk-ok) 45%,transparent)}.wk-pair div[data-tone="green"] b{color:var(--wk-ok)}
 .wk-changes{font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--wk-text)}
 .wk-changes small{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--wk-muted);margin-bottom:2px}
 .wk-changes div::before{display:inline-block;width:14px;font-weight:700}
@@ -169,4 +221,4 @@
 .wk-strip li[data-on] button i{border-color:var(--wk-ink);background:var(--wk-ink);color:var(--wk-paper)}
 .wk-strip li[data-on] button span{color:var(--wk-text);font-weight:700}
 .wk-strip button:hover i{border-color:var(--accent)}
-@media (prefers-reduced-motion:reduce){.wk-in,.wk-tile.wk-bump b{animation:none}.wk-ent,.wk-pillset,.wk-links{transition:none}}
+@media (prefers-reduced-motion:reduce){.wk-in,.wk-tile.wk-bump b,.wk-led{animation:none}.wk-ent,.wk-pillset,.wk-links,.walk [data-dim]{transition:none}}

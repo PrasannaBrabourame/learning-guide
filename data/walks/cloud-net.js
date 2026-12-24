@@ -11,7 +11,7 @@
   const app = { type: "block", x: 6, y: 8, label: "App server", glyph: "app", tint: "orange", s: 0.9 };
   const db = { type: "db", x: 18, y: 10, label: "Database", tint: "violet" };
   const lb = { type: "block", x: 2, y: -8, label: "Load balancer", glyph: "front", tint: "orange", s: 0.9 };
-  const waf = { type: "block", x: -2, y: -13, label: "Web firewall", glyph: "read", tint: "rose", s: 0.8 };
+  const waf = { type: "block", x: -15, y: -9, label: "Web firewall", glyph: "read", tint: "rose", s: 0.8 };
   const routes = (lines, title) => ({ type: "panel", x: 28, y: -16, dx: -230, dy: -150, title, lines });
   const L = (from, to, extra) => Object.assign({ from, to, heads: "both" }, extra);
   const sg = (e, text, tone) => Object.assign({}, e, { tags: [{ text, tone: tone || "green" }] });

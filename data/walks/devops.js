@@ -12,7 +12,7 @@
   const L = (from, to, extra) => Object.assign({ from, to }, extra);
   const tag = (e, text, tone) => Object.assign({}, e, { tags: [{ text, tone }] });
   const u = L("dev", "laptop", { heads: "both" }), c = L("users", "prod"), p = L("laptop", "repo", { label: "push" }), r = L("repo", "ci", { label: "on every push", labelAt: 0.3 });
-  const g = L("ci", "reg", { label: "package", labelAt: 0.7 }), s = L("reg", "stage"), d = L("stage", "prod", { label: "same package", labelAt: 0.4 }), d2 = L("stage", "prod");
+  const g = L("ci", "reg", { label: "package", labelAt: 0.4 }), s = L("reg", "stage"), d = L("stage", "prod", { label: "same package", labelAt: 0.4 }), d2 = L("stage", "prod");
   const visits = { route: ["c"], bounce: true, rate: 0.5 };
   return {
     title: "One small change, from a laptop to live",

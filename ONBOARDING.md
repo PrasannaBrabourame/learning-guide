@@ -1,7 +1,7 @@
 # Onboarding: the Learning Guide
 
 A static, self-contained learning guide for Technical Lead and AI Engineer
-topics. **304 topics**, **35 hands-on labs**, **548 in-browser simulations**,
+topics. **304 topics**, **35 hands-on labs**, **549 in-browser simulations**,
 and a revision cheatsheet, served straight from the folder: no build step, no
 dependencies, no external requests.
 
@@ -94,6 +94,61 @@ Every sim follows the same shape so the guide reads as one system:
 - Motion sits behind `prefers-reduced-motion`; slider-driven outputs stand down
   during a drag.
 
+## Visual lessons (walkthroughs)
+
+A visual lesson is a walkthrough: one isometric scene that changes step by
+step beside a short story, with Back and Next, the arrow keys, a step strip and
+a "you'll learn" list. Every teaching tab opens with one, straight after its
+intro card; the exam tab does not. The engine is `assets/walk.js` (its header
+lists every field) with `assets/walk.css`; each lesson is one data file,
+`data/walks/<key>.js`, registering `window.WALKS["<key>"]`. The card around it
+(heading, plain-English line, the three on-ramp rows) is generated from that
+file, so a lesson counts as one simulation like any other card.
+
+**What makes one read well** (the bar is "a smart adult understands the idea
+from the picture before reading the text"):
+
+- **One story, a few big things.** Four to eight things on the floor, close
+  together (within about 25 grid units), the star of the story at `s: 1.2` to
+  `1.5`. A scene spread across the floor draws everything small.
+- **Show amounts as objects.** A count is a `stack` of blocks, a level is a
+  `bar` (with `ghost: true` to show the room left), capacity or memory is a tray
+  of `cells`, a ranking or a hierarchy is `layers`, time is a `timeline` of
+  slices, paperwork is a `doc`, a processor or a model is a `chip`, servers are
+  a `rack` whose lights say ok, busy, bad or off. Change the object between
+  steps (`n`, `v`, `fill`, `lit`, `segs`) so the reader sees the number move.
+- **Zoom to the point.** `focus: [ids]` frames those things and dims the rest;
+  without it the camera fits whatever the step shows. Use `frame: "all"` for a
+  recap. Change the scene with `scene: (previous) => { ...; return previous; }`
+  so things persist from step to step.
+- **Packets carry words.** A flow's `label` ("order 77", "token", "alert") rides
+  on the moving packet, `backLabel` on the reply.
+- **Exact numbers go beside the picture.** A step's `table` (two or three
+  columns, three to five rows) or `pair` (two short cards side by side) holds
+  the figures the scene shows; `callout` holds the one sentence to remember;
+  `changes` lists what this step added, removed or changed.
+- **Six to nine steps**, each with a `chapter`: `concept`, `how`, `problem`,
+  `technique`, `solution`, `tradeoff`, `insight`, and a last `recap`. Body text
+  is one or two short paragraphs; plain words; no em dashes.
+- **Teach the tab, not something new.** Every fact and number in a lesson must
+  already be on its tab, so the revision notes stay complete; a story's own
+  illustrative figures (a version number, an order id) are fine.
+- **Words here** (`terms`) defines every word of jargon the lesson shows,
+  including words on labels, tags and packets.
+
+**Placing and checking one** (tools in the project's gitignored
+`.claude/tools/walks/`; serve the repo on port 8000 first):
+
+```
+python3 .claude/tools/walks/inject.py <lab> <key> <pane-id>     # card + script tag, re-run after edits
+python3 .claude/tools/walks/probe.py <lab> --keys <key> --shots # every step: bad text, overlapping or cut-off labels
+```
+
+The probe writes a contact sheet of every step, `.tmp/wk-<key>.png`; read it
+before calling a lesson done. Then run the layman-terms audit on the lab.
+`data/walks/devops-run.js` (DevOps, Run and watch) is the worked example of
+every new part.
+
 ## How to add content
 
 - **A topic**: append to `data/topics.json` (keep its 2-space indent; append by
@@ -136,6 +191,7 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **Visual lessons, engine two.** The walkthrough engine draws amounts as objects (stacks, bars with the room left, trays of cells, layered pyramids, timelines, document piles, chips, server racks with status lights), zooms the camera to each step's `focus`, labels the moving packets and puts a table or a two-card comparison beside the scene. The stage is landscape, with the "you'll learn" list under it. `data/walks/devops-run.js` (DevOps, Run and watch) is the worked example; the "Visual lessons" section above has the rules.
 - **Ontology lab.** `ontology.html`, Under the hood after the model atlas: one company whose sales, billing and warehouse systems disagree on what a customer is, fixed with one shared meaning. The ladder from glossary to knowledge graph, classes, instances, properties and rules, triples and pattern queries, a reasoner, open and closed world, mapping columns, matching records, actions with permissions, grounding AI answers and agents in the graph, and design mistakes. Twenty-five simulations including two walkthroughs and the drill.
 - **The model atlas.** `models.html`, data-driven like the three-cloud atlas: 737 AI models from 34 providers in `data/models.json` (as of 17 December 2026, as published by each provider), covering chat, reasoning, vision, image, video, speech, voice, music, embeddings, rerankers and moderation. The kinds, a filterable catalogue, side by side, a shortlist finder, the lifecycle with a timeline and a migration planner, open against closed, and model families. Sixteen simulations, two walkthroughs and the drill. Refresh `data/models.json` as models launch and retire.
 - **AI evaluation lab.** `aieval.html`: AI evaluation from scratch in plain words, before the evaluation lab in the agent track. One shop's help chatbot: the seven kinds of wrong answer, five ways to check (exact match, rules, similarity, a judge model, a person) and how to stack them, rubrics that keep marks steady, DeepEval (test cases, metrics, thresholds, how faithfulness and G-Eval score, what a run costs), and red teaming with false refusals. Eighteen simulations, two walkthroughs and the drill.
