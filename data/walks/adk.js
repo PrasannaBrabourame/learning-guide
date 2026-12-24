@@ -4,7 +4,7 @@
   const agent = { type: "block", x: -5, y: 0, label: "Agent", glyph: "agent", tint: "orange" };
   const model = { type: "model", x: -5, y: -14, label: "The model", glyph: "AI", tint: "violet" };
   const t1 = { type: "block", x: 9, y: -9, label: "Look up order", glyph: "T1", tint: "blue", s: 0.85 };
-  const t2 = { type: "block", x: 12, y: 1, label: "Start a refund", glyph: "T2", tint: "blue", s: 0.85 };
+  const t2 = { type: "block", x: 13, y: 3, label: "Start a refund", glyph: "T2", tint: "blue", s: 0.85 };
   const t3 = { type: "block", x: 9, y: 11, label: "Send an email", glyph: "T3", tint: "blue", s: 0.85 };
   const docs = { type: "db", x: 24, y: -6, label: "Policy documents", tint: "violet" };
   const session = { type: "db", x: -18, y: 14, label: "Session state", tint: "amber" };

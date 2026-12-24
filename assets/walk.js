@@ -1,25 +1,84 @@
 /* Walkthroughs: a system drawn as an isometric scene that changes step by step.
-   Each walk is data (data/walks/<lab>.js registers window.WALKS[<lab>]): a list of steps, and for
-   each step the scene (the machines on the floor, the links between them, the packets flowing
+   Each walk is data (data/walks/<key>.js registers window.WALKS[<key>]): a list of steps, and for
+   each step the scene (the things on the floor, the links between them, the packets flowing
    along the links), the numbers in the tiles, and the story beside the stage. This file draws
-   the scene with the figure kit (assets/anatomy-kit.js), animates the packets, and runs the
-   step controls. Nothing here fetches anything: every walk ships with the page. */
+   the scene with the figure kit (assets/anatomy-kit.js), animates the packets, frames the view on
+   what each step is about, and runs the step controls. Nothing here fetches anything: every walk
+   ships with the page.
+
+   AUTHORING (the full guide, with examples, is in ONBOARDING.md, "Visual lessons")
+   walk:  title, summary, plain, reallife, startby, terms [[word, meaning]], metrics [{k, label}],
+          legend [{kind, label}], goals [{text, step}], view {azimuth, elevation, pad, headroom, zoom},
+          steps [...]
+   step:  short, chapter (concept | how | problem | technique | solution | tradeoff | insight | recap),
+          title, body [html], callout {kind: idea | warn | tip | next, text}, changes ["+ added", "- gone", "~ changed"],
+          table {head [..], rows [[..]]}, pair [{title, text}, {title, text}], recap [html],
+          metrics {k: value | {v, tone}}, focus [entity ids] (zoom to these, dim the rest), frame "all",
+          scene {ents, links, flows} or scene(previousScene) => scene
+   ents:  every thing has x, y (floor grid units), label, tags [text | {text, tone, dx, dy}], tint, s (size), state
+          (hot | lit | dim | dead). Types:
+          block (glyph) · model (glyph) · db (glyph) · device (screen) · phone · person · crowd (n) · queue (n, dir)
+          zone (w, d, label, labelAt) · panel (title, lines, dx, dy: a note card on the floor)
+          stack (n, max: a pile of n blocks, max shows the room left) · bar (v, max, h, ghost: height is the amount)
+          cells (n, cols, fill: count | [tint | null | {t, g, state}], glyphs, dir "y", tray: a tray of slots)
+          layers (items [{text, tint}] top first: a stepped pyramid with a label per layer)
+          doc (lines, pile) · chip (glyph, pins) · rack (n units, lit: count | [ok | bad | busy | off])
+          timeline (segs [{w, tint, text}], unit: a strip of time slices)
+   links: from, to (entity id, or [x, y], or [id for x, id for y]), via, label, labelAt, labelTone, heads (end | both | start | none),
+          style (solid | dashed | off | red | green)
+   flows: route [link ids], kind (req | res | bad | slow | write | msg | heavy | ping), label (a word the packet
+          carries), back, backLabel, bounce, rate, speed, max, fail (0..1 where it is stopped), reverse */
 (function () {
 "use strict";
 const A = window.ANATOMY;
 if (!A) return;
-const U = 10, W = 760, H = 470;
+const U = 10, W = 760, H = 500;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const rm = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const CH = { problem: "Problem", technique: "Technique", solution: "Solution", tradeoff: "Trade-off", insight: "Insight", recap: "Recap" };
+const CH = { concept: "Concept", how: "How it works", problem: "Problem", technique: "Technique", solution: "Solution", tradeoff: "Trade-off", insight: "Insight", recap: "Recap" };
 const CALL = { idea: "Key idea", warn: "Watch out", tip: "Good to know", next: "Coming up" };
-const R = { block: 19, db: 17, device: 20, phone: 13, person: 7, queue: 14, crowd: 24, model: 19, zone: 0, panel: 0 };
+const R = { block: 19, db: 17, device: 20, phone: 13, person: 7, queue: 14, crowd: 24, model: 19, zone: 0, panel: 0, stack: 9, bar: 10, doc: 13, chip: 17, rack: 13 };
+
+/* ---------- sizes of the things that are not one fixed shape ---------- */
+function cellsGeom(e) {
+  const s = e.s || 1, n = Math.max(1, Math.round(e.n || 8)), cols = Math.max(1, Math.min(n, Math.round(e.cols || Math.min(n, 8)))), rows = Math.ceil(n / cols);
+  const c = (e.cell || 8.5) * s, gp = 1.6 * s, pad = 2.2 * s, w = cols * c + (cols - 1) * gp + pad * 2, d = rows * c + (rows - 1) * gp + pad * 2;
+  return { n, cols, rows, c, gp, pad, w: e.dir === "y" ? d : w, d: e.dir === "y" ? w : d };
+}
+function timelineLen(e) { return (e.segs || []).reduce((a, g) => a + (g.w || 1), 0) * (e.unit || 1.5) * U * (e.s || 1) || U; }
+function radiusOf(e) {
+  const s = e.s || 1;
+  if (e.type === "cells") { const g = cellsGeom(e); return Math.max(g.w, g.d) * 0.45; }
+  if (e.type === "layers") return (e.size || 56) * s * 0.5;
+  if (e.type === "timeline") return 9 * s;
+  return (R[e.type] || 12) * s;
+}
+function heightOf(e) {
+  const s = e.s || 1;
+  if (e.type === "stack") return Math.max(e.n || 0, e.max || 0) * 5.1 * s;
+  if (e.type === "bar") return ((e.h || 56) + 1.4) * s;
+  if (e.type === "rack") return ((e.n || 4) * 7 + 4) * s;
+  if (e.type === "layers") return (e.items || []).length * (e.h || 7) * s;
+  return 24 * s;
+}
+/* the floor a thing stands on, for its contact shadow and for fitting the camera */
+function footOf(e) {
+  const cx = e.x * U, cy = e.y * U, s = e.s || 1;
+  if (e.type === "cells") { const g = cellsGeom(e); return { x: cx - g.w / 2, y: cy - g.d / 2, w: g.w, d: g.d, r: 2 }; }
+  if (e.type === "timeline") { const l = timelineLen(e) + 4 * s, d = 20 * s; return { x: cx - l / 2, y: cy - d / 2, w: l, d, r: 2 }; }
+  if (e.type === "layers") { const w = (e.size || 56) * s; return { x: cx - w / 2, y: cy - w / 2, w, d: w, r: 2 }; }
+  if (e.type === "doc") { const p = Math.max(1, Math.min(4, e.pile || 1)), w = 17 * s + (p - 1) * 2.4 * s, d = 22 * s + (p - 1) * 1.5 * s; return { x: cx - w / 2, y: cy - d / 2, w, d, r: 1.5 }; }
+  if (e.type === "rack") return { x: cx - 10 * s, y: cy - 8 * s, w: 20 * s, d: 16 * s, r: 1.5 };
+  if (e.type === "device") return { x: cx - 16 * s, y: cy - 11.5 * s, w: 32 * s, d: 23 * s, r: 2 };
+  if (e.type === "queue") { const n = e.n || 5, [dx] = e.dir || [1, 0], l = n * 6.4 * s + 4 * s; return Math.abs(dx) ? { x: cx - l / 2, y: cy - 8 * s, w: l, d: 16 * s, r: 2 } : { x: cx - 8 * s, y: cy - l / 2, w: 16 * s, d: l, r: 2 }; }
+  return null;
+}
 
 /* ---------- screen-space bits ---------- */
 function pill(x, y, text, { tone = "", name = false, anchor = "middle" } = {}) {
   const w = text.length * 6.4 + 16, h = 19;
   const left = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
-  return `<g class="wk-pill"${tone ? ` data-tone="${tone}"` : ""}${name ? " data-name" : ""}><rect x="${left.toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="9.5"/><text x="${(left + w / 2).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(text)}</text></g>`;
+  return `<g class="wk-pill"${tone ? ` data-tone="${tone}"` : ""}${name ? " data-name" : ""}${anchor !== "middle" ? ` data-anchor="${anchor}"` : ""}><rect x="${left.toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="9.5"/><text x="${(left + w / 2).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(text)}</text></g>`;
 }
 function arrowHead(p, q, style) {
   const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, s = 6.5;
@@ -27,17 +86,29 @@ function arrowHead(p, q, style) {
   return `<path class="wk-head" data-style="${style}" d="M${q[0].toFixed(1)} ${q[1].toFixed(1)}L${(bx - uy * s * 0.5).toFixed(1)} ${(by + ux * s * 0.5).toFixed(1)}L${(bx + uy * s * 0.5).toFixed(1)} ${(by - ux * s * 0.5).toFixed(1)}Z"/>`;
 }
 
-/* ---------- the machines on the floor ---------- */
+/* ---------- the things on the floor ---------- */
 function hex(cx, cy, r) { const o = []; for (let i = 0; i < 6; i++) { const a = (30 + 60 * i) * Math.PI / 180; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; }
 function glyphOn(cx, cy, z, P, text, size) {
   const c = A.iso([cx, cy, z], P);
   return `<text class="wk-glyph" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`;
 }
+/* words printed flat on a top face, reading along the floor like a label on the part */
+function faceText(cx, cy, z, P, text, size, along) {
+  return `<text class="wk-face" transform="${A.topMatrix([cx, cy], z, P, along || "y")}" font-size="${size.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`;
+}
+function cellFill(e, i) {
+  const f = e.fill, def = e.tint || "blue";
+  const v = f == null ? def : typeof f === "number" ? (i < f ? def : null) : Array.isArray(f) ? f[i] : def;
+  if (!v) return null;
+  const g = e.glyphs ? e.glyphs[i] : "";
+  if (typeof v === "string") return { t: v, g };
+  return { t: v.t || def, g: v.g != null ? v.g : g, state: v.state };
+}
 function drawEntity(e, P) {
   const S = (p, o) => A.solidSvg(p, o), L = (d, o) => A.lineSvg(d, o);
   const cx = e.x * U, cy = e.y * U, s = e.s || 1;
-  const [, vy] = A.towardViewer(P); const f = vy > 0 ? 1 : -1;
-  let svg = "", top = 0;
+  const [vx, vy] = A.towardViewer(P); const f = vy > 0 ? 1 : -1;
+  let svg = "", top = 0, extra = [];
   if (e.type === "block" || e.type === "model") {
     const r = 16 * s, h = (e.h || 19) * s;
     svg = S(A.extrude(hex(cx, cy, r), 0, h, P), { tone: "hi" }) + L(A.onTop(hex(cx, cy, r * 0.8), h, P, true), { tone: "faint" });
@@ -80,11 +151,117 @@ function drawEntity(e, P) {
     spots.sort((a, b) => A.depthOf([a[0], a[1], 0], P) - A.depthOf([b[0], b[1], 0], P));
     for (const [px, py] of spots) svg += S(A.cylinder(px, py, 3.4 * s, 0, 8 * s, P, 20, 0.5), { tone: "hi" }) + S(A.cylinder(px, py, 2.6 * s, 8.7 * s, 4.2 * s, P, 16, 1), { tone: "hi" });
     top = 14 * s;
+  } else if (e.type === "stack") {
+    /* an amount you can count: one block per unit, and a ghost for the room still left */
+    const n = Math.max(0, Math.round(e.n == null ? 3 : e.n)), mx = Math.max(n, Math.round(e.max == null ? n : e.max)), u = 10 * s, h = 4.4 * s, g = 0.7 * s;
+    const plan = { x: cx - u / 2, y: cy - u / 2, w: u, d: u, r: 0.9 };
+    for (let i = 0; i < n; i++) svg += S(A.slabOf(plan, i * (h + g), h, P, 2, 0.4), { tone: "hi" });
+    if (mx > n) svg += `<g class="wk-ghost">${S(A.slabOf(plan, n * (h + g), (mx - n) * (h + g) - g, P, 2), { tone: "mid", crease: "none" })}</g>`;
+    top = mx * (h + g);
+  } else if (e.type === "bar") {
+    /* an amount as a height: v out of max, on a small plinth */
+    const full = (e.h || 56) * s, mxv = e.max || e.v || 1, hh = Math.max(1.2 * s, Math.min(1, Math.max(0, e.v || 0) / mxv) * full), w = 11 * s * (e.w || 1), b = 1.4 * s;
+    const plan = { x: cx - w / 2, y: cy - w / 2, w, d: w, r: 0.8 };
+    svg = `<g data-tint="slate">${S(A.slabOf({ x: cx - w / 2 - 2.5 * s, y: cy - w / 2 - 2.5 * s, w: w + 5 * s, d: w + 5 * s, r: 1.2 }, 0, b, P, 2, 0.3), { tone: "mid" })}</g>`;
+    svg += S(A.slabOf(plan, b, hh, P, 2, 0.4), { tone: "hi" });
+    if (e.ghost && hh < full - 0.5) svg += `<g class="wk-ghost">${S(A.slabOf(plan, b + hh, full - hh, P, 2), { tone: "mid", crease: "none" })}</g>`;
+    top = b + (e.ghost ? full : hh);
+  } else if (e.type === "cells") {
+    /* a tray of slots: memory, seats, a context window, shelves; filled ones stand up */
+    const g = cellsGeom(e), alongY = e.dir === "y", x0 = cx - g.w / 2, y0 = cy - g.d / 2, base = 1.8 * s, th = 3.4 * s;
+    svg = `<g data-tint="${e.tray || "slate"}">${S(A.slabOf({ x: x0, y: y0, w: g.w, d: g.d, r: 1.4 }, 0, base, P, 3, 0.4), { tone: "mid" })}</g>`;
+    const list = [];
+    for (let i = 0; i < g.n; i++) { const a = g.pad + (i % g.cols) * (g.c + g.gp), b = g.pad + Math.floor(i / g.cols) * (g.c + g.gp); list.push({ i, px: x0 + (alongY ? b : a), py: y0 + (alongY ? a : b) }); }
+    list.sort((p, q) => A.depthOf([p.px, p.py, 0], P) - A.depthOf([q.px, q.py, 0], P));
+    for (const it of list) {
+      const fl = cellFill(e, it.i), plan = { x: it.px, y: it.py, w: g.c, d: g.c, r: 0.7 };
+      if (fl) svg += `<g data-tint="${esc(fl.t)}"${fl.state ? ` data-state="${esc(fl.state)}"` : ""}>${S(A.slabOf(plan, base, th, P, 2, 0.3), { tone: "hi" })}${fl.g ? glyphOn(it.px + g.c / 2, it.py + g.c / 2, base + th, P, fl.g, Math.min(9, 7 * s)) : ""}</g>`;
+      else svg += L(A.planOutline(A.insetPlan(plan, 0.5), base + 0.05, P, 2), { tone: "lo" });
+    }
+    top = base + th;
+  } else if (e.type === "layers") {
+    /* a stepped pyramid: the top layer is small and fast, the bottom one big and slow, or any ranked set */
+    const items = e.items || [], k = items.length || 1, h = (e.h || 7) * s, wb = (e.size || 56) * s, wt = wb * (e.taper == null ? 0.38 : e.taper);
+    for (let j = 0; j < k; j++) {
+      const it = items[k - 1 - j] || {}, w = k > 1 ? wb - j * (wb - wt) / (k - 1) : wb;
+      svg += `<g data-tint="${esc(it.tint || e.tint || "blue")}">${S(A.slabOf({ x: cx - w / 2, y: cy - w / 2, w, d: w, r: 1.2 }, j * h, h, P, 2, 0.4), { tone: "hi" })}</g>`;
+      if (it.text) {
+        const cs = [[cx + w / 2, cy - w / 2], [cx + w / 2, cy + w / 2], [cx - w / 2, cy + w / 2]].map(([x, y]) => A.iso([x, y, j * h + h / 2], P));
+        const rt = cs.reduce((a, b) => (b[0] > a[0] ? b : a));
+        extra.push({ from: rt, text: it.text, tone: it.tone || "" });
+      }
+    }
+    top = k * h;
+  } else if (e.type === "doc") {
+    /* a page, or a small pile of them, with lines of writing on the top one */
+    const w = 17 * s, d = 22 * s, pile = Math.max(1, Math.min(4, e.pile || 1)), th = 1.1 * s;
+    for (let j = 0; j < pile; j++) {
+      const o = (pile - 1 - j), plan = { x: cx - w / 2 + o * 2.4 * s - (pile - 1) * 1.2 * s, y: cy - d / 2 - o * 1.5 * s + (pile - 1) * 0.75 * s, w, d, r: 0.6 }, z = j * 1.5 * s;
+      svg += S(A.slabOf(plan, z, th, P, 2, 0.2), { tone: "hi" });
+      if (j === pile - 1) {
+        const nl = e.lines == null ? 4 : e.lines;
+        for (let i = 0; i < nl; i++) {
+          const yy = plan.y + 5 * s + i * 3.6 * s; if (yy > plan.y + d - 3 * s) break;
+          const x1 = plan.x + 3 * s, x2 = plan.x + w - 3 * s - (i === 0 ? w * 0.35 : i === nl - 1 ? w * 0.25 : 0);
+          svg += L(A.onTop([[x1, yy], [x2, yy]], z + th + 0.05, P), { tone: i === 0 ? "hi" : "mid" });
+        }
+      }
+    }
+    top = pile * 1.5 * s + th;
+  } else if (e.type === "chip") {
+    /* a processor: a square body with pins on every side and its name printed on top */
+    const w = 24 * s, hw = w / 2, pz = 0.8 * s, ph = 1.1 * s, pl = 3.2 * s, pw = 2 * s, np = Math.max(2, e.pins || 5), bh = 4.2 * s;
+    const pins = (side) => { let o = ""; for (let i = 0; i < np; i++) { const t = -hw + 3.5 * s + i * (w - 7 * s) / (np - 1) - pw / 2;
+      const plan = side === "+x" ? { x: cx + hw - 0.5, y: cy + t, w: pl, d: pw, r: 0.2 } : side === "-x" ? { x: cx - hw - pl + 0.5, y: cy + t, w: pl, d: pw, r: 0.2 } : side === "+y" ? { x: cx + t, y: cy + hw - 0.5, w: pw, d: pl, r: 0.2 } : { x: cx + t, y: cy - hw - pl + 0.5, w: pw, d: pl, r: 0.2 };
+      o += S(A.slabOf(plan, pz, ph, P, 1), { tone: "mid", crease: "none" }); } return o; };
+    const back = [vx > 0 ? "-x" : "+x", vy > 0 ? "-y" : "+y"], front = [vx > 0 ? "+x" : "-x", vy > 0 ? "+y" : "-y"];
+    svg = `<g class="wk-pins">${back.map(pins).join("")}</g>` + S(A.slabOf({ x: cx - hw, y: cy - hw, w, d: w, r: 1.4 }, 0, bh, P, 3, 0.6), { tone: "hi" });
+    svg += L(A.planOutline({ x: cx - hw + 3 * s, y: cy - hw + 3 * s, w: w - 6 * s, d: w - 6 * s, r: 0.8 }, bh + 0.05, P, 2), { tone: "faint" });
+    svg += `<g class="wk-pins">${front.map(pins).join("")}</g>`;
+    if (e.glyph) svg += faceText(cx, cy, bh + 0.1, P, e.glyph, Math.min(7.5 * s, (w - 8 * s) / (String(e.glyph).length * 0.62)));
+    top = bh;
+  } else if (e.type === "rack") {
+    /* a server cabinet: one slot per unit, each with a light that says ok, busy, bad or off */
+    const n = Math.max(1, e.n || 4), w = 20 * s, d = 16 * s, uh = 7 * s, base = 2.4 * s, hh = base + n * uh + 1.6 * s;
+    svg = S(A.slabOf({ x: cx - w / 2, y: cy - d / 2, w, d, r: 1 }, 0, hh, P, 2, 0.6), { tone: "hi" });
+    const fy = vy > 0 ? cy + d / 2 : cy - d / 2, fx = vx > 0 ? cx + w / 2 : cx - w / 2, sx = vx > 0 ? 1 : -1;
+    let seams = "";
+    for (let i = 1; i < n; i++) { const z = base + i * uh; seams += A.segment([cx - w / 2, fy, z], [cx + w / 2, fy, z], P) + A.segment([fx, cy - d / 2, z], [fx, cy + d / 2, z], P); }
+    if (seams) svg += L(seams, { tone: "lo" });
+    for (let i = 0; i < n; i++) {
+      const z = base + (n - 1 - i) * uh + uh / 2, lit = e.lit, st = Array.isArray(lit) ? (lit[i] || "off") : lit == null ? "ok" : i < lit ? "ok" : "off";
+      svg += L(A.segment([cx - sx * (w / 2 - 2.5 * s), fy, z], [cx + sx * (w / 2 - 9 * s), fy, z], P), { tone: "faint" });
+      const p = A.iso([cx + sx * (w / 2 - 3.4 * s), fy, z], P);
+      svg += `<circle class="wk-led" data-on="${esc(st)}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(1.6 * s).toFixed(2)}"/>`;
+    }
+    top = hh;
+  } else if (e.type === "timeline") {
+    /* time as a strip: each slice as long as it lasted, coloured by who had it */
+    const segs = e.segs || [], unit = (e.unit || 1.5) * U * s, dep = 16 * s, hh = 4 * s, b = 1.4 * s, len = timelineLen(e), x0 = cx - len / 2, y0 = cy - dep / 2;
+    svg = `<g data-tint="slate">${S(A.slabOf({ x: x0 - 2 * s, y: y0 - 2 * s, w: len + 4 * s, d: dep + 4 * s, r: 1.2 }, 0, b, P, 2, 0.3), { tone: "mid" })}</g>`;
+    let at = x0;
+    for (const g of segs) {
+      const ww = (g.w || 1) * unit;
+      if (g.tint !== null && g.tint !== "none") {
+        svg += `<g data-tint="${esc(g.tint || e.tint || "blue")}"${g.state ? ` data-state="${esc(g.state)}"` : ""}>${S(A.slabOf({ x: at + 0.7, y: y0, w: ww - 1.4, d: dep, r: 0.6 }, b, hh, P, 2, 0.3), { tone: "hi" })}`;
+        if (g.text) { const fs = Math.min(8 * s, (ww - 3) / (String(g.text).length * 0.62)); if (fs >= 3.2) svg += faceText(at + ww / 2, cy, b + hh + 0.1, P, g.text, fs, "x"); }
+        svg += `</g>`;
+      }
+      at += ww;
+    }
+    top = b + hh;
+  }
+  /* a soft contact shadow, so things sit on the floor */
+  let shade = "";
+  if (e.type !== "zone" && e.type !== "panel") {
+    const ft = footOf(e);
+    if (ft) shade = `<path class="wk-shadow" d="${A.planOutline({ x: ft.x - 2 * s, y: ft.y - 2 * s, w: ft.w + 4 * s, d: ft.d + 4 * s, r: (ft.r || 1) + 2 }, 0, P, 3)}"/>`;
+    else { const r = radiusOf(e) * (e.type === "crowd" ? 0.9 : 1.08); shade = `<path class="wk-shadow" d="${A.onTop(A.circleRing(cx, cy, r, 28), 0, P, true)}"/>`; }
   }
   let halo = "";
   if (e.state === "hot") { const c = A.iso([cx, cy, 0], P); halo = `<ellipse class="wk-halo" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="30" ry="15"/>`; }
-  const tint = e.type === "device" || e.type === "phone" ? "" : (e.tint || (e.type === "db" ? "violet" : e.type === "model" ? "violet" : e.type === "person" || e.type === "crowd" ? "sand" : "blue"));
-  return { svg: `<g class="wk-ent" data-id="${esc(e.id)}"${tint ? ` data-tint="${tint}"` : ""}${e.state ? ` data-state="${e.state}"` : ""}>${halo}${svg}</g>`, top };
+  const tint = e.type === "device" || e.type === "phone" ? "" : (e.tint || (e.type === "db" ? "violet" : e.type === "model" ? "violet" : e.type === "person" || e.type === "crowd" ? "sand" : e.type === "doc" ? "paper" : e.type === "chip" || e.type === "rack" ? "slate" : "blue"));
+  return { svg: `<g class="wk-ent" data-id="${esc(e.id)}" data-type="${e.type}"${tint ? ` data-tint="${tint}"` : ""}${e.state ? ` data-state="${e.state}"` : ""}>${shade}${halo}${svg}</g>`, top, extra };
 }
 function drawZone(e, P) {
   const plan = { x: e.x * U, y: e.y * U, w: e.w * U, d: e.d * U, r: 2 };
@@ -99,6 +276,18 @@ function drawPanel(e, P) {
   for (const l of lines) { const m = /^([#=])\s*/.exec(l); o += `<text class="${m ? (m[1] === "#" ? "wk-pm" : "wk-pb") : ""}" x="${x + 10}" y="${ty}" xml:space="preserve">${esc(l.replace(/^[#=]\s*/, ""))}</text>`; ty += 14; }
   return `<g class="wk-ent" data-id="${esc(e.id)}">${o}</g></g>`;
 }
+/* labels beside a pyramid's layers, in one column, pushed apart so none overlap */
+function sideLabels(list) {
+  if (!list.length) return "";
+  const x = Math.max(...list.map((l) => l.from[0])) + 18, gap = 22;
+  const rows = list.map((l) => ({ l, y: l.from[1] })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < rows.length; i++) if (rows[i].y < rows[i - 1].y + gap) rows[i].y = rows[i - 1].y + gap;
+  /* keep the column centred on the layers it labels */
+  const dy = rows.reduce((a, r) => a + r.y, 0) / rows.length - list.reduce((a, l) => a + l.from[1], 0) / list.length;
+  let o = "";
+  for (const r of rows) { const y = r.y - dy; o += `<path class="wk-lead" d="M${r.l.from[0].toFixed(1)} ${r.l.from[1].toFixed(1)}L${(x - 4).toFixed(1)} ${y.toFixed(1)}"/>` + pill(x, y, r.l.text, { tone: r.l.tone || "muted", anchor: "start" }); }
+  return o;
+}
 
 /* ---------- a scene: entities, links, flows ---------- */
 function anchor(ents, ref) {
@@ -111,8 +300,8 @@ function anchor(ents, ref) {
 function linkPoints(ents, k) {
   const pts = [anchor(ents, k.from), ...(k.via || []).map((v) => anchor(ents, v)), anchor(ents, k.to)];
   const shorten = (p, q, by) => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * Math.min(by, l * 0.45), p[1] + dy / l * Math.min(by, l * 0.45)]; };
-  const rf = typeof k.from === "string" ? (R[ents[k.from].type] || 10) * (ents[k.from].s || 1) : 0;
-  const rt = typeof k.to === "string" ? (R[ents[k.to].type] || 10) * (ents[k.to].s || 1) : 0;
+  const rf = typeof k.from === "string" ? radiusOf(ents[k.from]) : 0;
+  const rt = typeof k.to === "string" ? radiusOf(ents[k.to]) : 0;
   pts[0] = shorten(pts[0], pts[1], rf); pts[pts.length - 1] = shorten(pts[pts.length - 1], pts[pts.length - 2], rt);
   return pts;
 }
@@ -144,7 +333,9 @@ function projectionFor(walk) {
     const e = st.scene.ents[id], s = e.s || 1;
     if (e.type === "zone") { pts.push([e.x * U, e.y * U, 0], [(e.x + e.w) * U, (e.y + e.d) * U, 0], [e.x * U, (e.y + e.d) * U, 0], [(e.x + e.w) * U, e.y * U, 0]); continue; }
     if (e.type === "panel") continue;
-    const r = (R[e.type] || 12) * s; for (const [a, b] of [[-r, -r], [r, -r], [r, r], [-r, r]]) pts.push([e.x * U + a, e.y * U + b, 0], [e.x * U + a, e.y * U + b, 24 * s]);
+    const ft = footOf(e), z = Math.max(24 * s, heightOf(e));
+    if (ft) { for (const [a, b] of [[ft.x, ft.y], [ft.x + ft.w, ft.y], [ft.x + ft.w, ft.y + ft.d], [ft.x, ft.y + ft.d]]) pts.push([a, b, 0], [a, b, z]); continue; }
+    const r = radiusOf(e); for (const [a, b] of [[-r, -r], [r, -r], [r, r], [-r, r]]) pts.push([e.x * U + a, e.y * U + b, 0], [e.x * U + a, e.y * U + b, z]);
   }
   if (!pts.length) pts.push([-60, -60, 0], [60, 60, 0]);
   const v = walk.view || {};
@@ -160,33 +351,40 @@ function mount(root, walk) {
   root.innerHTML = `
 <div class="wk-top"><div class="wk-metrics">${metricDefs.map((m) => `<div class="wk-tile" data-k="${esc(m.k)}"><small>${esc(m.label)}</small><b>–</b></div>`).join("")}</div>
 <div class="wk-ctl"><button class="wk-btn wk-replay" type="button" title="Play this step's traffic again">↻ Replay</button><button class="wk-btn wk-pause" type="button" aria-pressed="false">❚❚ Pause</button></div></div>
-<div class="wk-body"><div class="wk-stage"><div class="iso wk-iso"><svg class="wk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label=""><g class="wk-floor"></g><g class="wk-links"></g><g class="wk-ents"></g><g class="wk-packets"></g><g class="wk-pills"></g></svg></div>
-<div class="wk-legend">${(walk.legend || []).map((l) => `<span><i data-kind="${esc(l.kind)}"></i>${esc(l.label)}</span>`).join("")}</div></div>
-<aside class="wk-aside"><div class="wk-stephead"><span class="wk-n"></span><span class="wk-chip"></span></div><h3 class="wk-title"></h3><div class="wk-text" aria-live="polite"></div><div class="wk-callout" hidden></div><div class="wk-changes" hidden></div>
+<div class="wk-body"><div class="wk-main"><div class="wk-stage"><div class="iso wk-iso"><svg class="wk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label=""><g class="wk-floor"></g><g class="wk-links"></g><g class="wk-ents"></g><g class="wk-packets"></g><g class="wk-pills"></g></svg></div>
+<div class="wk-legend">${(walk.legend || []).map((l) => `<span><i data-kind="${esc(l.kind)}"></i>${esc(l.label)}</span>`).join("")}</div></div>${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</small><ul>${walk.goals.map((g) => `<li data-step="${g.step}"><i></i><span>${g.text}</span></li>`).join("")}</ul></div>` : ""}</div>
+<aside class="wk-aside"><div class="wk-stephead"><span class="wk-n"></span><span class="wk-chip"></span></div><h3 class="wk-title"></h3><div class="wk-text" aria-live="polite"></div><div class="wk-table" hidden></div><div class="wk-pair" hidden></div><div class="wk-callout" hidden></div><div class="wk-changes" hidden></div>
 <div class="wk-nav"><button class="wk-btn wk-back" type="button">← Back</button><button class="wk-btn primary wk-next" type="button"><span></span><span>→</span></button></div>
 <div class="wk-keys"><kbd>←</kbd><kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause</div>
-${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</small><ul>${walk.goals.map((g) => `<li data-step="${g.step}"><i></i><span>${g.text}</span></li>`).join("")}</ul></div>` : ""}</aside></div>
+</aside></div>
 <div class="wk-strip"><div class="wk-striph"><span>In this walk</span><span class="wk-stripn"></span></div><ol>${walk.steps.map((s, i) => `<li><button type="button" data-go="${i}"><i>${i + 1}</i><span>${esc(s.short || "")}</span></button></li>`).join("")}</ol></div>`;
   const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
   const svg = $(".wk-svg"), gFloor = $(".wk-floor"), gLinks = $(".wk-links"), gEnts = $(".wk-ents"), gPk = $(".wk-packets"), gPills = $(".wk-pills");
-  /* the floor grid, once */
+  /* the floor grid, once, wide enough to stay under the view when it zooms out */
   { const xs = [], ys = [];
     for (const st of walk.steps) for (const id in st.scene.ents) { const e = st.scene.ents[id]; xs.push(e.x, e.type === "zone" ? e.x + e.w : e.x); ys.push(e.y, e.type === "zone" ? e.y + e.d : e.y); }
-    const x0 = Math.floor(Math.min(...xs) - 4), x1 = Math.ceil(Math.max(...xs) + 4), y0 = Math.floor(Math.min(...ys) - 4), y1 = Math.ceil(Math.max(...ys) + 4);
+    const x0 = Math.floor(Math.min(...xs) - 16), x1 = Math.ceil(Math.max(...xs) + 16), y0 = Math.floor(Math.min(...ys) - 16), y1 = Math.ceil(Math.max(...ys) + 16);
     let d = ""; for (let i = x0; i <= x1; i++) d += A.onTop([[i * U, y0 * U], [i * U, y1 * U]], 0, P); for (let j = y0; j <= y1; j++) d += A.onTop([[x0 * U, j * U], [x1 * U, j * U]], 0, P);
     gFloor.innerHTML = `<path d="${d}" fill="none" stroke-width=".7" stroke-dasharray="1 3"/>`; }
 
   let cur = -1, paused = false, inView = true, raf = 0, last = 0, routes = [], packets = [], clock = 0;
-  const lastMetrics = {};
   function renderScene(st, prevSt) {
     const sc = st.scene, prevEnts = prevSt ? prevSt.scene.ents : {};
-    /* links first, on the floor */
+    const focus = st.focus && st.focus.length ? new Set(st.focus) : null;
+    const dimmed = (id) => focus && !focus.has(id);
+    const hot = new Set(); for (const f of sc.flows) for (const lid of f.route || []) hot.add(lid);
+    /* links first, on the floor; the ones traffic is using glow */
     let lk = "";
     for (const id in sc.links) {
       const k = sc.links[id], pts = linkPoints(sc.ents, k).map((p) => A.iso([p[0], p[1], 0.6], P));
-      lk += `<path class="wk-link" data-style="${k.style}" d="M${pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}"/>`;
-      if (k.heads === "end" || k.heads === "both") lk += arrowHead(pts[pts.length - 2], pts[pts.length - 1], k.style);
-      if (k.heads === "both" || k.heads === "start") lk += arrowHead(pts[1], pts[0], k.style);
+      const dim = focus && !((typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))) ? " data-dim" : "";
+      const d = `M${pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}`;
+      if (hot.has(id) && k.style !== "off") lk += `<path class="wk-glow"${dim} d="${d}"/>`;
+      lk += `<path class="wk-link" data-style="${k.style}"${dim} d="${d}"/>`;
+      let heads = "";
+      if (k.heads === "end" || k.heads === "both") heads += arrowHead(pts[pts.length - 2], pts[pts.length - 1], k.style);
+      if (k.heads === "both" || k.heads === "start") heads += arrowHead(pts[1], pts[0], k.style);
+      if (heads) lk += dim ? heads.replace(/<path class="wk-head"/g, '<path class="wk-head" data-dim') : heads;
     }
     gLinks.innerHTML = lk;
     /* entities, back to front, keyed so new ones can arrive and old ones leave */
@@ -195,23 +393,28 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     let pills = "", ents = "", fresh = [];
     for (const { e } of order) {
       keep.add(e.id);
-      let drawn, top = 0;
-      if (e.type === "zone") drawn = drawZone(e, P); else if (e.type === "panel") drawn = drawPanel(e, P); else { const r = drawEntity(e, P); drawn = r.svg; top = r.top; }
+      let drawn, top = 0, extra = [];
+      if (e.type === "zone") drawn = drawZone(e, P); else if (e.type === "panel") drawn = drawPanel(e, P); else { const r = drawEntity(e, P); drawn = r.svg; top = r.top; extra = r.extra; }
+      if (dimmed(e.id)) drawn = drawn.replace(/^<g class="wk-ent/, '<g data-dim class="wk-ent');
       ents += drawn;
       if (!prevEnts[e.id] && prevSt) fresh.push(e.id);
+      const dimAttr = dimmed(e.id) ? " data-dim" : "";
       /* name below, tags above */
       if (e.type === "zone") {
         if (!e.label) continue;
         const at = e.labelAt || "front", corner = at === "back" ? [e.x, e.y] : at === "left" ? [e.x, e.y + e.d] : at === "right" ? [e.x + e.w, e.y] : [e.x + e.w, e.y + e.d];
         const c = A.iso([corner[0] * U, corner[1] * U, 0.3], P);
-        pills += `<g class="wk-pillset" data-id="${esc(e.id)}">${pill(c[0], c[1] + (at === "back" ? -12 : 12), e.label, { tone: "muted", anchor: at === "left" ? "end" : at === "right" ? "start" : "middle" })}</g>`; continue; }
+        pills += `<g class="wk-pillset" data-id="${esc(e.id)}"${dimAttr}>${pill(c[0], c[1] + (at === "back" ? -12 : 12), e.label, { tone: "muted", anchor: at === "left" ? "end" : at === "right" ? "start" : "middle" })}</g>`; continue; }
       if (e.type === "panel") continue;
       const base = A.iso([e.x * U, e.y * U, 0], P), peak = A.iso([e.x * U, e.y * U, top], P);
-      const r = (R[e.type] || 12) * (e.s || 1);
+      const ft = footOf(e), r = radiusOf(e);
+      let below = base[1] + r * P.scale * 0.95 + 13;
+      if (ft) below = Math.max(...[[ft.x, ft.y], [ft.x + ft.w, ft.y], [ft.x + ft.w, ft.y + ft.d], [ft.x, ft.y + ft.d]].map(([a, b]) => A.iso([a, b, 0], P)[1])) + 14;
       let ps = "";
-      if (e.label) ps += pill(base[0], base[1] + r * P.scale * 0.95 + 13, e.label, { name: true });
+      if (e.label) ps += pill(base[0], below, e.label, { name: true });
       (e.tags || []).forEach((t, i) => { const tg = typeof t === "string" ? { text: t } : t; ps += pill(peak[0] + (tg.dx || 0), peak[1] - 16 - i * 22 + (tg.dy || 0), tg.text, { tone: tg.tone || "" }); });
-      if (ps) pills += `<g class="wk-pillset" data-id="${esc(e.id)}">${ps}</g>`;
+      ps += sideLabels(extra || []);
+      if (ps) pills += `<g class="wk-pillset" data-id="${esc(e.id)}"${dimAttr}>${ps}</g>`;
     }
     /* the old ones leave gently: keep a fading copy of each one that is gone */
     const leaving = [...gEnts.children].filter((g) => !keep.has(g.dataset.id)).map((g) => g.outerHTML.replace("wk-ent", "wk-ent wk-out"));
@@ -220,20 +423,23 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     gPills.innerHTML = pills;
     /* link labels on top of everything */
     let ll = "";
-    for (const id in sc.links) { const k = sc.links[id]; if (!k.label) continue; const pts = linkPoints(sc.ents, k), p = along(pts, k.labelAt ?? 0.5), c = A.iso([p[0], p[1], 0.6], P); ll += pill(c[0], c[1] - 13, k.label, { tone: k.labelTone || "muted" }); }
+    for (const id in sc.links) { const k = sc.links[id]; if (!k.label) continue; const pts = linkPoints(sc.ents, k), p = along(pts, k.labelAt ?? 0.5), c = A.iso([p[0], p[1], 0.6], P); const dim = focus && !((typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))); ll += `<g class="wk-linklabel" data-link="${esc(id)}"${dim ? " data-dim" : ""}>${pill(c[0], c[1] - 13, k.label, { tone: k.labelTone || "muted" })}</g>`; }
     gPills.insertAdjacentHTML("beforeend", ll);
     /* flows */
-    routes = sc.flows.map((f) => { const pts = []; for (const lid of f.route) { const k = sc.links[lid]; if (!k) continue; const lp = linkPoints(sc.ents, k); if (pts.length && f.route.length > 1) lp.shift(); pts.push(...(f.reverse ? lp.reverse() : lp)); } return { f, pts, len: lengthOf(pts), next: 0.15 + Math.random() * 0.3 }; });
+    routes = sc.flows.map((f) => { const pts = []; for (const lid of f.route) { const k = sc.links[lid]; if (!k) continue; const lp = linkPoints(sc.ents, k); if (pts.length && f.route.length > 1) lp.shift(); pts.push(...(f.reverse ? lp.reverse() : lp)); } const dim = !!focus && !f.route.some((lid) => { const k = sc.links[lid]; return k && ((typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))); });
+      return { f, pts, len: lengthOf(pts), next: 0.15 + Math.random() * 0.3, dim }; });
     packets = []; gPk.innerHTML = "";
     if (rm()) staticPackets();
   }
   function staticPackets() {
     let o = "";
-    for (const r of routes) for (const t of [0.3, 0.7]) { const p = along(r.pts, t), c = A.iso([p[0], p[1], 3], P); o += packetSvg(r.f.kind || "req", c); }
+    for (const r of routes) for (const t of [0.3, 0.7]) { const p = along(r.pts, t), c = A.iso([p[0], p[1], 3], P); o += dimWrap(packetSvg(r.f.kind || "req", c, false, r.f.label), r.dim); }
     gPk.innerHTML = o;
   }
-  function packetSvg(kind, c, x) {
+  const dimWrap = (svgText, dim) => (dim ? `<g data-dim>${svgText}</g>` : svgText);
+  function packetSvg(kind, c, x, label) {
     if (x) return `<g transform="translate(${c[0].toFixed(1)} ${c[1].toFixed(1)})"><circle class="wk-x" r="6"/><path class="wk-x" d="M-3 -3L3 3M3 -3L-3 3"/></g>`;
+    if (label) { const w = String(label).length * 6 + 14; return `<g class="wk-pkl" data-kind="${kind}" transform="translate(${c[0].toFixed(1)} ${(c[1] - 2).toFixed(1)})"><g class="wk-pkl-in"><rect x="${(-w / 2).toFixed(1)}" y="-8" width="${w.toFixed(1)}" height="16" rx="8"/><text text-anchor="middle" dominant-baseline="central">${esc(label)}</text></g></g>`; }
     const r = kind === "heavy" ? 7 : 5;
     if (kind === "bad" || kind === "slow") return `<rect class="wk-pk" data-kind="${kind}" x="${(c[0] - r).toFixed(1)}" y="${(c[1] - r).toFixed(1)}" width="${r * 2}" height="${r * 2}" rx="1.5"/>`;
     return `<circle class="wk-pk" data-kind="${kind}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}"/>`;
@@ -243,9 +449,9 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; clock += dt;
     let o = "";
     for (const r of routes) {
-      const f = r.f, speed = f.speed || 55, rate = f.rate ?? 0.6;
+      const f = r.f, rate = f.rate ?? 0.6;
       r.next -= dt;
-      if (r.next <= 0 && packets.filter((p) => p.r === r).length < (f.max || 6)) { r.next = rate > 0 ? 1 / rate : 1e9; packets.push({ r, d: 0, back: false, dead: 0 }); }
+      if (r.next <= 0 && packets.filter((p) => p.r === r).length < (f.max || (f.label ? 3 : 6))) { r.next = rate > 0 ? 1 / rate : 1e9; packets.push({ r, d: 0, back: false, dead: 0 }); }
     }
     packets = packets.filter((p) => {
       const f = p.r.f, speed = f.speed || 55;
@@ -256,12 +462,55 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
       if (p.back && p.d <= 0) return false;
       return true;
     });
-    for (const p of packets) { const w = along(p.r.pts, p.d / (p.r.len || 1)), c = A.iso([w[0], w[1], 3], P); o += p.dead ? packetSvg("bad", c, true) : packetSvg(p.back ? (p.r.f.back || "res") : (p.r.f.kind || "req"), c); }
+    for (const p of packets) { const w = along(p.r.pts, p.d / (p.r.len || 1)), c = A.iso([w[0], w[1], 3], P), f = p.r.f; o += dimWrap(p.dead ? packetSvg("bad", c, true) : packetSvg(p.back ? (f.back || "res") : (f.kind || "req"), c, false, p.back ? f.backLabel : f.label), p.r.dim); }
     gPk.innerHTML = o;
     if (inView && !paused && !rm() && routes.length) raf = requestAnimationFrame(tick);
   }
   function play() { if (!raf && inView && !paused && !rm() && routes.length) { last = 0; raf = requestAnimationFrame(tick); } }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  /* the camera: each step frames what it is about (its focus, or everything it shows), smoothly */
+  let vb = [0, 0, W, H], vbRaf = 0, framePending = false;
+  const isoBox = $(".wk-iso");
+  const aspect = () => { const w = isoBox.clientWidth, h = isoBox.clientHeight; return w > 0 && h > 0 ? w / h : W / H; };
+  const fitTo = (x, y, w, h, ar) => { if (w / h > ar) h = w / ar; else w = h * ar; return [x - w / 2, y - h / 2, w, h]; };
+  function setVB(b) { vb = b; svg.setAttribute("viewBox", b.map((v) => v.toFixed(1)).join(" ")); svg.style.setProperty("--wk-z", Math.pow(b[2] / W, 0.8).toFixed(3)); }
+  function targetBox(st) {
+    const ar = aspect();
+    if (st.frame === "all" || (walk.view && walk.view.frame === "all")) return fitTo(W / 2, H / 2, W, H, ar);
+    const focus = st.focus && st.focus.length ? new Set(st.focus) : null;
+    const v = walk.view || {}, pad = focus ? 30 : 24, maxZ = focus ? (v.zoom || 2.6) : Math.min(v.zoom || 2.3, 2.3);
+    const measure = () => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      const add = (el) => { let b; try { b = el.getBBox(); } catch (e) { return; } if (!b || (!b.width && !b.height)) return; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); };
+      for (const g of gEnts.children) if (!g.classList.contains("wk-out") && (!focus || focus.has(g.dataset.id))) add(g);
+      for (const g of gPills.children) { if (g.classList.contains("wk-pillset")) { if (!focus || focus.has(g.dataset.id)) add(g); } else if (!focus) add(g); }
+      if (!isFinite(x0)) return null;
+      x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+      const b = fitTo((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, ar);
+      if (b[2] < W / maxZ) return fitTo(b[0] + b[2] / 2, b[1] + b[3] / 2, W / maxZ, (W / maxZ) / ar, ar);
+      return b;
+    };
+    /* labels keep their size on screen, so they grow when the camera pulls back:
+       measure once, then again with the labels at the size the new frame gives them */
+    let b = measure();
+    if (!b) return null;
+    const z0 = svg.style.getPropertyValue("--wk-z");
+    for (let k = 0; k < 2; k++) { svg.style.setProperty("--wk-z", Math.pow(b[2] / W, 0.8).toFixed(3)); b = measure() || b; }
+    svg.style.setProperty("--wk-z", z0);
+    return b;
+  }
+  function frame(animate) {
+    if (cur < 0) return;
+    const t = targetBox(walk.steps[cur]);
+    if (!t) { framePending = true; return; }
+    framePending = false;
+    if (vbRaf) cancelAnimationFrame(vbRaf); vbRaf = 0;
+    if (!animate || rm()) { setVB(t); return; }
+    const from = vb.slice(), t0 = performance.now(), dur = 720;
+    const stepf = (now) => { const u = Math.min(1, (now - t0) / dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; setVB(from.map((v, i) => v + (t[i] - v) * e)); vbRaf = u < 1 ? requestAnimationFrame(stepf) : 0; };
+    vbRaf = requestAnimationFrame(stepf);
+  }
 
   /* the story beside the stage, for any step; also used to measure every step */
   function story(st, j) {
@@ -271,6 +520,10 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     const text = $(".wk-text");
     if (st.chapter === "recap" && Array.isArray(st.recap)) text.innerHTML = `<ul class="wk-recap">${st.recap.map((r) => `<li>${r}</li>`).join("")}</ul>` + (st.body || []).map((b) => `<p>${b}</p>`).join("");
     else text.innerHTML = (st.body || []).map((b) => `<p>${b}</p>`).join("");
+    const tb = $(".wk-table");
+    if (st.table && st.table.rows && st.table.rows.length) { tb.hidden = false; tb.innerHTML = `<table>${st.table.head ? `<thead><tr>${st.table.head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>` : ""}<tbody>${st.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`)).join("")}</tr>`).join("")}</tbody></table>`; } else { tb.hidden = true; tb.innerHTML = ""; }
+    const pr = $(".wk-pair");
+    if (st.pair && st.pair.length) { pr.hidden = false; pr.innerHTML = st.pair.map((p) => `<div${p.tone ? ` data-tone="${esc(p.tone)}"` : ""}><b>${p.title}</b><span>${p.text}</span></div>`).join(""); } else { pr.hidden = true; pr.innerHTML = ""; }
     const co = $(".wk-callout"); if (st.callout) { co.hidden = false; co.dataset.kind = st.callout.kind || "idea"; co.innerHTML = `<small>${CALL[st.callout.kind] || "Note"}</small>${st.callout.text}`; } else co.hidden = true;
     const ch = $(".wk-changes"); if (st.changes && st.changes.length) { ch.hidden = false; ch.innerHTML = `<small>What changed</small>` + st.changes.map((c) => { const m = /^([+\-~])\s*/.exec(c); return `<div data-op="${m ? m[1] : "~"}">${esc(c.replace(/^[+\-~]\s*/, ""))}</div>`; }).join(""); } else ch.hidden = true;
   }
@@ -279,18 +532,31 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     $$(".wk-tile").forEach((t) => { const k = t.dataset.k, v = mv[k], val = v && typeof v === "object" ? v.v : v, tone = v && typeof v === "object" ? v.tone : ""; const b = t.querySelector("b"); const txt = val == null ? "–" : String(val); if (b.textContent !== txt) { b.textContent = txt; if (bump) { t.classList.remove("wk-bump"); void t.offsetWidth; t.classList.add("wk-bump"); } } t.dataset.tone = tone || ""; });
   }
   /* hold the aside and the tiles at their tallest step, so Back, Next and the strip below stay put */
-  const aside = $(".wk-aside"), top = $(".wk-top");
+  const aside = $(".wk-aside"), top = $(".wk-top"), stage = $(".wk-stage"), legendEl = $(".wk-legend");
   let sizedAt = -1;
+  /* beside a very tall story the stage stops at about square, rather than becoming a tall empty box */
+  /* the scene takes the height the story beside it leaves, from landscape up to 0.8 of its width;
+     on a phone it keeps its own shape and the story sits below it */
+  function sizeStage(storyH) {
+    if (window.matchMedia && window.matchMedia("(max-width:980px)").matches) { isoBox.style.height = ""; return; }
+    const w = isoBox.clientWidth; if (!w) return;
+    const goals = $(".wk-goals"), want = storyH - (legendEl ? legendEl.offsetHeight : 0) - 2 - (goals ? goals.offsetHeight + 14 : 0);
+    isoBox.style.height = Math.round(Math.max(w * H / W, Math.min(w * 0.8, want))) + "px";
+  }
   function holdHeight() {
+    if (framePending) frame(false);
     const w = aside.clientWidth; if (!w || w === sizedAt || cur < 0) return;
     sizedAt = w; aside.style.minHeight = top.style.minHeight = ""; const live = $(".wk-text"); live.removeAttribute("aria-live");
     let max = 0, maxTop = 0; walk.steps.forEach((st, j) => { story(st, j); tiles(st, false); max = Math.max(max, aside.offsetHeight); maxTop = Math.max(maxTop, top.offsetHeight); });
     story(walk.steps[cur], cur); tiles(walk.steps[cur], false); live.setAttribute("aria-live", "polite");
     aside.style.minHeight = max + "px"; top.style.minHeight = maxTop + "px";
+    sizeStage(max);
   }
   /* a walk on a hidden tab has no width yet: size it when it shows or the window changes */
   /* next frame: resizing the aside inside its own observer is reported as a loop */
   if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(holdHeight)).observe(aside);
+  let isoSize = "";
+  if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(() => { const k = isoBox.clientWidth + "x" + isoBox.clientHeight; if (k !== isoSize && isoBox.clientWidth) { isoSize = k; frame(false); } })).observe(isoBox);
   window.addEventListener("resize", holdHeight);
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".tab")) setTimeout(holdHeight, 0); });
   root.addEventListener("pointerenter", holdHeight);
@@ -301,6 +567,7 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     const st = walk.steps[i], prevSt = cur >= 0 ? walk.steps[cur] : null;
     cur = i;
     renderScene(st, prevSt);
+    frame(!!prevSt);
     story(st, i);
     /* tiles */
     tiles(st, true);
@@ -321,7 +588,7 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     if (b.dataset.go != null) go(+b.dataset.go, true);
     else if (b.classList.contains("wk-next")) go(cur + 1, true);
     else if (b.classList.contains("wk-back")) go(cur - 1, true);
-    else if (b.classList.contains("wk-replay")) { const st = walk.steps[cur]; renderScene(st, null); play(); }
+    else if (b.classList.contains("wk-replay")) { const st = walk.steps[cur]; renderScene(st, null); frame(false); play(); }
     else if (b.classList.contains("wk-pause")) { paused = !paused; b.setAttribute("aria-pressed", String(paused)); b.textContent = paused ? "▶ Play" : "❚❚ Pause"; if (paused) stop(); else play(); }
   });
   root.addEventListener("keydown", (ev) => {
@@ -331,7 +598,7 @@ ${walk.goals && walk.goals.length ? `<div class="wk-goals"><small>You'll learn</
     else if (ev.key === "r" || ev.key === "R") { $(".wk-replay").click(); ev.preventDefault(); }
     else if (ev.key === " ") { $(".wk-pause").click(); ev.preventDefault(); }
   });
-  if ("IntersectionObserver" in window) new IntersectionObserver((es) => { inView = es.some((e) => e.isIntersecting); if (inView) { holdHeight(); play(); } else stop(); }, { threshold: 0.05 }).observe(root);
+  if ("IntersectionObserver" in window) new IntersectionObserver((es) => { inView = es.some((e) => e.isIntersecting); if (inView) { holdHeight(); if (framePending) frame(false); play(); } else stop(); }, { threshold: 0.05 }).observe(root);
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else play(); });
   go(0, false);
 }

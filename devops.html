@@ -383,6 +383,15 @@
       </div>
     </div>
 
+    <!-- walk:start devops-run -->
+    <div class="card" style="margin-bottom:16px">
+      <h2 class="sec">Walk it through: Live, watched, and put right in two minutes</h2>
+      <div class="plain-line"><b>In plain English:</b> shipping is not the end. This walk follows version 1.6 of the online shop after it goes live. Three racks of servers carry the traffic, and three kinds of evidence watch them: numbers measured every few seconds, a diary line for everything that happens, and one request followed through every stop. When a number crosses its line an alert phones the person on call, the last good version goes back first, and the team writes down what would have caught it sooner.</div>
+      <div class="simplain"><div class="sp-row"><span class="sp-k">in real life</span><span>A restaurant on a busy night. The pass shows how many plates go out and how many come back (the numbers). The order book has a line for every ticket (the diary). One table’s order is followed from the door to the kitchen and back (the trace). When plates start coming back, the head chef takes the new dish off the menu first and asks why afterwards.</span></div><div class="sp-row"><span class="sp-k">start by</span><span>Press Next to go live with version 1.6. Watch the bars, the lights on the racks and the strip of time slices. Arrow keys work too.</span></div><div class="sp-row"><span class="sp-k">words here</span><span class="sp-words"><span class="sp-w"><b>monitoring</b> watching a live system with numbers, a diary and traces, so problems are seen before customers report them</span><span class="sp-w"><b>metric</b> a number measured every few seconds and drawn as a chart, such as how many requests failed</span><span class="sp-w"><b>log</b> the software’s diary: one line for each thing that happened, with the time</span><span class="sp-w"><b>trace</b> one request followed through every part of the system it touched, with the time spent in each</span><span class="sp-w"><b>request</b> one thing a customer’s browser asks the system to do, such as load a page or pay</span><span class="sp-w"><b>error rate</b> the share of requests that fail, such as 2 in every 100</span><span class="sp-w"><b>alert</b> a rule on a metric that phones somebody when a line is crossed</span><span class="sp-w"><b>on call</b> being the person who is phoned when the system breaks out of hours</span><span class="sp-w"><b>roll back</b> put the last good version back in place of the new one</span><span class="sp-w"><b>rack</b> a cabinet of servers; here each light shows whether one server is healthy</span><span class="sp-w"><b>review without blame</b> a write-up of what happened and what would have caught it sooner, with nobody punished</span><span class="sp-w"><b>DORA metrics</b> four measures of a software team: how often it ships, how long a change takes, how often a release goes wrong, how fast it recovers</span></span></div></div>
+      <div class="walk" data-walk="devops-run" tabindex="0" aria-label="A step-by-step walkthrough, 8 steps: Version 1.6 of the shop goes live with a slow payment step. Watch metrics, logs and a trace find it, an alert phone the person on call, the last good version go back first, and the lesson become the next small change."></div>
+    </div>
+    <!-- walk:end devops-run -->
+
     <div class="card" style="margin-bottom:16px">
       <h2 class="sec">Try it: the four numbers</h2>
       <div class="plain-line"><b>Try this:</b> the same team, the same forty changes a month, the same three people. Move the four levers this lab has been about and watch the four numbers. It opens on release night. See how far each lever moves which number: no single lever fixes all four.</div>
@@ -907,6 +916,9 @@ sorter({out:'sgOut',ctl:'sgCtl',note:'sgNote',seed:37,unit:'QUESTION',prompt:'wh
 <!-- walk-live:start devops-ship -->
 <script src="data/walks/devops-ship.js" defer></script>
 <!-- walk-live:end devops-ship -->
+<!-- walk-live:start devops-run -->
+<script src="data/walks/devops-run.js" defer></script>
+<!-- walk-live:end devops-run -->
 <script src="assets/version.js" defer></script>
 <script src="assets/lab.js" defer></script>
 </body>

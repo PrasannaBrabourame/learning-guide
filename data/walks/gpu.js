@@ -1,8 +1,8 @@
 /* Walkthrough: the memory ladder. Where the data sits decides how fast the chip can work. */
 (window.WALKS = window.WALKS || {}).gpu = (function () {
   const alu = { type: "block", x: -4, y: -4, label: "The arithmetic units", glyph: "math", tint: "orange" };
-  const reg = { type: "db", x: 10, y: -13, label: "Registers", tint: "green", s: 0.8 };
-  const shared = { type: "db", x: 16, y: -4, label: "Shared memory", tint: "teal", s: 0.9 };
+  const reg = { type: "db", x: 8, y: -17, label: "Registers", tint: "green", s: 0.8 };
+  const shared = { type: "db", x: 14, y: -6, label: "Shared memory", tint: "teal", s: 0.9 };
   const l2 = { type: "db", x: 20, y: 5, label: "L2 cache", tint: "blue" };
   const hbm = { type: "db", x: 23, y: 14, label: "The card's main memory", tint: "violet", s: 1.1 };
   const host = { type: "db", x: -18, y: 14, label: "The computer's memory", tint: "slate", s: 1.2 };
