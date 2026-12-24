@@ -1,18 +1,22 @@
 /* Walkthrough: rolling an AI assistant out to a whole company, from the sign-in decision to adoption. */
 (window.WALKS = window.WALKS || {}).gemini = (function () {
-  const staff = { type: "crowd", x: -18, y: 2, label: "Employees", tint: "sand", n: 4 };
-  const assistant = { type: "block", x: -4, y: 0, label: "The assistant", glyph: "ask", tint: "orange" };
-  const idpG = { type: "block", x: -4, y: -14, label: "Sign-in", glyph: "ID", tint: "blue", s: 0.85 };
-  const wiki = { type: "db", x: 12, y: -11, label: "Wiki", tint: "violet" };
-  const drive = { type: "db", x: 16, y: -2, label: "Shared drive", tint: "violet" };
-  const crm = { type: "db", x: 16, y: 8, label: "Customer records", tint: "violet" };
-  const mail = { type: "db", x: 12, y: 17, label: "Five years of email", tint: "violet" };
-  const pipeline = { type: "block", x: -18, y: 14, label: "A nightly job", glyph: "job", tint: "slate", s: 0.85 };
-  const armor = { type: "block", x: 6, y: 0, label: "Screening", glyph: "scan", tint: "teal", s: 0.85 };
-  const champ = { type: "person", x: -27, y: -3, label: "A champion", tint: "sand" };
+  const staff = { type: "crowd", x: -14, y: 2, label: "Employees", tint: "sand", n: 4, s: 1.15 };
+  const assistant = { type: "block", x: -2, y: 0, label: "The assistant", glyph: "ask", tint: "orange", s: 1.3 };
+  const idpG = { type: "block", x: -5, y: -15, label: "Sign-in", glyph: "ID", tint: "blue", s: 1.0 };
+  const wiki = { type: "db", x: 9, y: -13, label: "Wiki", tint: "violet" };
+  const drive = { type: "db", x: 17, y: -5, label: "Shared drive", tint: "violet" };
+  const crm = { type: "db", x: 19, y: 5, label: "Customer records", tint: "violet" };
+  const mail = { type: "db", x: 15, y: 13, label: "Five years of email", tint: "violet" };
+  const pipeline = { type: "block", x: -2, y: 14, label: "A nightly job", glyph: "job", tint: "slate", s: 0.95 };
+  const armor = { type: "block", x: 7, y: -1, label: "Screening", glyph: "scan", tint: "teal", s: 1.0 };
+  const champ = { type: "person", x: -11, y: 15, label: "A champion", tint: "sand", s: 1.2 };
+  const sponsor = { type: "person", x: -22, y: -10, label: "A sponsor", tint: "violet", s: 1.2 };
+  const owner = { type: "person", x: -7, y: 11, label: "Account owner", tint: "sand", s: 1.2 };
+  const other = { type: "person", x: -17, y: -3, label: "A colleague", tint: "sand", s: 1.2 };
+  const users = (v) => ({ type: "bar", x: -22, y: 6, v, max: 300, h: 46, w: 1.4, ghost: true, tint: v >= 300 ? "green" : "amber", label: "Weekly users", tags: [{ text: String(v), tone: v >= 300 ? "green" : "amber" }] });
   const L = (from, to, extra) => Object.assign({ from, to, heads: "both" }, extra);
   const connected = () => ({
-    ents: { staff, assistant, idpG, wiki, drive, crm, mail },
+    ents: { staff, assistant, idpG, wiki, drive, crm, mail, users: users(12) },
     links: { u: L("staff", "assistant"), i: L("assistant", "idpG", { style: "dashed" }), a: L("assistant", "wiki", { via: [["assistant", "wiki"]] }), b: L("assistant", "drive"), c: L("assistant", "crm", { via: [["assistant", "crm"]] }), d: L("assistant", "mail", { via: [["assistant", "mail"]] }) },
     flows: [{ route: ["u"], bounce: true, rate: 0.3 }, { route: ["b"], bounce: true, rate: 0.35 }, { route: ["a"], bounce: true, rate: 0.3 }, { route: ["i"], bounce: true, kind: "ping", rate: 0.25 }],
   });
@@ -31,6 +35,7 @@
       ["screening", "checking every question and every answer for things that must not pass: leaked secrets, hidden instructions, abuse"],
       ["sponsor", "the senior person who backs the rollout and tells every team why it matters"],
       ["champion", "a willing colleague on a team who learns the tool first and shows the rest how it helps"],
+      ["Microsoft 365", "Microsoft's office suite: email, files, calendars and documents"],
     ],
     metrics: [{ k: "signin", label: "Sign-in" }, { k: "sources", label: "Sources connected" }, { k: "screen", label: "Screened" }, { k: "use", label: "Weekly users" }],
     legend: [{ kind: "req", label: "a question" }, { kind: "res", label: "an answer" }, { kind: "ping", label: "a sign-in check" }, { kind: "bad", label: "something stopped" }],
@@ -54,6 +59,7 @@
         body: ["Before any source is connected, work out which identity system the assistant trusts. Every permission check for years will rest on it.", "The company runs on Google's own office suite, and that settles it: those sources only check permissions against a Google sign-in. Staff keep the login they already have. One login, one place to switch someone off when they leave."],
         changes: ["+ Google's own sign-in as the identity provider"],
         metrics: { signin: { v: "Google sign-in", tone: "green" }, sources: 0, screen: { v: "no", tone: "red" }, use: "0" },
+        focus: ["staff", "assistant", "idpG"],
         scene: { ents: { staff, assistant, idpG }, links: { u: L("staff", "assistant"), i: L("assistant", "idpG", { style: "dashed", label: "who is asking?" }) }, flows: [{ route: ["u"], bounce: true, rate: 0.3 }, { route: ["i"], bounce: true, kind: "ping", rate: 0.4 }] },
       },
       {
@@ -62,11 +68,13 @@
         callout: { kind: "tip", text: "Never let a program sign in as a person. When that person leaves, the job dies with them, or worse, keeps running under their name." },
         changes: ["+ A workload identity for the nightly job"],
         metrics: { signin: { v: "Google + job identity", tone: "green" }, sources: 0, screen: { v: "no", tone: "red" }, use: "0" },
+        focus: ["pipeline", "assistant", "idpG"],
         scene: (s) => { s.ents.pipeline = Object.assign({}, pipeline, { tags: [{ text: "workload identity", tone: "blue" }] }); s.ents.idpG = Object.assign({}, idpG, { tags: [{ text: "Google, chosen by the data", tone: "blue" }] }); s.links.p = L("pipeline", "assistant", { style: "dashed" }); s.flows.push({ route: ["p"], bounce: true, kind: "ping", rate: 0.3 }); return s; },
       },
       {
         short: "Connect", chapter: "technique", title: "Connect each source",
         body: ["Now the sources. Each gets a connector, and each connector makes one choice: copy the content into the assistant's own store, or ask the source live at the moment of the question.", "The wiki and the customer records are copied in, each file with its list of who may read it. The drive and the email are asked live; their own permissions already do the job. Four connectors, the question from step one has an answer, and a pilot team of twelve starts using it."],
+        table: { head: ["Source", "Its connector"], rows: [["Wiki", "copied in, with who may read each file"], ["Customer records", "copied in, with who may read each file"], ["Shared drive", "asked live"], ["Five years of email", "asked live"]] },
         changes: ["+ Four connectors: two copied with reader lists, two asked live"],
         metrics: { signin: { v: "Google + job identity", tone: "green" }, sources: 4, screen: { v: "no", tone: "red" }, use: "12" },
         scene: connected(),
@@ -77,14 +85,16 @@
         callout: { kind: "warn", text: "Test this with two real accounts before launch. An assistant that shows one wrong file to one wrong person ends the rollout." },
         changes: ["~ Every source read as the person asking"],
         metrics: { signin: { v: "Google + job identity", tone: "green" }, sources: 4, screen: { v: "no", tone: "red" }, use: "12" },
-        scene: (s) => { s.ents.staff = Object.assign({}, staff, { tags: [{ text: "account owner · sees terms", tone: "blue" }] }); s.links.c.label = "as this person"; s.links.c.labelAt = 0.68; s.flows = [{ route: ["u"], bounce: true, rate: 0.3 }, { route: ["c"], bounce: true, rate: 0.4 }, { route: ["i"], bounce: true, kind: "ping", rate: 0.3 }]; return s; },
+        focus: ["owner", "other", "assistant", "crm"],
+        scene: (s) => { delete s.ents.staff; delete s.links.u; s.ents.owner = Object.assign({}, owner, { tags: [{ text: "works the account", tone: "blue" }] }); s.ents.other = Object.assign({}, other, { tags: [{ text: "does not", tone: "muted" }] }); s.links.o1 = L("owner", "assistant"); s.links.o2 = L("other", "assistant"); s.links.c.label = "as this person"; s.links.c.labelAt = 0.68; s.flows = [{ route: ["o1"], bounce: true, back: "res", backLabel: "contract terms", rate: 0.3, speed: 45 }, { route: ["o2"], bounce: true, back: "res", backLabel: "public notes", rate: 0.3, speed: 45 }, { route: ["c"], bounce: true, rate: 0.4 }, { route: ["i"], bounce: true, kind: "ping", rate: 0.3 }]; return s; },
       },
       {
         short: "Screen", chapter: "technique", title: "Screen every question and every answer",
         body: ["Put a screen in the path of every question and every answer. On the way in it catches questions that try to trick the assistant; on the way out it catches answers that would leak a card number or a password that sat in an old email.", "Both directions, every time, before anything is shown."],
         changes: ["+ Screening on questions and answers", "~ One leaked password stopped"],
         metrics: { signin: { v: "Google + job identity", tone: "green" }, sources: 4, screen: { v: "yes", tone: "green" }, use: "12" },
-        scene: (s) => { s.ents.staff = staff; s.ents.armor = Object.assign({}, armor, { tags: [{ text: "stopped: a password in an old email", tone: "red" }] }); s.links.b = L("assistant", "armor"); s.links.b2 = L("armor", "drive"); s.links.d = L("armor", "mail", { via: [["armor", "mail"]] }); s.links.c = L("armor", "crm", { via: [["armor", "crm"]] }); s.links.a = L("armor", "wiki", { via: [["armor", "wiki"]] }); s.flows = [{ route: ["d"], reverse: true, kind: "bad", rate: 0.4, fail: 0.96 }, { route: ["b", "b2"], bounce: true, rate: 0.35 }]; return s; },
+        focus: ["armor", "assistant", "mail"],
+        scene: (s) => { delete s.ents.owner; delete s.ents.other; delete s.links.o1; delete s.links.o2; s.ents.staff = staff; s.links.u = L("staff", "assistant"); s.ents.armor = Object.assign({}, armor, { tags: [{ text: "stopped: a password in an old email", tone: "red" }] }); s.links.b = L("assistant", "armor"); s.links.b2 = L("armor", "drive"); s.links.d = L("armor", "mail", { via: [["armor", "mail"]] }); s.links.c = L("armor", "crm", { via: [["armor", "crm"]] }); s.links.a = L("armor", "wiki", { via: [["armor", "wiki"]] }); s.links.dr = L("mail", "armor", { via: [["armor", "mail"]], style: "off" }); s.flows = [{ route: ["dr"], kind: "bad", rate: 0.4, fail: 0.96 }, { route: ["b", "b2"], bounce: true, rate: 0.35 }]; return s; },
       },
       {
         short: "Make it stick", chapter: "solution", title: "Adoption is a people job",
@@ -92,12 +102,14 @@
         callout: { kind: "idea", text: "A rollout is finished when people reach for the assistant before they reach for a colleague. That takes a sponsor and champions, not emails." },
         changes: ["+ A sponsor, and a champion on each team", "~ Weekly usage reviewed, worst sources fixed first"],
         metrics: { signin: { v: "Google + job identity", tone: "green" }, sources: 4, screen: { v: "yes", tone: "green" }, use: { v: "300", tone: "green" } },
-        scene: (s) => { s.ents.armor = armor; s.ents.champ = champ; s.links.ch = L("champ", "staff", { heads: "end" }); s.flows = [{ route: ["ch"], kind: "msg", rate: 0.4 }, { route: ["u"], bounce: true, rate: 0.5 }, { route: ["b", "b2"], bounce: true, rate: 0.4 }]; return s; },
+        focus: ["sponsor", "champ", "staff", "users"],
+        scene: (s) => { s.ents.armor = armor; s.ents.champ = champ; s.ents.sponsor = sponsor; s.ents.users = users(300); s.links.ch = L("champ", "staff", { heads: "end" }); s.links.sp = L("sponsor", "staff", { heads: "end" }); s.flows = [{ route: ["sp"], kind: "msg", rate: 0.3 }, { route: ["ch"], kind: "msg", rate: 0.4 }, { route: ["u"], bounce: true, rate: 0.5 }, { route: ["b", "b2"], bounce: true, rate: 0.4 }]; return s; },
       },
       {
         short: "Recap", chapter: "recap", title: "Recap",
         recap: ["Decide the <b>sign-in</b> first; every permission check rests on it.", "Let the data pick the sign-in: Google sources mean Google's own, Microsoft 365 means <b>federation</b>. Give programs a <b>workload identity</b>.", "Connect each source through a <b>connector</b>, copied with its reader lists or asked live; read everything <b>as the person asking</b>.", "<b>Screen</b> every question and answer, both directions.", "Adoption needs a <b>sponsor</b>, <b>champions</b> and weekly measurement, not announcements."],
         callout: { kind: "next", text: "The rest of this lab covers provisioning, networking, where the data lives, agents, search quality, tuning and governance, and change management." },
+        frame: "all",
         metrics: { signin: { v: "Google + job identity", tone: "green" }, sources: 4, screen: { v: "yes", tone: "green" }, use: { v: "300", tone: "green" } },
       },
     ],

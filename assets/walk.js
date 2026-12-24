@@ -13,7 +13,7 @@
    step:  short, chapter (concept | how | problem | technique | solution | tradeoff | insight | recap),
           title, body [html], callout {kind: idea | warn | tip | next, text}, changes ["+ added", "- gone", "~ changed"],
           table {head [..], rows [[..]]}, pair [{title, text}, {title, text}], recap [html],
-          metrics {k: value | {v, tone}}, focus [entity ids] (zoom to these, dim the rest), frame "all",
+          metrics {k: value | {v, tone}}, focus [entity ids, and "link:<id>" for a link] (zoom to these, dim the rest; a link's label stays lit when the link or both its ends are listed), frame "all" (fit everything the step shows),
           scene {ents, links, flows} or scene(previousScene) => scene
    ents:  every thing has x, y (floor grid units), label, tags [text | {text, tone, dx, dy}], tint, s (size), state
           (hot | lit | dim | dead). Types:
@@ -27,7 +27,8 @@
    links: from, to (entity id, or [x, y], or [id for x, id for y]), via, label, labelAt, labelTone, heads (end | both | start | none),
           style (solid | dashed | off | red | green)
    flows: route [link ids], kind (req | res | bad | slow | write | msg | heavy | ping), label (a word the packet
-          carries), back, backLabel, bounce, rate, speed, max, fail (0..1 where it is stopped), reverse */
+          carries), back, backLabel, bounce, rate, speed, max, fail (0..1 where it is stopped), reverse (run
+          against the arrows; the links may be listed in travel order or in arrow order) */
 (function () {
 "use strict";
 const A = window.ANATOMY;
@@ -70,7 +71,7 @@ function footOf(e) {
   if (e.type === "doc") { const p = Math.max(1, Math.min(4, e.pile || 1)), w = 17 * s + (p - 1) * 2.4 * s, d = 22 * s + (p - 1) * 1.5 * s; return { x: cx - w / 2, y: cy - d / 2, w, d, r: 1.5 }; }
   if (e.type === "rack") return { x: cx - 10 * s, y: cy - 8 * s, w: 20 * s, d: 16 * s, r: 1.5 };
   if (e.type === "device") return { x: cx - 16 * s, y: cy - 11.5 * s, w: 32 * s, d: 23 * s, r: 2 };
-  if (e.type === "queue") { const n = e.n || 5, [dx] = e.dir || [1, 0], l = n * 6.4 * s + 4 * s; return Math.abs(dx) ? { x: cx - l / 2, y: cy - 8 * s, w: l, d: 16 * s, r: 2 } : { x: cx - 8 * s, y: cy - l / 2, w: 16 * s, d: l, r: 2 }; }
+  if (e.type === "queue") { const n = Math.max(1, Math.round(e.n == null ? 5 : e.n)), [dx] = e.dir || [1, 0], l = n * 6.4 * s + 4 * s; return Math.abs(dx) ? { x: cx - l / 2, y: cy - 8 * s, w: l, d: 16 * s, r: 2 } : { x: cx - 8 * s, y: cy - l / 2, w: 16 * s, d: l, r: 2 }; }
   return null;
 }
 
@@ -139,15 +140,16 @@ function drawEntity(e, P) {
     svg = S(A.cylinder(cx, cy, 4.2 * s, 0, 10 * s, P, 24, 0.6), { tone: "hi" }) + S(A.cylinder(cx, cy, 3.2 * s, 10.8 * s, 5.2 * s, P, 20, 1.2), { tone: "hi" });
     top = 16 * s;
   } else if (e.type === "queue") {
-    const n = e.n || 5, [dx, dy] = e.dir || [1, 0], g = 6.4 * s;
+    const n = Math.max(0, Math.round(e.n == null ? 5 : e.n)), [dx, dy] = e.dir || [1, 0], g = 6.4 * s;
     const items = []; for (let i = 0; i < n; i++) items.push([cx + (i - (n - 1) / 2) * g * dx, cy + (i - (n - 1) / 2) * g * dy]);
     items.sort((a, b) => A.depthOf([a[0], a[1], 0], P) - A.depthOf([b[0], b[1], 0], P));
     const w = Math.abs(dx) ? 4.4 * s : 12 * s, d = Math.abs(dx) ? 12 * s : 4.4 * s;
-    svg = S(A.slabOf({ x: cx - (n * g) / 2 * Math.abs(dx) - (Math.abs(dy) ? 8 * s : 2 * s), y: cy - (n * g) / 2 * Math.abs(dy) - (Math.abs(dx) ? 8 * s : 2 * s), w: Math.abs(dx) ? n * g + 4 * s : 16 * s, d: Math.abs(dy) ? n * g + 4 * s : 16 * s, r: 1.2 }, 0, 1.6, P, 3, 0.4), { tone: "mid" });
+    const nt = Math.max(n, 1); /* an empty queue still shows its tray */
+    svg = S(A.slabOf({ x: cx - (nt * g) / 2 * Math.abs(dx) - (Math.abs(dy) ? 8 * s : 2 * s), y: cy - (nt * g) / 2 * Math.abs(dy) - (Math.abs(dx) ? 8 * s : 2 * s), w: Math.abs(dx) ? nt * g + 4 * s : 16 * s, d: Math.abs(dy) ? nt * g + 4 * s : 16 * s, r: 1.2 }, 0, 1.6, P, 3, 0.4), { tone: "mid" });
     for (const [ix, iy] of items) svg += S(A.slabOf({ x: ix - w / 2, y: iy - d / 2, w, d, r: 0.6 }, 1.6, 7.5 * s, P, 2, 0.4), { tone: "hi" });
     top = 9.5 * s;
   } else if (e.type === "crowd") {
-    const spots = [[-10, -6], [10, -3], [0, 8], [-3, -14], [12, 9]].slice(0, e.n || 3).map(([a, b]) => [cx + a * s, cy + b * s]);
+    const spots = [[-10, -6], [10, -3], [0, 8], [-3, -14], [12, 9]].slice(0, e.n == null ? 3 : e.n).map(([a, b]) => [cx + a * s, cy + b * s]);
     spots.sort((a, b) => A.depthOf([a[0], a[1], 0], P) - A.depthOf([b[0], b[1], 0], P));
     for (const [px, py] of spots) svg += S(A.cylinder(px, py, 3.4 * s, 0, 8 * s, P, 20, 0.5), { tone: "hi" }) + S(A.cylinder(px, py, 2.6 * s, 8.7 * s, 4.2 * s, P, 16, 1), { tone: "hi" });
     top = 14 * s;
@@ -276,6 +278,8 @@ function drawPanel(e, P) {
   for (const l of lines) { const m = /^([#=])\s*/.exec(l); o += `<text class="${m ? (m[1] === "#" ? "wk-pm" : "wk-pb") : ""}" x="${x + 10}" y="${ty}" xml:space="preserve">${esc(l.replace(/^[#=]\s*/, ""))}</text>`; ty += 14; }
   return `<g class="wk-ent" data-id="${esc(e.id)}">${o}</g></g>`;
 }
+/* a long code name in a narrow table cell may break after _ . or /, never in the middle of a word or a number */
+const soft = (h) => String(h).replace(/(^|>)([^<]*)/g, (m, a, t) => a + t.replace(/([A-Za-z][A-Za-z0-9]*)([_./])(?=[A-Za-z0-9]{2,})/g, "$1$2<wbr>"));
 /* labels beside a pyramid's layers, in one column, pushed apart so none overlap */
 function sideLabels(list) {
   if (!list.length) return "";
@@ -285,7 +289,7 @@ function sideLabels(list) {
   /* keep the column centred on the layers it labels */
   const dy = rows.reduce((a, r) => a + r.y, 0) / rows.length - list.reduce((a, l) => a + l.from[1], 0) / list.length;
   let o = "";
-  for (const r of rows) { const y = r.y - dy; o += `<path class="wk-lead" d="M${r.l.from[0].toFixed(1)} ${r.l.from[1].toFixed(1)}L${(x - 4).toFixed(1)} ${y.toFixed(1)}"/>` + pill(x, y, r.l.text, { tone: r.l.tone || "muted", anchor: "start" }); }
+  for (const r of rows) { const y = r.y - dy, fx = r.l.from[0].toFixed(1), fy = r.l.from[1].toFixed(1), tx = (x - 4).toFixed(1), ty = y.toFixed(1); o += `<g class="wk-side"><path class="wk-lead" data-fx="${fx}" data-fy="${fy}" data-tx="${tx}" data-ty="${ty}" d="M${fx} ${fy}L${tx} ${ty}"/>` + pill(x, y, r.l.text, { tone: r.l.tone || "muted", anchor: "start" }) + `</g>`; }
   return o;
 }
 
@@ -303,6 +307,25 @@ function linkPoints(ents, k) {
   const rf = typeof k.from === "string" ? radiusOf(ents[k.from]) : 0;
   const rt = typeof k.to === "string" ? radiusOf(ents[k.to]) : 0;
   pts[0] = shorten(pts[0], pts[1], rf); pts[pts.length - 1] = shorten(pts[pts.length - 1], pts[pts.length - 2], rt);
+  return pts;
+}
+/* the path a flow takes: its links joined end to end. Each link is turned to meet the one before it,
+   so a route may list its links in travel order or in arrow order; a reverse flow runs against the
+   arrows either way */
+function routePoints(sc, f) {
+  const ks = (f.route || []).map((lid) => sc.links[lid]).filter(Boolean);
+  if (!ks.length) return [];
+  const key = (r) => (typeof r === "string" ? r : JSON.stringify(r)), back = !!f.reverse;
+  let flip = ks.map(() => back);
+  if (ks.length > 1) {
+    const next = [key(ks[1].from), key(ks[1].to)], toOk = next.includes(key(ks[0].to)), fromOk = next.includes(key(ks[0].from));
+    flip[0] = toOk && fromOk ? back : toOk ? false : fromOk ? true : back;
+    for (let i = 1; i < ks.length; i++) { const end = key(flip[i - 1] ? ks[i - 1].from : ks[i - 1].to); flip[i] = key(ks[i].from) === end ? false : key(ks[i].to) === end ? true : back; }
+    /* listed along the arrows but meant against them: run the whole chain the other way */
+    if (back && flip.filter(Boolean).length * 2 < flip.length) { ks.reverse(); flip = flip.reverse().map((x) => !x); }
+  }
+  const pts = [];
+  ks.forEach((k, i) => { const lp = linkPoints(sc.ents, k); if (flip[i]) lp.reverse(); if (i) lp.shift(); pts.push(...lp); });
   return pts;
 }
 function along(pts, t) {
@@ -377,10 +400,10 @@ function mount(root, walk) {
     let lk = "";
     for (const id in sc.links) {
       const k = sc.links[id], pts = linkPoints(sc.ents, k).map((p) => A.iso([p[0], p[1], 0.6], P));
-      const dim = focus && !((typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))) ? " data-dim" : "";
+      const dim = focus && !(focus.has("link:" + id) || (typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))) ? " data-dim" : "";
       const d = `M${pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}`;
       if (hot.has(id) && k.style !== "off") lk += `<path class="wk-glow"${dim} d="${d}"/>`;
-      lk += `<path class="wk-link" data-style="${k.style}"${dim} d="${d}"/>`;
+      lk += `<path class="wk-link" data-link="${esc(id)}" data-style="${k.style}"${dim} d="${d}"/>`;
       let heads = "";
       if (k.heads === "end" || k.heads === "both") heads += arrowHead(pts[pts.length - 2], pts[pts.length - 1], k.style);
       if (k.heads === "both" || k.heads === "start") heads += arrowHead(pts[1], pts[0], k.style);
@@ -423,10 +446,10 @@ function mount(root, walk) {
     gPills.innerHTML = pills;
     /* link labels on top of everything */
     let ll = "";
-    for (const id in sc.links) { const k = sc.links[id]; if (!k.label) continue; const pts = linkPoints(sc.ents, k), p = along(pts, k.labelAt ?? 0.5), c = A.iso([p[0], p[1], 0.6], P); const dim = focus && !((typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))); ll += `<g class="wk-linklabel" data-link="${esc(id)}"${dim ? " data-dim" : ""}>${pill(c[0], c[1] - 13, k.label, { tone: k.labelTone || "muted" })}</g>`; }
+    for (const id in sc.links) { const k = sc.links[id]; if (!k.label) continue; const pts = linkPoints(sc.ents, k), p = along(pts, k.labelAt ?? 0.5), c = A.iso([p[0], p[1], 0.6], P); const dim = focus && !(focus.has("link:" + id) || (typeof k.from === "string" && focus.has(k.from) && typeof k.to === "string" && focus.has(k.to))); ll += `<g class="wk-linklabel" data-link="${esc(id)}"${dim ? " data-dim" : ""}>${pill(c[0], c[1] - 13, k.label, { tone: k.labelTone || "muted" })}</g>`; }
     gPills.insertAdjacentHTML("beforeend", ll);
     /* flows */
-    routes = sc.flows.map((f) => { const pts = []; for (const lid of f.route) { const k = sc.links[lid]; if (!k) continue; const lp = linkPoints(sc.ents, k); if (pts.length && f.route.length > 1) lp.shift(); pts.push(...(f.reverse ? lp.reverse() : lp)); } const dim = !!focus && !f.route.some((lid) => { const k = sc.links[lid]; return k && ((typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))); });
+    routes = sc.flows.map((f) => { const pts = routePoints(sc, f); const dim = !!focus && !f.route.some((lid) => { const k = sc.links[lid]; return k && (focus.has("link:" + lid) || (typeof k.from === "string" && focus.has(k.from)) || (typeof k.to === "string" && focus.has(k.to))); });
       return { f, pts, len: lengthOf(pts), next: 0.15 + Math.random() * 0.3, dim }; });
     packets = []; gPk.innerHTML = "";
     if (rm()) staticPackets();
@@ -474,19 +497,26 @@ function mount(root, walk) {
   const isoBox = $(".wk-iso");
   const aspect = () => { const w = isoBox.clientWidth, h = isoBox.clientHeight; return w > 0 && h > 0 ? w / h : W / H; };
   const fitTo = (x, y, w, h, ar) => { if (w / h > ar) h = w / ar; else w = h * ar; return [x - w / 2, y - h / 2, w, h]; };
-  function setVB(b) { vb = b; svg.setAttribute("viewBox", b.map((v) => v.toFixed(1)).join(" ")); svg.style.setProperty("--wk-z", Math.pow(b[2] / W, 0.8).toFixed(3)); }
+  /* words keep about one size on screen as the camera zooms; on a narrow stage (a phone) they shrink
+     less than the picture does, or they would be too small to read */
+  const zOf = (bw) => { const cw = isoBox.clientWidth; return Math.pow(bw / W, 0.8) * (cw ? Math.min(1.8, Math.max(1, Math.pow(560 / cw, 0.8))) : 1); };
+  function setVB(b) { vb = b; svg.setAttribute("viewBox", b.map((v) => v.toFixed(1)).join(" ")); svg.style.setProperty("--wk-z", zOf(b[2]).toFixed(3)); }
   function targetBox(st) {
     const ar = aspect();
-    if (st.frame === "all" || (walk.view && walk.view.frame === "all")) return fitTo(W / 2, H / 2, W, H, ar);
-    const focus = st.focus && st.focus.length ? new Set(st.focus) : null;
+    /* a step's frame "all" fits everything that step shows (no focus, nothing dimmed); a walk whose
+       view.frame is "all" keeps one camera on the whole floor, widened if a label at its edge would be cut off */
+    const all = !!(walk.view && walk.view.frame === "all");
+    const focus = !all && st.frame !== "all" && st.focus && st.focus.length ? new Set(st.focus) : null;
     const v = walk.view || {}, pad = focus ? 30 : 24, maxZ = focus ? (v.zoom || 2.6) : Math.min(v.zoom || 2.3, 2.3);
     const measure = () => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       const add = (el) => { let b; try { b = el.getBBox(); } catch (e) { return; } if (!b || (!b.width && !b.height)) return; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); };
       for (const g of gEnts.children) if (!g.classList.contains("wk-out") && (!focus || focus.has(g.dataset.id))) add(g);
-      for (const g of gPills.children) { if (g.classList.contains("wk-pillset")) { if (!focus || focus.has(g.dataset.id)) add(g); } else if (!focus) add(g); }
-      if (!isFinite(x0)) return null;
+      for (const g of gPills.children) { if (g.classList.contains("wk-pillset")) { if (!focus || focus.has(g.dataset.id)) add(g); } else if (!focus || !g.hasAttribute("data-dim")) add(g); }
+      if (focus) for (const p of gLinks.querySelectorAll(".wk-link")) if (focus.has("link:" + p.dataset.link)) add(p);
+      if (!isFinite(x0)) return all && isoBox.clientWidth ? fitTo(W / 2, H / 2, W, H, ar) : null;
       x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+      if (all) { x0 = Math.min(x0, 0); y0 = Math.min(y0, 0); x1 = Math.max(x1, W); y1 = Math.max(y1, H); }
       const b = fitTo((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, ar);
       if (b[2] < W / maxZ) return fitTo(b[0] + b[2] / 2, b[1] + b[3] / 2, W / maxZ, (W / maxZ) / ar, ar);
       return b;
@@ -496,14 +526,52 @@ function mount(root, walk) {
     let b = measure();
     if (!b) return null;
     const z0 = svg.style.getPropertyValue("--wk-z");
-    for (let k = 0; k < 2; k++) { svg.style.setProperty("--wk-z", Math.pow(b[2] / W, 0.8).toFixed(3)); b = measure() || b; }
+    for (let k = 0; k < 2; k++) { svg.style.setProperty("--wk-z", zOf(b[2]).toFixed(3)); b = measure() || b; }
     svg.style.setProperty("--wk-z", z0);
     return b;
   }
+  /* labels that would land on each other at the zoom the camera is heading for (most often on a phone,
+     where words are drawn larger than the picture) are pushed apart, sideways or up and down,
+     whichever moves them less; labels beside a pyramid only move up and down, with their lead */
+  function spread(z) {
+    const pills = [...gPills.querySelectorAll(".wk-pill")], it = [];
+    for (const p of pills) { p.style.removeProperty("--wk-dx"); p.style.removeProperty("--wk-dy"); }
+    for (const l of gPills.querySelectorAll(".wk-lead[data-ty]")) l.setAttribute("d", `M${l.dataset.fx} ${l.dataset.fy}L${l.dataset.tx} ${l.dataset.ty}`);
+    for (const p of pills) {
+      if (p.closest("[data-dim]")) continue;
+      const r = p.querySelector("rect"); if (!r) continue;
+      const x = +r.getAttribute("x"), y = +r.getAttribute("y"), w = +r.getAttribute("width"), h = +r.getAttribute("height"), a = p.dataset.anchor;
+      const x0 = a === "start" ? x : a === "end" ? x + w - w * z : x + w / 2 - w * z / 2, cy = y + h / 2;
+      it.push({ p, x0, x1: x0 + w * z, y0: cy - h * z / 2, y1: cy + h * z / 2, dx: 0, dy: 0, side: !!p.closest(".wk-side") });
+    }
+    let moved = false;
+    for (let pass = 0; pass < 24; pass++) {   /* a tall stack of labels (a ranked list) needs many rounds to spread */
+      let any = false;
+      for (let i = 0; i < it.length; i++) for (let j = i + 1; j < it.length; j++) {
+        const A = it[i], B = it[j], g = 2 * z;
+        const ox = Math.min(A.x1 + A.dx, B.x1 + B.dx) - Math.max(A.x0 + A.dx, B.x0 + B.dx), oy = Math.min(A.y1 + A.dy, B.y1 + B.dy) - Math.max(A.y0 + A.dy, B.y0 + B.dy);
+        if (ox <= 0.5 || oy <= 0.5) continue;
+        if (!A.side && !B.side && ox < oy) { const sh = (ox + g) / 2, left = A.x0 + A.x1 + 2 * A.dx <= B.x0 + B.x1 + 2 * B.dx; A.dx += left ? -sh : sh; B.dx += left ? sh : -sh; }
+        else { const sh = (oy + g) / 2, up = A.y0 + A.y1 + 2 * A.dy <= B.y0 + B.y1 + 2 * B.dy; A.dy += up ? -sh : sh; B.dy += up ? sh : -sh; }
+        any = moved = true;
+      }
+      if (!any) break;
+    }
+    for (const t of it) {
+      if (t.dx) t.p.style.setProperty("--wk-dx", t.dx.toFixed(1) + "px");
+      if (!t.dy) continue;
+      t.p.style.setProperty("--wk-dy", t.dy.toFixed(1) + "px");
+      const l = t.side ? t.p.parentNode.querySelector(".wk-lead") : null;
+      if (l) l.setAttribute("d", `M${l.dataset.fx} ${l.dataset.fy}L${l.dataset.tx} ${(+l.dataset.ty + t.dy).toFixed(1)}`);
+    }
+    return moved;
+  }
   function frame(animate) {
     if (cur < 0) return;
-    const t = targetBox(walk.steps[cur]);
+    let t = targetBox(walk.steps[cur]);
     if (!t) { framePending = true; return; }
+    /* moved labels may need a little more room: frame again with them where they now sit */
+    if (spread(zOf(t[2]))) t = targetBox(walk.steps[cur]) || t;
     framePending = false;
     if (vbRaf) cancelAnimationFrame(vbRaf); vbRaf = 0;
     if (!animate || rm()) { setVB(t); return; }
@@ -521,9 +589,9 @@ function mount(root, walk) {
     if (st.chapter === "recap" && Array.isArray(st.recap)) text.innerHTML = `<ul class="wk-recap">${st.recap.map((r) => `<li>${r}</li>`).join("")}</ul>` + (st.body || []).map((b) => `<p>${b}</p>`).join("");
     else text.innerHTML = (st.body || []).map((b) => `<p>${b}</p>`).join("");
     const tb = $(".wk-table");
-    if (st.table && st.table.rows && st.table.rows.length) { tb.hidden = false; tb.innerHTML = `<table>${st.table.head ? `<thead><tr>${st.table.head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>` : ""}<tbody>${st.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`)).join("")}</tr>`).join("")}</tbody></table>`; } else { tb.hidden = true; tb.innerHTML = ""; }
+    if (st.table && st.table.rows && st.table.rows.length) { tb.hidden = false; tb.innerHTML = `<table>${st.table.head ? `<thead><tr>${st.table.head.map((h) => `<th scope="col">${soft(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${st.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${soft(c)}</td>` : `<th scope="row">${soft(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`; } else { tb.hidden = true; tb.innerHTML = ""; }
     const pr = $(".wk-pair");
-    if (st.pair && st.pair.length) { pr.hidden = false; pr.innerHTML = st.pair.map((p) => `<div${p.tone ? ` data-tone="${esc(p.tone)}"` : ""}><b>${p.title}</b><span>${p.text}</span></div>`).join(""); } else { pr.hidden = true; pr.innerHTML = ""; }
+    if (st.pair && st.pair.length) { pr.hidden = false; pr.innerHTML = st.pair.map((p) => `<div${p.tone ? ` data-tone="${esc(p.tone)}"` : ""}><b>${soft(p.title)}</b><span>${soft(p.text)}</span></div>`).join(""); } else { pr.hidden = true; pr.innerHTML = ""; }
     const co = $(".wk-callout"); if (st.callout) { co.hidden = false; co.dataset.kind = st.callout.kind || "idea"; co.innerHTML = `<small>${CALL[st.callout.kind] || "Note"}</small>${st.callout.text}`; } else co.hidden = true;
     const ch = $(".wk-changes"); if (st.changes && st.changes.length) { ch.hidden = false; ch.innerHTML = `<small>What changed</small>` + st.changes.map((c) => { const m = /^([+\-~])\s*/.exec(c); return `<div data-op="${m ? m[1] : "~"}">${esc(c.replace(/^[+\-~]\s*/, ""))}</div>`; }).join(""); } else ch.hidden = true;
   }

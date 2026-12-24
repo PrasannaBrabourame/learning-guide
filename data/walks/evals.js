@@ -5,8 +5,12 @@
   const neu = { type: "block", x: -4, y: 9, label: "New version", glyph: "v2", tint: "orange" };
   const judge = { type: "model", x: 10, y: 0, label: "The judge", glyph: "AI", tint: "violet" };
   const human = { type: "person", x: 10, y: -14, label: "A person", tint: "sand" };
-  const board = { type: "panel", x: 22, y: -2, dx: -10, dy: -70, title: "scoreboard", lines: ["old   0.70", "new   0.58", "= new looks worse"] };
-  const board5 = { type: "panel", x: 22, y: -2, dx: -10, dy: -84, title: "after 5 runs each", lines: ["old   0.71", "new   0.78", "= new is better"] };
+  /* the scores as bars, as a share of the top mark; the runs as a stack; the judge's agreement with a person as a bar */
+  const score = (x, y, label, v, tint, tag, tone) => ({ type: "bar", x, y, v, max: 1, h: 50, ghost: true, w: 1.6, tint, label, tags: [{ text: tag, tone }] });
+  const sOld = (label, v, tag, tone) => score(24, 0, label, v, "slate", tag, tone);
+  const sNew = (label, v, tag, tone, tint) => score(30, -6, label, v, tint || "orange", tag, tone);
+  const runs = (n) => ({ type: "stack", x: 36, y: -12, n, max: 5, s: 1.2, tint: "blue", label: "Runs each", tags: [{ text: n + (n === 1 ? " run" : " runs") }] });
+  const agree = { type: "bar", x: 16, y: -18, v: 27, max: 30, h: 44, ghost: true, w: 1.5, tint: "green", label: "Agrees with a person", tags: [{ text: "27 of 30", tone: "green" }] };
   const prod = { type: "crowd", x: 22, y: 12, label: "Real users", tint: "sand", n: 4 };
   const L = (from, to, extra) => Object.assign({ from, to, heads: "both" }, extra);
   const base = () => ({
@@ -43,13 +47,15 @@
         body: ["You rewrote the agent's instructions to be friendlier. It feels better. Feelings are not a release process.", "You have twenty test cases with known good answers. Run them through the old version, your baseline, and the new one, the candidate, and compare."],
         callout: { kind: "idea", text: "A test set is a fixed ruler. Without one, every comparison is between two memories." },
         metrics: { runs: 0, old: null, new: null, verdict: null },
+        focus: ["cases", "old", "neu"],
         scene: { ents: { cases, old, neu: Object.assign({}, neu, { tags: [{ text: "new prompt", tone: "amber" }] }) }, links: {}, flows: [] },
       },
       {
         short: "Score it", chapter: "technique", title: "A judge scores every answer",
-        body: ["Forty answers is too many to read by hand every time. A judge model reads each answer against a rubric and gives a score from 1 to 5.", "The rubric is the point: <em>a 5 answers the question, cites the policy, and says nothing untrue.</em> Without it the judge just reacts.", "Each average below is shown as a share of the top mark, so 1.00 would mean a 5 on every case."],
+        body: ["Forty answers is too many to read by hand every time. A judge reads each answer against a rubric and gives a score from 1 to 5.", "The rubric is the point: <em>a 5 answers the question, cites the policy, and says nothing untrue.</em> Without it the judge just reacts.", "Each average below is shown as a share of the top mark, so 1.00 would mean a 5 on every case."],
         changes: ["+ A judge with a written rubric"],
         metrics: { runs: 0, old: null, new: null, verdict: null },
+        focus: ["judge", "old", "neu"],
         scene: base(),
       },
       {
@@ -58,14 +64,18 @@
         callout: { kind: "warn", text: "Treat a single run of an agent the way you would treat a single coin toss: as no information about the coin." },
         changes: ["+ Run 1 scored"],
         metrics: { runs: 1, old: "0.70", new: { v: "0.58", tone: "red" }, verdict: { v: "worse?", tone: "red" } },
-        scene: (s) => { s.ents.board = board; s.links.e = L("judge", "board", { heads: "end" }); s.flows.push({ route: ["e"], kind: "write", rate: 0.5 }); return s; },
+        focus: ["sOld", "sNew", "runs", "judge"],
+        scene: (s) => { s.ents.sOld = sOld("Old version", 0.7, "0.70"); s.ents.sNew = sNew("New version", 0.58, "0.58", "red"); s.ents.runs = runs(1);
+          s.links.e = L("judge", "sOld", { heads: "end" }); s.links.f = L("judge", "sNew", { heads: "end" });
+          s.flows.push({ route: ["e"], kind: "write", rate: 0.5 }, { route: ["f"], kind: "write", rate: 0.5 }); return s; },
       },
       {
         short: "The judge", chapter: "technique", title: "Is the judge any good?",
         body: ["Before trusting the scores, check the judge against a person. Take thirty answers a person has already scored and see how often the judge agrees.", "Here it agrees on 27 of the 30, nine times in ten, so its scores mean something. If it agreed far less often, you would fix the rubric before running anything else."],
         changes: ["+ Thirty answers scored by a person", "~ Judge agreement checked"],
         metrics: { runs: 1, old: "0.70", new: { v: "0.58", tone: "red" }, verdict: { v: "worse?", tone: "red" } },
-        scene: (s) => { s.ents.human = human; s.links.h = L("judge", "human", { style: "dashed", label: "agrees 27 of 30", labelAt: 0.3 }); s.flows = [{ route: ["h"], bounce: true, kind: "ping", rate: 0.4 }]; return s; },
+        focus: ["judge", "human", "agree"],
+        scene: (s) => { s.ents.human = human; s.ents.agree = agree; s.links.h = L("judge", "human", { style: "dashed" }); s.flows = [{ route: ["h"], bounce: true, kind: "ping", rate: 0.4 }]; return s; },
       },
       {
         short: "Five runs", chapter: "solution", title: "Five runs each, and the verdict settles",
@@ -73,14 +83,19 @@
         callout: { kind: "tip", text: "Look at the spread as well as the average. A version that scores 0.78 on average but 0.3 on one case has a failure you need to read." },
         changes: ["+ Runs 2 to 5", "~ Verdict reversed"],
         metrics: { runs: 5, old: "0.71", new: { v: "0.78", tone: "green" }, verdict: { v: "better", tone: "green" } },
-        scene: (s) => { delete s.ents.human; delete s.links.h; s.ents.board = board5; s.flows = [{ route: ["a"], rate: 0.5 }, { route: ["b"], rate: 0.5 }, { route: ["c"], rate: 0.5, kind: "res" }, { route: ["d"], rate: 0.5, kind: "res" }, { route: ["e"], kind: "write", rate: 0.6 }]; return s; },
+        table: { head: ["Runs each", "Old, new", "Verdict"], rows: [["1", "0.70, 0.58", "new looks worse"], ["5", "0.71, 0.78", "new is better"]] },
+        focus: ["sOld", "sNew", "runs"],
+        scene: (s) => { delete s.ents.human; delete s.links.h; delete s.ents.agree; s.ents.runs = runs(5); s.ents.sOld = sOld("Old version", 0.71, "0.71"); s.ents.sNew = sNew("New version", 0.78, "0.78", "green");
+          s.flows = [{ route: ["a"], rate: 0.5 }, { route: ["b"], rate: 0.5 }, { route: ["c"], rate: 0.5, kind: "res" }, { route: ["d"], rate: 0.5, kind: "res" }, { route: ["e"], kind: "write", rate: 0.6 }, { route: ["f"], kind: "write", rate: 0.6 }]; return s; },
       },
       {
         short: "The loop", chapter: "technique", title: "Close the loop: change, measure, keep or drop",
         body: ["Now the new version is the baseline. Read its worst-scoring cases, change one thing, run five times, compare. Keep the change if the score rose; drop it if not. Repeat.", "That loop, not any single score, is what makes an agent better week by week."],
         changes: ["~ New version becomes the baseline", "+ Next candidate queued"],
         metrics: { runs: 5, old: "0.78", new: "next", verdict: "measuring" },
-        scene: (s) => { s.ents.old = Object.assign({}, old, { label: "Baseline, 0.78", glyph: "v2", tint: "orange" }); s.ents.neu = Object.assign({}, neu, { label: "Next candidate", glyph: "v3", tags: [{ text: "one change", tone: "amber" }] }); s.ents.board = Object.assign({}, board5, { title: "the loop", lines: ["change one thing", "run five times", "keep it if it rose"] }); return s; },
+        focus: ["old", "neu", "sOld", "sNew"],
+        scene: (s) => { s.ents.old = Object.assign({}, old, { label: "Baseline, 0.78", glyph: "v2", tint: "orange" }); s.ents.neu = Object.assign({}, neu, { label: "Next candidate", glyph: "v3", tags: [{ text: "one change", tone: "amber" }] });
+          s.ents.sOld = sOld("Baseline", 0.78, "0.78", "green"); s.ents.sNew = sNew("Next candidate", 0, "measuring", "amber"); s.ents.runs = runs(0); return s; },
       },
       {
         short: "Live", chapter: "tradeoff", title: "The test set is not the world",
@@ -88,13 +103,19 @@
         callout: { kind: "idea", text: "Every unexpected real question is a free new test case. The set should grow with the product." },
         changes: ["+ A sample of live conversations scored", "~ New cases added to the set"],
         metrics: { runs: 5, old: "live 0.74", new: "next", verdict: "watching" },
-        scene: (s) => { s.ents.prod = prod; s.links.p = L("prod", "judge", { heads: "end", via: [["prod", "judge"]], style: "dashed", label: "a sample", labelAt: 0.62 }); s.links.q = L("prod", "cases", { heads: "end", via: [["prod", "cases"]], style: "off", label: "new cases", labelAt: 0.12 }); s.flows = [{ route: ["p"], kind: "res", rate: 0.4 }, { route: ["e"], kind: "write", rate: 0.4 }]; return s; },
+        table: { head: ["The baseline, scored on", "Score"], rows: [["the twenty test cases", "0.78"], ["live conversations", "0.74"], ["the gap", "questions your set never asked"]] },
+        focus: ["prod", "judge", "sOld", "sNew"],
+        scene: (s) => { s.ents.prod = prod; s.ents.sOld = sOld("Test cases", 0.78, "0.78"); s.ents.sNew = sNew("Live", 0.74, "0.74", "amber", "sand");
+          s.links.p = L("prod", "judge", { heads: "end", via: [["prod", "judge"]], style: "dashed", label: "a sample", labelAt: 0.62 }); s.links.q = L("prod", "cases", { heads: "end", via: [["prod", "cases"]], style: "off", label: "new cases", labelAt: 0.12 });
+          s.flows = [{ route: ["p"], kind: "res", rate: 0.4 }, { route: ["f"], kind: "write", rate: 0.4 }]; return s; },
       },
       {
         short: "Recap", chapter: "recap", title: "Recap",
         recap: ["Keep a fixed set of <b>test cases</b> and run every change against it.", "A <b>judge</b> with a <b>rubric</b> scores the answers; check the judge against <b>people</b> first.", "<b>One run proves nothing</b>; five runs each, averaged, and the verdict holds.", "Then <b>loop</b>: change one thing, measure, keep or drop.", "Keep scoring <b>live</b> conversations and grow the test set from them."],
         callout: { kind: "next", text: "The rest of this lab covers metrics and methods, rubrics, trajectories, offline and online evaluation, hill climbing, latency and cost, and model upgrades." },
         metrics: { runs: 5, old: "live 0.74", new: "next", verdict: "watching" },
+        frame: "all",
+        scene: (s) => s,
       },
     ],
   };

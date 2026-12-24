@@ -2,15 +2,18 @@
    Its numbers are the simulation's below it: a guess of 25 km is right on 787 of 1,000 new orders, logbook A's 50 orders give 42 km and 880,
    and the first 5 orders of logbook B give 17 km and 685. */
 (window.WALKS = window.WALKS || {})["ai-learn"] = (function () {
-  const boss = { type: "person", x: -22, y: 8, label: "The manager", tint: "sand" };
-  const book = { type: "db", x: -14, y: -4, label: "The logbook", tint: "slate" };
-  const app = { type: "model", x: 0, y: -4, label: "The apprentice", glyph: "learn", tint: "orange" };
-  const rule = { type: "block", x: 12, y: 4, label: "The rule", glyph: "km", tint: "blue", s: 0.85 };
-  const fresh = { type: "crowd", x: 25, y: 4, label: "1,000 new orders", tint: "sand", n: 4 };
+  const boss = { type: "person", x: -15, y: 7, label: "The manager", tint: "sand" };
+  const book = { type: "db", x: -11, y: -4, label: "The logbook", tint: "slate" };
+  const app = { type: "model", x: -2, y: -2, s: 1.15, label: "The apprentice", glyph: "learn", tint: "orange" };
+  const fresh = { type: "crowd", x: 12, y: 4, label: "1,000 new orders", tint: "sand", n: 4 };
+  /* the rule is one number, the line in km, so it is drawn as a height that moves */
+  const line = (km, tone) => ({ type: "bar", x: 5, y: -7, v: km, max: 80, h: 50, ghost: true, w: 1.3, tint: tone === "red" ? "red" : tone === "amber" ? "amber" : "blue", label: "The rule: late beyond", tags: [{ text: km + " km", tone: tone || "blue" }] });
+  /* how many of the 1,000 new orders it gets right, and how many of its own logbook */
+  const test = (n, tone, text) => ({ type: "bar", x: 13, y: -5, v: n, max: 1000, ghost: true, w: 1.3, tint: tone === "red" ? "red" : tone === "amber" ? "amber" : "green", label: "Right on 1,000 new orders", tags: [{ text: text || n + " right", tone: tone || "green" }] });
+  const inBook = (n, of, tone) => ({ type: "bar", x: -12, y: -11, v: n, max: of, ghost: true, w: 1.2, tint: tone === "red" ? "red" : "slate", label: "Right in the logbook", tags: [{ text: n + " of " + of, tone: tone || "muted" }] });
   const L = (from, to, extra) => Object.assign({ from, to }, extra);
   const tag = (e, text, tone) => Object.assign({}, e, { tags: [{ text, tone }] });
-  const board = (lines, title) => ({ type: "panel", x: 0, y: -4, dx: -215, dy: 95, title: title || "the marks", lines });
-  const g = L("boss", "rule", { style: "dashed", label: "a guess" }), r = L("book", "app"), w = L("app", "rule"), t = L("rule", "fresh");
+  const g = L("boss", "line", { style: "dashed", label: "a guess", labelAt: 0.8 }), r = L("book", "app"), w = L("app", "line"), t = L("line", "fresh");
   return {
     title: "From a guess to a rule the logbook wrote",
     summary: "A manager guesses which orders will be late, a learner finds a better rule in fifty past orders, and both are marked on a thousand orders neither has seen.",
@@ -42,6 +45,7 @@
         short: "The job", chapter: "problem", title: "Which orders will be late?",
         body: ["The shop wants to send a warning before a late parcel, not an apology after it. For that it needs to say, when the order is placed, whether it is likely to arrive late.", "The one thing known about every order at that moment is how far the customer lives from the depot."],
         metrics: { rule: "none yet", from: null, book: null, test: null },
+        focus: ["boss", "fresh"],
         scene: { ents: { boss, fresh: tag(fresh, "late or on time?", "amber") }, links: {}, flows: [] },
       },
       {
@@ -50,14 +54,18 @@
         callout: { kind: "warn", text: "A hunch gives you a rule and no way to know how good it is. The marking on new orders is what tells you." },
         changes: ["+ A hand-written rule: late beyond 25 km", "~ Right on 787 of 1,000 new orders"],
         metrics: { rule: "late beyond 25 km", from: "the manager's hunch", book: "not used", test: { v: "787", tone: "amber" } },
-        scene: { ents: { boss, rule: tag(rule, "late beyond 25 km", "amber"), fresh, sum: board(["the guess: 25 km", "right    787", "wrong    213"]) }, links: { g, t }, flows: [{ route: ["t"], rate: 0.5, speed: 70 }] },
+        table: { head: ["The guess: 25 km", "New orders"], rows: [["right", "787"], ["wrong", "213"]] },
+        focus: ["line", "test", "fresh"],
+        scene: { ents: { boss, line: line(25, "amber"), fresh, test: test(787, "amber") }, links: { g, t }, flows: [{ route: ["t"], rate: 0.5, speed: 70 }] },
       },
       {
         short: "The logbook", chapter: "technique", title: "Fifty past orders, each with its answer",
         body: ["The shop has been writing down every delivery. The apprentice is handed 50 past orders. Each has a distance and a label: late, or on time.", "No rule is handed over. An order with its answer attached is called an example, and the examples are the only teaching the machine gets."],
         changes: ["+ 50 examples: a distance and a label each"],
         metrics: { rule: "none yet", from: "50 past orders", book: null, test: null },
-        scene: { ents: { boss, book: tag(book, "50 orders, labelled", "blue"), app, sum: board(["distance    label", "12 km       on time", "58 km       late", "37 km       on time", "... 47 more"], "the logbook") }, links: { r }, flows: [{ route: ["r"], rate: 0.5, speed: 70 }] },
+        table: { head: ["Distance", "Label"], rows: [["12 km", "on time"], ["58 km", "late"], ["37 km", "on time"], ["... 47 more", ""]] },
+        focus: ["book", "app"],
+        scene: { ents: { boss, book: tag(book, "50 orders, labelled", "blue"), app }, links: { r }, flows: [{ route: ["r"], rate: 0.5, speed: 70 }] },
       },
       {
         short: "Training", chapter: "technique", title: "Try every line, keep the one with the fewest mistakes",
@@ -65,7 +73,9 @@
         callout: { kind: "idea", text: "Training is trial and counting. There is no insight in it: the machine keeps whatever scored best on the examples." },
         changes: ["+ 80 lines tried, one kept", "+ The model: one number, 42"],
         metrics: { rule: "late beyond 42 km", from: "training on 50 orders", book: { v: "46 of 50", tone: "green" }, test: "not marked yet" },
-        scene: { ents: { boss, book, app: tag(app, "tries 80 lines", "blue"), rule: tag(rule, "late beyond 42 km", "green"), sum: board(["line     right in the logbook", "25 km    36 of 50", "42 km    46 of 50", "60 km    34 of 50"], "three of the 80 tries") }, links: { r, w }, flows: [{ route: ["r", "w"], kind: "write", rate: 0.5, speed: 70 }] },
+        table: { head: ["Three of the 80 tries", "Right in the logbook"], rows: [["25 km", "36 of 50"], ["42 km", "46 of 50"], ["60 km", "34 of 50"]] },
+        focus: ["book", "app", "line", "inBook"],
+        scene: { ents: { boss, book, app: tag(app, "tries 80 lines", "blue"), line: line(42, "green"), inBook: inBook(46, 50) }, links: { r, w }, flows: [{ route: ["r", "w"], kind: "write", rate: 0.5, speed: 70 }] },
       },
       {
         short: "The test", chapter: "solution", title: "Mark it on orders it has never seen",
@@ -73,7 +83,9 @@
         callout: { kind: "tip", text: "Quote the score on new orders, never the score on the examples the rule was made from." },
         changes: ["+ Right on 880 of 1,000 new orders", "~ 93 more right than the guess", "- The logbook score flattered it: 92 in 100 against 88"],
         metrics: { rule: "late beyond 42 km", from: "training on 50 orders", book: "46 of 50", test: { v: "880", tone: "green" } },
-        scene: { ents: { boss, book, app, rule: tag(rule, "late beyond 42 km", "green"), fresh: tag(fresh, "880 right", "green"), sum: board(["on 1,000 new orders", "the guess, 25 km    787", "learned, 42 km      880"]) }, links: { r, w, t }, flows: [{ route: ["t"], rate: 0.6, speed: 70 }] },
+        table: { head: ["", "Right"], rows: [["the guess, 25 km, on new orders", "787 of 1,000"], ["the learned line, 42 km, on new orders", "880 of 1,000"], ["the learned line, in its own logbook", "46 of 50"]] },
+        focus: ["line", "test", "fresh"],
+        scene: { ents: { boss, book, app, line: line(42, "green"), inBook: inBook(46, 50), fresh, test: test(880, "green", "880, against 787") }, links: { r, w, t }, flows: [{ route: ["t"], rate: 0.6, speed: 70 }] },
       },
       {
         short: "Too few", chapter: "tradeoff", title: "Five orders are not enough",
@@ -81,7 +93,9 @@
         callout: { kind: "warn", text: "A learner trusts its examples completely. With too few, it learns the accidents in them. This is called overfitting." },
         changes: ["- 5 orders: a line at 17 km, right on 685", "+ 10 orders: a line at 38 km, right on 880"],
         metrics: { rule: "late beyond 17 km", from: "training on 5 orders", book: "4 of 5", test: { v: "685", tone: "red" } },
-        scene: { ents: { boss, book: tag(book, "only 5 orders", "red"), app, rule: tag(rule, "late beyond 17 km", "red"), fresh: tag(fresh, "685 right", "red"), sum: board(["on 1,000 new orders", "5 orders    17 km   685", "the guess   25 km   787", "10 orders   38 km   880"]) }, links: { r, w, t }, flows: [{ route: ["r", "w", "t"], kind: "bad", rate: 0.5, speed: 70 }] },
+        table: { head: ["On 1,000 new orders", "Line", "Right"], rows: [["5 orders", "17 km", "685"], ["the guess", "25 km", "787"], ["10 orders", "38 km", "880"]] },
+        focus: ["book", "line", "test"],
+        scene: { ents: { boss, book: tag(book, "only 5 orders", "red"), app, line: line(17, "red"), inBook: inBook(4, 5, "red"), fresh, test: test(685, "red") }, links: { r, w, t }, flows: [{ route: ["r", "w", "t"], kind: "bad", rate: 0.5, speed: 70 }] },
       },
       {
         short: "The ceiling", chapter: "tradeoff", title: "More orders stop helping at about 88 in 100",
@@ -89,7 +103,9 @@
         callout: { kind: "idea", text: "When more examples stop helping, the machine needs more to look at, not more of the same. The machine learning lab picks up from here." },
         changes: ["~ 50 orders: 880. 400 orders: 880", "- One column cannot get past 885"],
         metrics: { rule: "late beyond 42 km", from: "training on 400 orders", book: "357 of 400", test: { v: "880", tone: "amber" } },
-        scene: { ents: { boss, book: tag(book, "400 orders", "blue"), app, rule: tag(rule, "late beyond 42 km", "green"), fresh: tag(fresh, "880 right", "amber"), sum: board(["orders   line    new orders", "50       42 km   880", "400      42 km   880", "best possible    885"], "more of the same") }, links: { r, w, t }, flows: [{ route: ["r", "w", "t"], rate: 0.5, speed: 70 }] },
+        table: { head: ["Orders", "Line", "New orders"], rows: [["50", "42 km", "880"], ["400", "42 km", "880"], ["best possible", "", "885"]] },
+        focus: ["book", "inBook", "test"],
+        scene: { ents: { boss, book: tag(book, "400 orders", "blue"), app, line: line(42, "green"), inBook: inBook(357, 400), fresh, test: test(880, "amber", "880; the best line, 885") }, links: { r, w, t }, flows: [{ route: ["r", "w", "t"], rate: 0.5, speed: 70 }] },
       },
       {
         short: "No why", chapter: "insight", title: "It found a number, not a reason",
@@ -97,12 +113,14 @@
         callout: { kind: "warn", text: "A learned rule describes the world its examples came from. When that world changes, the rule goes out of date and gives no warning." },
         changes: ["- No reason is stored, only the number", "~ When the world changes, train again"],
         metrics: { rule: "late beyond 42 km", from: "the old logbook", book: "46 of 50", test: { v: "unknown after a change", tone: "amber" } },
-        scene: { ents: { boss, book: tag(book, "last year's orders", "amber"), app, rule: tag(rule, "still says 42 km", "amber"), fresh: tag(fresh, "a second depot now", "amber") }, links: { r, w, t: L("rule", "fresh", { style: "dashed" }) }, flows: [] },
+        focus: ["book", "app", "line", "fresh"],
+        scene: { ents: { boss, book: tag(book, "last year's orders", "amber"), app, line: line(42, "amber"), fresh: tag(fresh, "a second depot now", "amber"), test: test(880, "amber", "unknown after a change") }, links: { r, w, t: L("line", "fresh", { style: "dashed" }) }, flows: [] },
       },
       {
         short: "Recap", chapter: "recap", title: "Recap",
         recap: ["<b>Machine learning</b>: the rule comes out of examples, and nobody writes it.", "An <b>example</b> is a past case with its <b>label</b>, the answer, attached.", "<b>Training</b> tries many rules on the examples and keeps the one with the fewest mistakes. What is kept is the <b>model</b>.", "Mark the model on <b>new orders</b>. The score on its own examples flatters it.", "Too few examples teach it accidents. More columns help where more rows have stopped helping.", "It learns a pattern, not a reason, and the pattern goes out of date."],
         callout: { kind: "next", text: "The simulation below puts your own guess against the learned line, with three logbooks and seven sizes to try." },
+        frame: "all",
         metrics: { rule: "late beyond 42 km", from: "training on 50 orders", book: "46 of 50", test: { v: "880", tone: "green" } },
       },
     ],

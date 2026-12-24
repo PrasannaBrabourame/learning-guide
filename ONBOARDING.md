@@ -1,7 +1,7 @@
 # Onboarding: the Learning Guide
 
 A static, self-contained learning guide for Technical Lead and AI Engineer
-topics. **304 topics**, **35 hands-on labs**, **549 in-browser simulations**,
+topics. **304 topics**, **35 hands-on labs**, **767 in-browser simulations**,
 and a revision cheatsheet, served straight from the folder: no build step, no
 dependencies, no external requests.
 
@@ -99,7 +99,9 @@ Every sim follows the same shape so the guide reads as one system:
 A visual lesson is a walkthrough: one isometric scene that changes step by
 step beside a short story, with Back and Next, the arrow keys, a step strip and
 a "you'll learn" list. Every teaching tab opens with one, straight after its
-intro card; the exam tab does not. The engine is `assets/walk.js` (its header
+intro card and above the tab's first "Try it" simulation; the exam tab does
+not. Its "in real life" line is its own everyday comparison, never a copy of
+the simulation's below it. The engine is `assets/walk.js` (its header
 lists every field) with `assets/walk.css`; each lesson is one data file,
 `data/walks/<key>.js`, registering `window.WALKS["<key>"]`. The card around it
 (heading, plain-English line, the three on-ramp rows) is generated from that
@@ -118,11 +120,20 @@ from the picture before reading the text"):
   a `rack` whose lights say ok, busy, bad or off. Change the object between
   steps (`n`, `v`, `fill`, `lit`, `segs`) so the reader sees the number move.
 - **Zoom to the point.** `focus: [ids]` frames those things and dims the rest;
-  without it the camera fits whatever the step shows. Use `frame: "all"` for a
-  recap. Change the scene with `scene: (previous) => { ...; return previous; }`
+  add `"link:<id>"` to keep a link lit and in frame too (a line drawn on a
+  chart, say). A link's label stays lit only when the link, or both its ends,
+  are in focus, so a lit label is always inside the frame. Without `focus` the camera fits whatever the step shows. Use
+  `frame: "all"` for a recap: it ignores `focus` and fits everything the step
+  shows. Change the scene with `scene: (previous) => { ...; return previous; }`
   so things persist from step to step.
+- **Phones get bigger labels.** On a narrow screen the engine draws the labels
+  larger and nudges any two that would overlap apart (side labels keep their
+  leader line), so a step needs no phone-only version. Probe it at
+  `--width 390` as well as the default.
 - **Packets carry words.** A flow's `label` ("order 77", "token", "alert") rides
-  on the moving packet, `backLabel` on the reply.
+  on the moving packet, `backLabel` on the reply. A flow runs along its links end
+  to end; with `reverse: true` it runs against the arrows (a reply, or blame
+  passed back through a network), whichever order the links are listed in.
 - **Exact numbers go beside the picture.** A step's `table` (two or three
   columns, three to five rows) or `pair` (two short cards side by side) holds
   the figures the scene shows; `callout` holds the one sentence to remember;
@@ -137,11 +148,13 @@ from the picture before reading the text"):
   including words on labels, tags and packets.
 
 **Placing and checking one** (tools in the project's gitignored
-`.claude/tools/walks/`; serve the repo on port 8000 first):
+`.claude/tools/walks/`; serve the repo on port 8000 first, or run
+`serve.py` and set `WK_PORT=8001` when probing several labs at once):
 
 ```
 python3 .claude/tools/walks/inject.py <lab> <key> <pane-id>     # card + script tag, re-run after edits
 python3 .claude/tools/walks/probe.py <lab> --keys <key> --shots # every step: bad text, overlapping or cut-off labels
+python3 .claude/tools/walks/placement.py                        # every lesson sits above its tab's first simulation
 ```
 
 The probe writes a contact sheet of every step, `.tmp/wk-<key>.png`; read it
@@ -191,6 +204,7 @@ honestly shows "local dev build".
 
 The most recent arc of work, newest first:
 
+- **A visual lesson on every teaching tab.** 218 new walkthroughs, so every teaching tab now opens with a picture that moves step by step, above its first simulation (the exam tabs, the cloud cheat sheet, the cloud map and the question bank are left as they are). The engine gained bigger, non-overlapping labels on phones, flows that run backwards through several links, a recap frame that fits the whole step, and tables that wrap long names instead of breaking words. The model atlas now prints a 10 million token context as 10M (it showed 1M).
 - **Visual lessons, engine two.** The walkthrough engine draws amounts as objects (stacks, bars with the room left, trays of cells, layered pyramids, timelines, document piles, chips, server racks with status lights), zooms the camera to each step's `focus`, labels the moving packets and puts a table or a two-card comparison beside the scene. The stage is landscape, with the "you'll learn" list under it. `data/walks/devops-run.js` (DevOps, Run and watch) is the worked example; the "Visual lessons" section above has the rules.
 - **Ontology lab.** `ontology.html`, Under the hood after the model atlas: one company whose sales, billing and warehouse systems disagree on what a customer is, fixed with one shared meaning. The ladder from glossary to knowledge graph, classes, instances, properties and rules, triples and pattern queries, a reasoner, open and closed world, mapping columns, matching records, actions with permissions, grounding AI answers and agents in the graph, and design mistakes. Twenty-five simulations including two walkthroughs and the drill.
 - **The model atlas.** `models.html`, data-driven like the three-cloud atlas: 737 AI models from 34 providers in `data/models.json` (as of 17 December 2026, as published by each provider), covering chat, reasoning, vision, image, video, speech, voice, music, embeddings, rerankers and moderation. The kinds, a filterable catalogue, side by side, a shortlist finder, the lifecycle with a timeline and a migration planner, open against closed, and model families. Sixteen simulations, two walkthroughs and the drill. Refresh `data/models.json` as models launch and retire.

@@ -1,13 +1,13 @@
 /* Walkthrough: five frameworks, one loop. The same system with a different decider docked each
    time. Drawn by assets/walk.js. */
 (window.WALKS = window.WALKS || {}).frames = (function () {
-  const user = { type: "person", x: -17, y: 2, label: "A customer", tint: "sand" };
-  const agent = { type: "block", x: -4, y: 0, label: "The loop", glyph: "loop", tint: "orange" };
-  const model = { type: "model", x: -4, y: -14, label: "The model", glyph: "AI", tint: "violet" };
-  const tools = { type: "block", x: 12, y: 2, label: "Tools", glyph: "tool", tint: "blue" };
-  const decider = (label, glyph, tint, tags) => ({ type: "block", x: 10, y: -13, label, glyph, tint, s: 0.9, tags });
-  const store = { type: "db", x: 22, y: -8, label: "Saved state", tint: "amber" };
-  const crew = { type: "crowd", x: 22, y: -6, label: "A crew of roles", tint: "rose", n: 3 };
+  const user = { type: "person", x: -12, y: 2, label: "A customer", tint: "sand", s: 1.3 };
+  const agent = { type: "block", x: -2, y: 0, label: "The loop", glyph: "loop", tint: "orange", s: 1.4 };
+  const model = { type: "model", x: -3, y: -12, label: "The model", glyph: "AI", tint: "violet", s: 1.15 };
+  const tools = { type: "block", x: 9, y: 2, label: "Tools", glyph: "tool", tint: "blue", s: 1.1 };
+  const decider = (label, glyph, tint, tags) => ({ type: "block", x: 10, y: -8, label, glyph, tint, s: 1.1, tags });
+  const store = { type: "db", x: 16, y: -2, label: "Saved state", tint: "amber", s: 1.1 };
+  const crew = { type: "crowd", x: 16, y: -2, label: "A crew of roles", tint: "rose", n: 3 };
   const L = (from, to, extra) => Object.assign({ from, to, heads: "both" }, extra);
   const loop = () => ({
     ents: { user, agent, model, tools },
@@ -22,6 +22,13 @@
     reallife: "Five taxi firms with identical cars. One drives a fixed route map. One has a dispatcher assigning roles. One lets the driver choose. One hands you a kit of parts and a manual. One lets the driver rewrite the rulebook mid-shift. Same car, same road; what differs is who is steering.",
     startby: "Press Next to dock each framework in turn and watch the decider that docks beside the loop change; the customer, the loop, the model and the tools never move. Arrow keys work too.",
     terms: [
+      ["LangGraph", "the graph-first framework: you draw the steps as boxes and arrows, and it saves its place"],
+      ["CrewAI", "the crew-first framework: roles described in plain words, run by a manager"],
+      ["Strands Agents", "the model-first framework: a model, a prompt and tools, and the model picks every step"],
+      ["self-editing agent", "the Hermes-style shape: an agent that rewrites its own instructions as it goes"],
+      ["classify", "the graph's first box: name the ticket's category, such as billing"],
+      ["policy gate", "a check that the draft promises nothing beyond the refund policy"],
+      ["Lang family", "five products whose names start with Lang; a later tab sorts them by job"],
       ["ADK", "the Agent Development Kit: the kit-first frame, which ships sessions, memory, evals and a deploy path with the loop"],
       ["agent loop", "read the situation, ask the model, call a tool, feed the result back, repeat until there is an answer"],
       ["framework", "a ready-made way to build the loop, which decides who picks the next step"],
@@ -52,6 +59,7 @@
         short: "A graph", chapter: "technique", title: "Dock a drawn graph",
         body: ["LangGraph's bet. You draw the process as boxes and arrows: <em>classify</em> the ticket, <em>look up</em> the invoice, <em>draft</em> the reply, then a <em>policy gate</em> checks the draft before it goes out. The graph decides the next step; the model only works inside each box.", "Every ticket like this one walks the same drawing, so it can be tested like ordinary software."],
         changes: ["+ A drawn graph as the decider", "~ Every run follows the same arrows"],
+        focus: ["agent", "decider", "model"],
         metrics: { who: "the graph", same: { v: "yes", tone: "green" }, resume: "not yet" },
         scene: docked(decider("A drawn graph", "graph", "teal", [{ text: "classify → lookup → draft → gate", tone: "blue" }])),
       },
@@ -60,6 +68,7 @@
         body: ["Because the graph knows which box it is in, it saves the ticket's state to disk after every step. Crash after the invoice lookup and the run resumes at the draft, with the category and the evidence still there, not from the start.", "It also lets a person step in: pause at a box, look, approve, continue."],
         callout: { kind: "tip", text: "Long jobs with people in the loop are where the graph shines. Short chats barely notice the difference." },
         changes: ["+ Saved state after every step"],
+        focus: ["agent", "decider", "store"],
         metrics: { who: "the graph", same: { v: "yes", tone: "green" }, resume: { v: "yes", tone: "green" } },
         scene: docked(decider("A drawn graph", "graph", "teal"), (s) => { s.ents.store = store; s.links.s = L("decider", "store", { heads: "end" }); s.flows.push({ route: ["s"], kind: "write", rate: 0.4 }); }),
       },
@@ -67,6 +76,7 @@
         short: "A crew", chapter: "technique", title: "Dock a crew of roles",
         body: ["CrewAI's bet. Now the decider is a crew: a researcher, an analyst and a writer, each with a job description in plain words. A manager hands the work along: the researcher pulls the invoice, the analyst weighs it against the refund policy, the writer drafts the reply.", "It reads like a team and is quick to set up. With a manager in charge, which role goes next is the manager's call, and the manager is a model, so two runs can take different routes."],
         changes: ["- The graph", "+ A manager and a crew of three roles"],
+        focus: ["agent", "decider", "crew"],
         metrics: { who: "the crew", same: { v: "mostly", tone: "amber" }, resume: "no" },
         scene: docked(decider("A manager", "crew", "rose"), (s) => { s.ents.crew = crew; s.links.c = L("decider", "crew", { heads: "both" }); s.flows.push({ route: ["c"], bounce: true, kind: "msg", rate: 0.4 }); }),
       },
@@ -75,21 +85,25 @@
         body: ["Strands Agents' bet. Take the decider away and let the model steer: it reads the ticket, calls the invoice lookup, reads the result, drafts the refund and stops when it is satisfied. This ticket takes it three turns. The least code to write by far.", "The cost is predictability. Ask twice and the model may take two different routes to the answer, or a longer one than you would like."],
         callout: { kind: "warn", text: "A loop the model steers needs a budget: a cap on steps and spend, or a confused model can go round for a very long time." },
         changes: ["- The crew", "~ The model picks each step itself", "+ A cap on steps"],
+        focus: ["agent", "model", "tools"],
         metrics: { who: "the model", same: { v: "no", tone: "red" }, resume: "no" },
-        scene: (() => { const s = loop(); s.ents.model = Object.assign({}, model, { state: "lit", tags: [{ text: "picks each step · max 12 turns", tone: "violet" }] }); return s; })(),
+        scene: (() => { const s = loop(); s.ents.model = Object.assign({}, model, { state: "lit", tags: [{ text: "picks each step, within a cap", tone: "violet" }] }); return s; })(),
       },
       {
         short: "A kit", chapter: "technique", title: "Dock a kit you wire yourself",
         body: ["ADK's bet, and the one with a lab of its own. A kit gives you parts: agents, tools, hooks that run before and after each step, a session store that keeps each conversation, a way to hand work to a helper agent. You wire them. The decider is whatever you built from the parts.", "More to learn than the crew, more control than the model alone, and the parts are made to be deployed and watched in production."],
         changes: ["+ A kit of parts: agents, tools, hooks, a session store"],
+        focus: ["agent", "decider", "store"],
         metrics: { who: "what you wired", same: { v: "as you choose", tone: "amber" }, resume: { v: "yes", tone: "green" } },
         scene: docked(decider("Your wiring", "kit", "blue", [{ text: "hooks · sub-agents · sessions", tone: "blue" }]), (s) => { s.ents.store = store; s.links.s = L("decider", "store", { heads: "both" }); s.flows.push({ route: ["s"], bounce: true, kind: "write", rate: 0.3 }); }),
       },
       {
         short: "Self-editor", chapter: "tradeoff", title: "An agent that rewrites its own rules",
         body: ["The last shape, the Hermes-style self-editor, lets the agent edit its own instructions as it goes: it notices what worked and changes its own playbook for next time.", "Powerful, and the hardest to review: the rules that ran yesterday are not the rules that run today, and nobody signed off the change."],
-        callout: { kind: "idea", text: "Choose by who needs to steer. A regulated process that waits days for a sign-off wants the graph. An open-ended task a strong model can plan is fine with the model alone. A product you must run for years wants the kit." },
+        table: { head: ["If the job is", "Let this steer"], rows: [["a regulated process that waits days for a sign-off", "the drawn graph"], ["an open-ended task a strong model can plan", "the model alone"], ["a product you must run for years", "the kit"]] },
+        callout: { kind: "idea", text: "Choose by who needs to steer." },
         changes: ["+ The agent edits its own playbook"],
+        focus: ["agent", "decider"],
         metrics: { who: "the agent itself", same: { v: "no", tone: "red" }, resume: "no" },
         scene: docked(decider("Its own playbook", "self", "amber", [{ text: "rewritten after each run", tone: "amber" }]), (s) => { s.links.d.style = "red"; }),
       },
